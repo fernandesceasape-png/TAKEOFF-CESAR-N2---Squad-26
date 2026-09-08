@@ -64,3 +64,13 @@ next-env.d.ts
 # ENV (geral)
 .env*
 **/.env*
+
+# =========================
+# PYTHON ENVIRONMENTS
+# =========================
+.venv/
+venv/
+ENV/
+env/
+__pycache__/
+*.py[cod]
