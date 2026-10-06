@@ -99,3 +99,5 @@ Os commits devem seguir a estrutura: `<emoji> <tipo>(<escopo>): <descrição>`
 - `refactor:` Refatoração de código sem alterar regra de negócio.
 
 Para outros emojis de tipos de commits buscar em: https://github.com/iuricode/padroes-de-commits
+
+> 📖 Guia completo de contribuição (passo a passo de commit e PR): [CONTRIBUTING.md](./CONTRIBUTING.md)
