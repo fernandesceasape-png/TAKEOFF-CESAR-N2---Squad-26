@@ -15,12 +15,68 @@ O **LogiTwin** é uma plataforma de Gêmeo Digital Preditivo projetada para simu
 
 ```text
 ├── frontend-dashboard/
-│   └── frontend_logitwin_2/   # Interface do Dashboard (React / Vite)
+│   └── frontend_logitwin_2/   # Interface do Dashboard (Next.js / React)
 ├── simulation-engine/
 │   └── backend_logitwin_2/    # Engine de Simulação e API Backend (Node.js)
 ├── data-samples/              # Amostras de dados e cenários logísticos
 └── documentacao/              # Documentação técnica e arquitetura
 ```
+
+---
+
+## ⚙️ Pré-requisitos e Instalação
+
+### Pré-requisitos
+- **Node.js** >= 18.17 (testado com v24.14.0)
+- npm (incluso na instalação do Node)
+
+### Instalação
+
+Clone o repositório e instale as dependências de cada parte do projeto separadamente:
+
+```bash
+# Backend
+cd simulation-engine/backend_logitwin_2
+npm install
+
+# Frontend
+cd frontend-dashboard/frontend_logitwin_2
+npm install
+```
+
+### Executando o projeto
+
+**Backend** (porta `3001` por padrão):
+```bash
+cd simulation-engine/backend_logitwin_2
+npm run dev
+```
+
+**Frontend** (porta `3000`):
+```bash
+cd frontend-dashboard/frontend_logitwin_2
+npm run dev
+```
+
+Com os dois rodando, acesse o dashboard em `http://localhost:3000`.
+
+### Variáveis de ambiente
+
+O frontend utiliza uma variável de ambiente opcional para apontar para o backend:
+
+| Variável | Descrição | Padrão (se não definida) |
+|---|---|---|
+| `BACKEND_URL` | URL base do backend Express | `http://localhost:3001` |
+
+Crie um arquivo `.env` em `frontend-dashboard/frontend_logitwin_2/` baseado no `.env.example`:
+
+```bash
+cp frontend-dashboard/frontend_logitwin_2/.env.example frontend-dashboard/frontend_logitwin_2/.env
+```
+
+> Como já existe um valor padrão no código, esse passo só é necessário se o backend rodar em um endereço diferente do localhost:3001.
+
+---
 
 ## 🌿 Padrão de Branches e Commits
 
