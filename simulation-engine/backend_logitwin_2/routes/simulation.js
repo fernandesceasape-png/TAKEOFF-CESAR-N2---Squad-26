@@ -6,7 +6,12 @@ const {
   updateConfig,
   triggerStress,
   resetSimulation,
+  getGatesSnapshot,
 } = require("../services/simulationService");
+
+router.get("/gates", (req, res) => {
+  res.json(getGatesSnapshot());
+});
 
 router.get("/config", (req, res) => {
   res.json(getConfig());

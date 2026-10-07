@@ -422,6 +422,32 @@ function resetSimulation() {
   return { seed: config.seed, tick: state.tick, sequence: state.sequence };
 }
 
+// mesmo measureGate + classifyRisk dos eventos, para o snapshot e os eventos nunca divergirem
+function describeGate(gate) {
+  const measures = measureGate(gate);
+  const risk = classifyRisk(measures, currentSla());
+
+  return {
+    gateId: gate.gateId,
+    status: gate.available ? "available" : "unavailable",
+    unavailableTicksLeft: gate.available ? 0 : gate.unavailableUntilTick - state.tick,
+    queueSize: measures.queueSize,
+    longestWaitMinutes: measures.longestWaitMinutes,
+    loadingDeliveryId: gate.loading?.visit.cargo.deliveryId ?? null,
+    riskLevel: risk.level,
+    riskScore: risk.score,
+  };
+}
+
+function getGatesSnapshot() {
+  return {
+    generatedAt: new Date().toISOString(),
+    tick: state.tick,
+    running: config.running,
+    gates: [...state.gates.values()].map(describeGate),
+  };
+}
+
 module.exports = {
   EVENT_TYPES,
   GATE_IDS,
@@ -435,4 +461,5 @@ module.exports = {
   listEvents,
   triggerStress,
   resetSimulation,
+  getGatesSnapshot,
 };
