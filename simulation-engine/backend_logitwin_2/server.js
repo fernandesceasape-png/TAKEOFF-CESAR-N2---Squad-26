@@ -7,6 +7,7 @@ app.use(cors());
 const ordersRoute     = require("./routes/orders");
 const sapSyncRoute    = require("./routes/sapSync");
 const containersRoute = require("./routes/containers");
+const { startSimulation } = require("./services/simulationService");
 
 app.get("/", (req, res) => {
   res.json({
@@ -35,4 +36,5 @@ app.use((req, res) => {
 
 app.listen(3001, () => {
   console.log("Servidor rodando na porta 3001");
+  startSimulation();
 });
