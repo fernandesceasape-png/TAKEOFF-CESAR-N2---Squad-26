@@ -3,10 +3,13 @@ const cors = require("cors");
 
 const app = express();
 app.use(cors());
+app.use(express.json());
 
 const ordersRoute     = require("./routes/orders");
 const sapSyncRoute    = require("./routes/sapSync");
 const containersRoute = require("./routes/containers");
+const eventsRoute     = require("./routes/events");
+const simulationRoute = require("./routes/simulation");
 const { startSimulation } = require("./services/simulationService");
 
 app.get("/", (req, res) => {
@@ -17,6 +20,13 @@ app.get("/", (req, res) => {
       { method: "GET", path: "/orders",                 description: "Pedidos enriquecidos (VBAK + LIPS + VEKP)" },
       { method: "GET", path: "/sap/status",             description: "Status da sincronização S/4HANA" },
       { method: "GET", path: "/containers/suggestions", description: "Sugestão inteligente de alocação de contentores" },
+      { method: "GET", path: "/events",                 description: "Eventos recentes da simulação (polling com cursor)" },
+      { method: "GET", path: "/events/stream",          description: "Stream SSE de eventos em tempo real" },
+      { method: "GET", path: "/simulation/gates",       description: "Situação atual de cada gate (fila, risco, status)" },
+      { method: "GET", path: "/simulation/config",     description: "Configuração atual da simulação" },
+      { method: "PUT", path: "/simulation/config",      description: "Altera frequência, SLA ou pausa/retoma a simulação" },
+      { method: "POST", path: "/simulation/stress",     description: "Aciona pico de fila ou doca indisponível" },
+      { method: "POST", path: "/simulation/reset",      description: "Reinicia a simulação a partir da seed" },
     ],
   });
 });
@@ -24,6 +34,8 @@ app.get("/", (req, res) => {
 app.use("/orders",     ordersRoute);
 app.use("/sap",        sapSyncRoute);
 app.use("/containers", containersRoute);
+app.use("/events",     eventsRoute);
+app.use("/simulation", simulationRoute);
 
 app.use((req, res) => {
   res.status(404).json({
@@ -32,6 +44,18 @@ app.use((req, res) => {
     path:     req.originalUrl,
     hint:     "Acesse GET / para listar os endpoints disponíveis",
   });
+});
+
+// middleware de erro: precisa dos 4 parâmetros para o Express reconhecê-lo
+app.use((err, req, res, next) => {
+  const status = err.status ?? 500;
+  if (status >= 500) console.error("[server] erro interno:", err);
+
+  let message = err.message;
+  if (err.type === "entity.parse.failed") message = "JSON inválido no corpo da requisição";
+  if (status >= 500) message = "Erro interno do servidor";
+
+  res.status(status).json({ error: message, ...(err.details && { details: err.details }) });
 });
 
 app.listen(3001, () => {

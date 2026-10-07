@@ -1,16 +1,16 @@
 # Contrato da API — Eventos e Gargalos da Simulação (S02)
 
-> Status: **contrato mínimo**, a validar com o S03 antes do merge.
+> Status: **contrato mínimo implementado**, a validar com o S03 antes do merge.
 > Base URL local: `http://localhost:3001`
 
 | Parte | Itens do card | Situação |
 |---|---|---|
 | Eventos, SLA/risco e geração contínua (seções 1 a 3) | 1 a 4 | Implementado |
-| Endpoints, frequência, estresse e dados para o dashboard (seções 4 a 7) | 5 a 7 | Contrato definido; implementação na parte 2 |
+| Endpoints, frequência, estresse e dados para o dashboard (seções 4 a 7) | 5 a 7 | Implementado |
 
-Guia para quem implementa a parte 2: [simulation-engine/backend_logitwin_2/README.md](../../simulation-engine/backend_logitwin_2/README.md).
+Como rodar e testar: [simulation-engine/backend_logitwin_2/README.md](../../simulation-engine/backend_logitwin_2/README.md).
 
-Na parte 1 a geração roda ao subir o backend e imprime cada evento no console (`SIMULATION_LOG=false` desliga). Os eventos `simulation.reset`, `gate.unavailable`, `gate.restored` e `queue.surge` e o cenário `stress` só passam a ocorrer com a parte 2.
+A geração roda ao subir o backend e imprime cada evento no console (`SIMULATION_LOG=false` desliga). Os eventos `simulation.reset`, `gate.unavailable`, `gate.restored` e `queue.surge` e o cenário `stress` ocorrem quando acionados pelos endpoints da seção 4.
 
 ## 1. Visão geral
 

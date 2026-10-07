@@ -25,6 +25,27 @@ const DEFAULT_CONFIG = Object.freeze({
   seed: 42,
 });
 
+// limites aceitos no PUT /simulation/config (contrato, seção 4)
+const CONFIG_LIMITS = Object.freeze({
+  frequencyMs: { min: 250, max: 60000, integer: true },
+  tickMinutes: { min: 1, max: 60, integer: true },
+  arrivalProbability: { min: 0, max: 1, integer: false },
+  slaWaitMinutes: { min: 1, max: 1440, integer: true },
+  maxQueueSize: { min: 1, max: 100, integer: true },
+  seed: { min: 0, max: 4294967295, integer: true },
+});
+
+const STRESS_TYPES = Object.freeze({
+  QUEUE_SURGE: "queue_surge",
+  DOCK_DOWN: "dock_down",
+});
+
+// limites aceitos no POST /simulation/stress (contrato, seção 4)
+const STRESS_LIMITS = Object.freeze({
+  size: { min: 1, max: 50, fallback: 8 },
+  durationTicks: { min: 1, max: 1000, fallback: 20 },
+});
+
 const CARGO_CATALOG = buildCargoCatalog();
 const GATE_IDS = [...new Set(CARGO_CATALOG.map(cargo => cargo.gateId))].sort();
 
@@ -259,10 +280,186 @@ function subscribe(listener) {
   return () => subscribers.delete(listener);
 }
 
+function httpError(status, message, details) {
+  const error = new Error(message);
+  error.status = status;
+  if (details) error.details = details;
+  return error;
+}
+
+function getConfig() {
+  return { ...config };
+}
+
+function validateConfigPatch(patch) {
+  if (!patch || typeof patch !== "object" || Array.isArray(patch)) {
+    return ["o corpo deve ser um objeto JSON"];
+  }
+
+  const errors = [];
+  Object.entries(patch).forEach(([field, value]) => {
+    if (field === "running") {
+      if (typeof value !== "boolean") errors.push("running deve ser true ou false");
+      return;
+    }
+
+    const limits = CONFIG_LIMITS[field];
+    if (!limits) {
+      errors.push(`campo desconhecido: ${field}`);
+      return;
+    }
+
+    const isNumber = typeof value === "number" && Number.isFinite(value);
+    const hasRightType = isNumber && (!limits.integer || Number.isInteger(value));
+    if (!hasRightType || value < limits.min || value > limits.max) {
+      const kind = limits.integer ? "um inteiro" : "um número";
+      errors.push(`${field} deve ser ${kind} entre ${limits.min} e ${limits.max}`);
+    }
+  });
+  return errors;
+}
+
+// a seed só passa a valer no próximo reset
+function updateConfig(patch) {
+  const errors = validateConfigPatch(patch);
+  if (errors.length > 0) throw httpError(400, "Configuração inválida", errors);
+
+  Object.assign(config, patch);
+  schedule();
+  return getConfig();
+}
+
+function matchesFilters(event, { gateId, eventType } = {}) {
+  return (!gateId || event.gateId === gateId) && (!eventType || event.eventType === eventType);
+}
+
+// com cursor: do mais antigo ao mais novo após `after`; sem cursor: os `limit` mais recentes
+function listEvents({ after = 0, limit = 50, gateId, eventType } = {}) {
+  const cursor = after > state.sequence ? 0 : after;
+  const matches = state.events.filter(
+    event => event.sequence > cursor && matchesFilters(event, { gateId, eventType })
+  );
+
+  const truncated = matches.length > limit;
+  const value = cursor > 0 ? matches.slice(0, limit) : matches.slice(-limit);
+  const nextAfter = cursor > 0 && truncated ? value.at(-1).sequence : state.sequence;
+
+  return { value, count: value.length, nextAfter };
+}
+
+// as cargas injetadas passam pelo mesmo registerArrival das chegadas normais, sorteadas com state.random()
+function injectQueueSurge(gate, size) {
+  const candidates = CARGO_CATALOG.filter(cargo => cargo.gateId === gate.gateId);
+
+  for (let i = 0; i < size; i += 1) {
+    registerArrival(gate, pickRandomCargo(candidates), "stress");
+  }
+
+  return emit(EVENT_TYPES.QUEUE_SURGE, gate, {
+    scenario: "stress",
+    details: { injectedCount: size },
+  });
+}
+
+// quem religa o gate é o restoreGates(), chamado a cada tick
+function takeGateDown(gate, durationTicks) {
+  if (!gate.available) {
+    throw httpError(409, `${gate.gateId} já está indisponível`);
+  }
+
+  gate.available = false;
+  gate.unavailableUntilTick = state.tick + durationTicks;
+
+  return emit(EVENT_TYPES.GATE_UNAVAILABLE, gate, {
+    scenario: "stress",
+    details: { durationTicks },
+  });
+}
+
+function readStressNumber(input, field, errors) {
+  const { min, max, fallback } = STRESS_LIMITS[field];
+  const value = input[field] ?? fallback;
+  if (!Number.isInteger(value) || value < min || value > max) {
+    errors.push(`${field} deve ser um inteiro entre ${min} e ${max}`);
+  }
+  return value;
+}
+
+function triggerStress(input) {
+  if (!input || typeof input !== "object" || Array.isArray(input)) {
+    throw httpError(400, "Estresse inválido", ["o corpo deve ser um objeto JSON"]);
+  }
+
+  const { type, gateId } = input;
+  const errors = [];
+
+  if (!Object.values(STRESS_TYPES).includes(type)) {
+    errors.push(`type deve ser um de: ${Object.values(STRESS_TYPES).join(", ")}`);
+  }
+  if (!GATE_IDS.includes(gateId)) {
+    errors.push(`gateId deve ser um de: ${GATE_IDS.join(", ")}`);
+  }
+
+  const size = type === STRESS_TYPES.QUEUE_SURGE ? readStressNumber(input, "size", errors) : null;
+  const durationTicks = type === STRESS_TYPES.DOCK_DOWN ? readStressNumber(input, "durationTicks", errors) : null;
+
+  if (errors.length > 0) throw httpError(400, "Estresse inválido", errors);
+
+  // fora do tick: sem isso o occurredAt sairia com o horário do último tick
+  const gate = state.gates.get(gateId);
+  state.tickAt = new Date();
+
+  return type === STRESS_TYPES.QUEUE_SURGE
+    ? injectQueueSurge(gate, size)
+    : takeGateDown(gate, durationTicks);
+}
+
+// troca o conteúdo do state (que é const); os subscribers ficam fora dele, então o SSE continua conectado
+function resetSimulation() {
+  Object.assign(state, createState(config.seed));
+  emit(EVENT_TYPES.RESET, null, { details: { seed: config.seed } });
+  schedule();
+  return { seed: config.seed, tick: state.tick, sequence: state.sequence };
+}
+
+// mesmo measureGate + classifyRisk dos eventos, para o snapshot e os eventos nunca divergirem
+function describeGate(gate) {
+  const measures = measureGate(gate);
+  const risk = classifyRisk(measures, currentSla());
+
+  return {
+    gateId: gate.gateId,
+    status: gate.available ? "available" : "unavailable",
+    unavailableTicksLeft: gate.available ? 0 : gate.unavailableUntilTick - state.tick,
+    queueSize: measures.queueSize,
+    longestWaitMinutes: measures.longestWaitMinutes,
+    loadingDeliveryId: gate.loading?.visit.cargo.deliveryId ?? null,
+    riskLevel: risk.level,
+    riskScore: risk.score,
+  };
+}
+
+function getGatesSnapshot() {
+  return {
+    generatedAt: new Date().toISOString(),
+    tick: state.tick,
+    running: config.running,
+    gates: [...state.gates.values()].map(describeGate),
+  };
+}
+
 module.exports = {
   EVENT_TYPES,
   GATE_IDS,
   startSimulation,
   stopSimulation,
   subscribe,
+  httpError,
+  getConfig,
+  updateConfig,
+  matchesFilters,
+  listEvents,
+  triggerStress,
+  resetSimulation,
+  getGatesSnapshot,
 };
