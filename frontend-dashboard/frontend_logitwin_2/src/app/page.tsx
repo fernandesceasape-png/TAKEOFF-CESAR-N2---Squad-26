@@ -12,6 +12,7 @@ import { OrderDetailModal } from "@/components/dashboard/OrderDetailModal";
 import { SapSyncPanel } from "@/components/dashboard/SapSyncPanel";
 import { ContainerSuggestionsPanel } from "@/components/dashboard/ContainerSuggestionsPanel";
 import { BacklogExportButton } from "@/components/dashboard/BacklogExportButton";
+import { SimulationPanel } from "@/components/dashboard/SimulationPanel";
 import { useOrders } from "@/hooks/useOrders";
 import type { Order } from "@/types";
 import { getPendingAlertLevel } from "@/lib/stats";
@@ -55,6 +56,8 @@ export default function DashboardPage() {
       />
 
       <main className="flex-1 p-6 max-w-screen-2xl mx-auto w-full">
+
+        <SimulationPanel />
 
         {/* ── Erro ─────────────────────────────────────────────────── */}
         {error && (

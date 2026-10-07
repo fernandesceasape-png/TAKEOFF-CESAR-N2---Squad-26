@@ -1,0 +1,93 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+
+const simulation = await import("./simulation.ts").catch(() => ({}));
+
+const snapshot = {
+  generatedAt: "2026-10-07T12:00:00.000Z",
+  tick: 1,
+  running: true,
+  gates: [{
+    gateId: "GATE_01",
+    status: "available",
+    unavailableTicksLeft: 0,
+    queueSize: 2,
+    longestWaitMinutes: 5,
+    loadingDeliveryId: null,
+    riskLevel: "low",
+    riskScore: 33,
+  }],
+};
+
+const event = (eventType, overrides = {}) => ({
+  eventId: "EVT-000002",
+  sequence: 2,
+  eventType,
+  occurredAt: "2026-10-07T12:00:01.000Z",
+  emittedAt: "2026-10-07T12:00:01.000Z",
+  gateId: "GATE_01",
+  queueSize: 8,
+  riskLevel: "high",
+  riskScore: 133,
+  scenario: "stress",
+  details: null,
+  ...overrides,
+});
+
+test("um pico de fila atualiza a doca e produz um aviso sem recarregar dados", () => {
+  const initial = simulation.hydrateSimulation?.(simulation.initialSimulationState?.(), snapshot);
+  const updated = simulation.applySimulationEvent?.(initial, event("queue.surge"));
+
+  assert.equal(updated?.gates[0].queueSize, 8);
+  assert.equal(updated?.gates[0].riskLevel, "high");
+  assert.match(updated?.notices[0].text ?? "", /fila|gargalo/i);
+});
+
+test("indisponibilidade e restauração mudam o estado da doca", () => {
+  const initial = simulation.hydrateSimulation?.(simulation.initialSimulationState?.(), snapshot);
+  const down = simulation.applySimulationEvent?.(initial, event("gate.unavailable", {
+    details: { durationTicks: 20 },
+  }));
+  const restored = simulation.applySimulationEvent?.(down, event("gate.restored", {
+    eventId: "EVT-000003", sequence: 3, emittedAt: "2026-10-07T12:00:02.000Z",
+    queueSize: 8, riskLevel: "high", riskScore: 133,
+  }));
+
+  assert.equal(down?.gates[0].status, "unavailable");
+  assert.equal(restored?.gates[0].status, "available");
+  assert.match(restored?.notices[0].text ?? "", /voltou|restaurada|disponível/i);
+});
+
+test("replay antigo é ignorado e um reset aceita nova sequência", () => {
+  const initial = simulation.hydrateSimulation?.(simulation.initialSimulationState?.(), snapshot);
+  const stale = simulation.applySimulationEvent?.(initial, event("queue.surge", {
+    emittedAt: "2026-10-07T11:59:59.000Z",
+  }));
+  assert.equal(stale?.gates[0].queueSize, 2);
+
+  const previous = simulation.applySimulationEvent?.(initial, event("queue.surge", { sequence: 200 }));
+  const reset = simulation.applySimulationEvent?.(previous, event("simulation.reset", {
+    eventId: "EVT-000001", sequence: 1, gateId: null, queueSize: null,
+    riskLevel: null, riskScore: null,
+  }));
+  const afterReset = simulation.hydrateSimulation?.(reset, {
+    ...snapshot, generatedAt: "2026-10-07T12:00:02.000Z", gates: snapshot.gates,
+  });
+  const next = simulation.applySimulationEvent?.(afterReset, event("gate.arrival", {
+    sequence: 2, emittedAt: "2026-10-07T12:00:03.000Z", queueSize: 1,
+    riskLevel: "low", riskScore: 17,
+  }));
+  assert.equal(next?.gates[0].queueSize, 1);
+});
+
+test("texto de risco aponta a causa dominante usando o SLA configurado", () => {
+  const queueRisk = simulation.explainGateRisk?.({
+    ...snapshot.gates[0], queueSize: 8, longestWaitMinutes: 10, riskLevel: "high",
+  }, { maxQueueSize: 6, slaWaitMinutes: 30 });
+  const waitRisk = simulation.explainGateRisk?.({
+    ...snapshot.gates[0], queueSize: 2, longestWaitMinutes: 35, riskLevel: "high",
+  }, { maxQueueSize: 6, slaWaitMinutes: 30 });
+
+  assert.match(queueRisk ?? "", /fila.*8.*6/i);
+  assert.match(waitRisk ?? "", /espera.*35.*30/i);
+});
