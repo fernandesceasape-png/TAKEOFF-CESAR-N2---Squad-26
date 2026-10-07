@@ -13,7 +13,7 @@ Contrato completo (campos, tipos de evento, endpoints, SLA): [documentacao/api-c
 | 3. Documentar schemas, exemplos e endpoints | Feito | `documentacao/api-contracts/` |
 | 4. Geração contínua local | Feito | `services/simulationService.js` |
 | 5. Endpoint ou stream JSON com frequência configurável | Feito | `routes/events.js`, `routes/simulation.js` e `simulationService.js` (`getConfig`, `updateConfig`, `listEvents`) |
-| 6. Acionar aumento de fila ou indisponibilidade de doca | **Pendente** | Ver "Itens pendentes" |
+| 6. Acionar aumento de fila ou indisponibilidade de doca | Feito | `simulationService.js` (`triggerStress`, `resetSimulation`) e `routes/simulation.js` |
 | 7. Expor dados e horários ao dashboard e à medição de latência | **Pendente** | Ver "Itens pendentes" |
 
 ## Rodando

@@ -1,7 +1,12 @@
 const express = require("express");
 const router = express.Router();
 
-const { getConfig, updateConfig } = require("../services/simulationService");
+const {
+  getConfig,
+  updateConfig,
+  triggerStress,
+  resetSimulation,
+} = require("../services/simulationService");
 
 router.get("/config", (req, res) => {
   res.json(getConfig());
@@ -9,6 +14,14 @@ router.get("/config", (req, res) => {
 
 router.put("/config", (req, res) => {
   res.json(updateConfig(req.body));
+});
+
+router.post("/stress", (req, res) => {
+  res.json(triggerStress(req.body));
+});
+
+router.post("/reset", (req, res) => {
+  res.json(resetSimulation());
 });
 
 module.exports = router;

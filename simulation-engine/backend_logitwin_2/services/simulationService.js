@@ -35,6 +35,17 @@ const CONFIG_LIMITS = Object.freeze({
   seed: { min: 0, max: 4294967295, integer: true },
 });
 
+const STRESS_TYPES = Object.freeze({
+  QUEUE_SURGE: "queue_surge",
+  DOCK_DOWN: "dock_down",
+});
+
+// limites aceitos no POST /simulation/stress (contrato, seção 4)
+const STRESS_LIMITS = Object.freeze({
+  size: { min: 1, max: 50, fallback: 8 },
+  durationTicks: { min: 1, max: 1000, fallback: 20 },
+});
+
 const CARGO_CATALOG = buildCargoCatalog();
 const GATE_IDS = [...new Set(CARGO_CATALOG.map(cargo => cargo.gateId))].sort();
 
@@ -336,6 +347,81 @@ function listEvents({ after = 0, limit = 50, gateId, eventType } = {}) {
   return { value, count: value.length, nextAfter };
 }
 
+// as cargas injetadas passam pelo mesmo registerArrival das chegadas normais, sorteadas com state.random()
+function injectQueueSurge(gate, size) {
+  const candidates = CARGO_CATALOG.filter(cargo => cargo.gateId === gate.gateId);
+
+  for (let i = 0; i < size; i += 1) {
+    registerArrival(gate, pickRandomCargo(candidates), "stress");
+  }
+
+  return emit(EVENT_TYPES.QUEUE_SURGE, gate, {
+    scenario: "stress",
+    details: { injectedCount: size },
+  });
+}
+
+// quem religa o gate é o restoreGates(), chamado a cada tick
+function takeGateDown(gate, durationTicks) {
+  if (!gate.available) {
+    throw httpError(409, `${gate.gateId} já está indisponível`);
+  }
+
+  gate.available = false;
+  gate.unavailableUntilTick = state.tick + durationTicks;
+
+  return emit(EVENT_TYPES.GATE_UNAVAILABLE, gate, {
+    scenario: "stress",
+    details: { durationTicks },
+  });
+}
+
+function readStressNumber(input, field, errors) {
+  const { min, max, fallback } = STRESS_LIMITS[field];
+  const value = input[field] ?? fallback;
+  if (!Number.isInteger(value) || value < min || value > max) {
+    errors.push(`${field} deve ser um inteiro entre ${min} e ${max}`);
+  }
+  return value;
+}
+
+function triggerStress(input) {
+  if (!input || typeof input !== "object" || Array.isArray(input)) {
+    throw httpError(400, "Estresse inválido", ["o corpo deve ser um objeto JSON"]);
+  }
+
+  const { type, gateId } = input;
+  const errors = [];
+
+  if (!Object.values(STRESS_TYPES).includes(type)) {
+    errors.push(`type deve ser um de: ${Object.values(STRESS_TYPES).join(", ")}`);
+  }
+  if (!GATE_IDS.includes(gateId)) {
+    errors.push(`gateId deve ser um de: ${GATE_IDS.join(", ")}`);
+  }
+
+  const size = type === STRESS_TYPES.QUEUE_SURGE ? readStressNumber(input, "size", errors) : null;
+  const durationTicks = type === STRESS_TYPES.DOCK_DOWN ? readStressNumber(input, "durationTicks", errors) : null;
+
+  if (errors.length > 0) throw httpError(400, "Estresse inválido", errors);
+
+  // fora do tick: sem isso o occurredAt sairia com o horário do último tick
+  const gate = state.gates.get(gateId);
+  state.tickAt = new Date();
+
+  return type === STRESS_TYPES.QUEUE_SURGE
+    ? injectQueueSurge(gate, size)
+    : takeGateDown(gate, durationTicks);
+}
+
+// troca o conteúdo do state (que é const); os subscribers ficam fora dele, então o SSE continua conectado
+function resetSimulation() {
+  Object.assign(state, createState(config.seed));
+  emit(EVENT_TYPES.RESET, null, { details: { seed: config.seed } });
+  schedule();
+  return { seed: config.seed, tick: state.tick, sequence: state.sequence };
+}
+
 module.exports = {
   EVENT_TYPES,
   GATE_IDS,
@@ -347,4 +433,6 @@ module.exports = {
   updateConfig,
   matchesFilters,
   listEvents,
+  triggerStress,
+  resetSimulation,
 };
