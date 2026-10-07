@@ -25,6 +25,16 @@ const DEFAULT_CONFIG = Object.freeze({
   seed: 42,
 });
 
+// limites aceitos no PUT /simulation/config (contrato, seção 4)
+const CONFIG_LIMITS = Object.freeze({
+  frequencyMs: { min: 250, max: 60000, integer: true },
+  tickMinutes: { min: 1, max: 60, integer: true },
+  arrivalProbability: { min: 0, max: 1, integer: false },
+  slaWaitMinutes: { min: 1, max: 1440, integer: true },
+  maxQueueSize: { min: 1, max: 100, integer: true },
+  seed: { min: 0, max: 4294967295, integer: true },
+});
+
 const CARGO_CATALOG = buildCargoCatalog();
 const GATE_IDS = [...new Set(CARGO_CATALOG.map(cargo => cargo.gateId))].sort();
 
@@ -259,10 +269,82 @@ function subscribe(listener) {
   return () => subscribers.delete(listener);
 }
 
+function httpError(status, message, details) {
+  const error = new Error(message);
+  error.status = status;
+  if (details) error.details = details;
+  return error;
+}
+
+function getConfig() {
+  return { ...config };
+}
+
+function validateConfigPatch(patch) {
+  if (!patch || typeof patch !== "object" || Array.isArray(patch)) {
+    return ["o corpo deve ser um objeto JSON"];
+  }
+
+  const errors = [];
+  Object.entries(patch).forEach(([field, value]) => {
+    if (field === "running") {
+      if (typeof value !== "boolean") errors.push("running deve ser true ou false");
+      return;
+    }
+
+    const limits = CONFIG_LIMITS[field];
+    if (!limits) {
+      errors.push(`campo desconhecido: ${field}`);
+      return;
+    }
+
+    const isNumber = typeof value === "number" && Number.isFinite(value);
+    const hasRightType = isNumber && (!limits.integer || Number.isInteger(value));
+    if (!hasRightType || value < limits.min || value > limits.max) {
+      const kind = limits.integer ? "um inteiro" : "um número";
+      errors.push(`${field} deve ser ${kind} entre ${limits.min} e ${limits.max}`);
+    }
+  });
+  return errors;
+}
+
+// a seed só passa a valer no próximo reset
+function updateConfig(patch) {
+  const errors = validateConfigPatch(patch);
+  if (errors.length > 0) throw httpError(400, "Configuração inválida", errors);
+
+  Object.assign(config, patch);
+  schedule();
+  return getConfig();
+}
+
+function matchesFilters(event, { gateId, eventType } = {}) {
+  return (!gateId || event.gateId === gateId) && (!eventType || event.eventType === eventType);
+}
+
+// com cursor: do mais antigo ao mais novo após `after`; sem cursor: os `limit` mais recentes
+function listEvents({ after = 0, limit = 50, gateId, eventType } = {}) {
+  const cursor = after > state.sequence ? 0 : after;
+  const matches = state.events.filter(
+    event => event.sequence > cursor && matchesFilters(event, { gateId, eventType })
+  );
+
+  const truncated = matches.length > limit;
+  const value = cursor > 0 ? matches.slice(0, limit) : matches.slice(-limit);
+  const nextAfter = cursor > 0 && truncated ? value.at(-1).sequence : state.sequence;
+
+  return { value, count: value.length, nextAfter };
+}
+
 module.exports = {
   EVENT_TYPES,
   GATE_IDS,
   startSimulation,
   stopSimulation,
   subscribe,
+  httpError,
+  getConfig,
+  updateConfig,
+  matchesFilters,
+  listEvents,
 };

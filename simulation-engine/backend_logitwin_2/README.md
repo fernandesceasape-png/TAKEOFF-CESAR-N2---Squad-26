@@ -12,7 +12,7 @@ Contrato completo (campos, tipos de evento, endpoints, SLA): [documentacao/api-c
 | 2. SLA e cálculo mínimo de risco | Feito | `services/riskService.js` |
 | 3. Documentar schemas, exemplos e endpoints | Feito | `documentacao/api-contracts/` |
 | 4. Geração contínua local | Feito | `services/simulationService.js` |
-| 5. Endpoint ou stream JSON com frequência configurável | **Pendente** | Ver "Itens pendentes" |
+| 5. Endpoint ou stream JSON com frequência configurável | Feito | `routes/events.js`, `routes/simulation.js` e `simulationService.js` (`getConfig`, `updateConfig`, `listEvents`) |
 | 6. Acionar aumento de fila ou indisponibilidade de doca | **Pendente** | Ver "Itens pendentes" |
 | 7. Expor dados e horários ao dashboard e à medição de latência | **Pendente** | Ver "Itens pendentes" |
 
@@ -63,7 +63,7 @@ No service:
 - `listEvents({ after, limit, gateId, eventType })` filtra `state.events` e devolve `{ value, count, nextAfter }`. Com cursor, do mais antigo ao mais novo; sem cursor, os mais recentes. Se `after` for maior que `state.sequence`, trate como 0
 
 Nas rotas:
-- `routes/events.js`: `GET /events` e `GET /events/stream` (SSE: `Content-Type: text/event-stream`, `res.flushHeaders()`, `id: <sequence>` e `data: <json>`, `retry: 3000`, replay inicial ou `Last-Event-ID`, heartbeat de 15 s e limpeza do `subscribe` e do intervalo em `req.on("close")`)
+- `routes/events.js`: `GET /events` e `GET /events/stream` (SSE: `Content-Type: text/event-stream`, `res.flushHeaders()`, `id: <sequence>` e `data: <json>`, `retry: 3000`, replay inicial ou `Last-Event-ID`, heartbeat de 15 s e limpeza do `subscribe` e do intervalo em `res.on("close")`; `req.on("close")` pode disparar logo após ler a requisição no Node atual)
 - `routes/simulation.js`: `GET` e `PUT /simulation/config`
 
 No `server.js`: `app.use(express.json())` logo após `cors()`, registrar `/events` e `/simulation`, listar os endpoints novos no `GET /` e adicionar no fim (depois do 404) um middleware de erro que responde `{ error, details? }` usando `err.status`.
