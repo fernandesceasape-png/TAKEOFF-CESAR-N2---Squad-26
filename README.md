@@ -89,26 +89,6 @@ cp frontend-dashboard/frontend_logitwin_2/.env.example frontend-dashboard/fronte
 
 ---
 
-## 🌿 Padrão de Branches e Commits
+## 🌿 Contribuição
 
-Para manter a organização e facilitar o onboarding do squad, seguimos os padrões abaixo:
-
-### 1. Nomenclatura de Branches
-Crie branches sempre a partir da `principal` usando o formato:
-- `feature/nome-da-funcionalidade` (novas features)
-- `fix/correcao-do-bug` (correções de bugs)
-- `chore/ajuste-geral` (manutenções, configurações, dependências)
-- `docs/atualizacao-documentacao` (melhorias em documentação)
-
-### 2. Padrão de Commits (Conventional Commits)
-Os commits devem seguir a estrutura: `<emoji> <tipo>(<escopo>): <descrição>`
-
-- `feat:` Nova funcionalidade (ex: `:sparkles: feat(autenticação): adição do endpoint de login`)
-- `fix:` Correção de bug (ex: `:bug: fix(engine): solução para o null point exception na simulação`)
-- `chore:` Ajustes em configs, scripts, dependências (ex: `:wrench: chore(backend): adição do dev no script`)
-- `docs:` Alterações em documentação (ex: `:books: docs: atualização do guia padrão`)
-- `refactor:` Refatoração de código sem alterar regra de negócio.
-
-Para outros emojis de tipos de commits buscar em: https://github.com/iuricode/padroes-de-commits
-
-> 📖 Guia completo de contribuição (passo a passo de commit e PR): [CONTRIBUTING.md](./CONTRIBUTING.md)
+Convenções de branches e commits e o passo a passo de Pull Request estão no [CONTRIBUTING.md](./CONTRIBUTING.md).
