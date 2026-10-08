@@ -225,6 +225,8 @@ curl -X PUT  localhost:3001/simulation/config -H "Content-Type: application/json
 
 Os dois relógios (servidor e navegador) precisam estar sincronizados; em `localhost` já estão.
 
+O dashboard (S03) mede o caso crítico de ponta a ponta: do `emittedAt` de um evento que gera aviso crítico (`gate.unavailable`, `queue.surge` ou risco que passa a `high`) até o aviso pintado na tela. A meta é ficar abaixo de 2 s. O resultado (último, média e pior) aparece no card "Evento crítico → alerta na tela" e cada medição sai no console do navegador como `[latência] EVT-… alerta visível em X ms`. Eventos do replay e os recebidos com a aba em segundo plano não entram na conta. Medido em localhost: de 22 a 37 ms, com transporte de 1 a 2 ms.
+
 ## 7. Erros
 
 Respostas de erro seguem o formato `{ "error": "mensagem", "details": ["..."] }` (`details` é opcional).

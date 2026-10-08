@@ -52,3 +52,26 @@ export interface SimulationViewState {
   lastSequence: number;
   lastEventAt: string | null;
 }
+
+export interface RiskBreakdown {
+  queuePercent: number;
+  waitPercent: number;
+  dominant: "queue" | "wait" | "dock";
+  formula: string;
+}
+
+export interface AlertLatencySample {
+  eventId: string;
+  // recebimento no navegador − emittedAt
+  transportMs: number;
+  // alerta pintado na tela − emittedAt
+  visibleMs: number;
+}
+
+export interface AlertLatencySummary {
+  count: number;
+  last: AlertLatencySample | null;
+  worstMs: number | null;
+  averageMs: number | null;
+  withinTarget: boolean | null;
+}
