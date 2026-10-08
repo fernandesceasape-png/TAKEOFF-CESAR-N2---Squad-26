@@ -61,7 +61,7 @@ export function SimulationPanel() {
     <section aria-label="Monitor de docas e SLA" className="mb-6 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-900 px-4 py-4 text-white sm:px-5">
         <div className="min-w-0">
-          <p className="text-xs font-semibold uppercase tracking-wider text-slate-300">Simulação S02 · SSE</p>
+          <p className="text-xs font-semibold uppercase tracking-wider text-slate-300">Monitor de docas em tempo real</p>
           <h2 className="text-base font-semibold sm:text-lg">Docas e risco de SLA em tempo real</h2>
         </div>
         <span className="inline-flex items-center gap-2 rounded-full border border-white/20 px-3 py-1 text-xs font-medium" role="status">
