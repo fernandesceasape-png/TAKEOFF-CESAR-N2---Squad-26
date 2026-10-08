@@ -55,7 +55,7 @@ export default function DashboardPage() {
         onRefresh={refetch}
       />
 
-      <main className="flex-1 p-6 max-w-screen-2xl mx-auto w-full">
+      <main className="flex-1 p-4 sm:p-6 max-w-screen-2xl mx-auto w-full">
 
         <SimulationPanel />
 

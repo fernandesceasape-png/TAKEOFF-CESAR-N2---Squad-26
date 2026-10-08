@@ -91,3 +91,36 @@ test("texto de risco aponta a causa dominante usando o SLA configurado", () => {
   assert.match(queueRisk ?? "", /fila.*8.*6/i);
   assert.match(waitRisk ?? "", /espera.*35.*30/i);
 });
+
+test("cálculo do risco mostra fila e espera e indica a doca parada", () => {
+  const config = { maxQueueSize: 6, slaWaitMinutes: 30 };
+  const busy = simulation.explainRiskCalculation?.({
+    ...snapshot.gates[0], queueSize: 8, longestWaitMinutes: 10,
+  }, config);
+  assert.equal(busy?.queuePercent, 133);
+  assert.equal(busy?.waitPercent, 33);
+  assert.equal(busy?.dominant, "queue");
+  assert.match(busy?.formula ?? "", /8\/6.*133%.*10\/30.*33%.*133%/);
+
+  const down = simulation.explainRiskCalculation?.({
+    ...snapshot.gates[0], status: "unavailable", queueSize: 1, longestWaitMinutes: 0,
+  }, config);
+  assert.equal(down?.dominant, "dock");
+  assert.match(down?.formula ?? "", /doca parada.*70%/);
+});
+
+test("resumo da latência compara o pior caso com a meta de 2 s", () => {
+  assert.equal(simulation.summarizeAlertLatency?.([]).withinTarget, null);
+
+  const ok = simulation.summarizeAlertLatency?.([
+    { eventId: "EVT-1", transportMs: 3, visibleMs: 40 },
+    { eventId: "EVT-2", transportMs: 4, visibleMs: 80 },
+  ]);
+  assert.equal(ok?.worstMs, 80);
+  assert.equal(ok?.averageMs, 60);
+  assert.equal(ok?.last?.eventId, "EVT-2");
+  assert.equal(ok?.withinTarget, true);
+
+  const slow = simulation.summarizeAlertLatency?.([{ eventId: "EVT-3", transportMs: 5, visibleMs: 2000 }]);
+  assert.equal(slow?.withinTarget, false);
+});

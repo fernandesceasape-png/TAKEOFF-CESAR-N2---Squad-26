@@ -1,4 +1,7 @@
 import type {
+  AlertLatencySample,
+  AlertLatencySummary,
+  RiskBreakdown,
   SimulationConfig,
   SimulationEvent,
   SimulationGate,
@@ -114,4 +117,37 @@ export function explainGateRisk(gate: SimulationGate, config: SimulationConfig):
     return `Fila de ${gate.queueSize} cargas para limite de ${config.maxQueueSize}.`;
   }
   return `Espera de ${gate.longestWaitMinutes} min para limite de ${config.slaWaitMinutes} min.`;
+}
+
+// Espelha services/riskService.js do backend (S02). Mudou lá, mude aqui.
+export const RISK_THRESHOLDS = { mediumPercent: 70, highPercent: 100 };
+
+export function explainRiskCalculation(gate: SimulationGate, config: SimulationConfig): RiskBreakdown {
+  const queuePercent = Math.round((gate.queueSize / config.maxQueueSize) * 100);
+  const waitPercent = Math.round((gate.longestWaitMinutes / config.slaWaitMinutes) * 100);
+  const worst = Math.max(queuePercent, waitPercent);
+  const dockFloor = gate.status === "unavailable" && worst < RISK_THRESHOLDS.mediumPercent;
+  const dominant = dockFloor ? "dock" : queuePercent >= waitPercent ? "queue" : "wait";
+
+  let formula = `fila ${gate.queueSize}/${config.maxQueueSize} = ${queuePercent}% · `
+    + `espera ${gate.longestWaitMinutes}/${config.slaWaitMinutes} min = ${waitPercent}% → maior: ${worst}%`;
+  if (dockFloor) formula += `; doca parada eleva para ${RISK_THRESHOLDS.mediumPercent}%`;
+  return { queuePercent, waitPercent, dominant, formula };
+}
+
+export const ALERT_LATENCY_TARGET_MS = 2_000;
+
+export function summarizeAlertLatency(samples: AlertLatencySample[]): AlertLatencySummary {
+  if (samples.length === 0) {
+    return { count: 0, last: null, worstMs: null, averageMs: null, withinTarget: null };
+  }
+  const visible = samples.map((sample) => sample.visibleMs);
+  const worstMs = Math.max(...visible);
+  return {
+    count: samples.length,
+    last: samples[samples.length - 1],
+    worstMs,
+    averageMs: Math.round(visible.reduce((sum, ms) => sum + ms, 0) / visible.length),
+    withinTarget: worstMs < ALERT_LATENCY_TARGET_MS,
+  };
 }
