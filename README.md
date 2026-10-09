@@ -77,7 +77,6 @@ O frontend utiliza duas variáveis de ambiente, ambas opcionais:
 |---|---|---|
 | `BACKEND_URL` | URL base do backend Express | `http://localhost:3001` |
 | `NEXT_PUBLIC_SIMULATION_API_URL` | URL do backend acessada direto pelo navegador (SSE e snapshot) | `http://localhost:3001` |
-> Variáveis com prefixo `NEXT_PUBLIC_` são embutidas no build: ao alterá-las, reinicie o `npm run dev`.
 
 Crie um arquivo `.env` em `frontend-dashboard/frontend_logitwin_2/` baseado no `.env.example`:
 
@@ -86,6 +85,8 @@ cp frontend-dashboard/frontend_logitwin_2/.env.example frontend-dashboard/fronte
 ```
 
 > Como já existe um valor padrão no código, esse passo só é necessário se o backend rodar em um endereço diferente do localhost:3001.
+
+> Variáveis com prefixo `NEXT_PUBLIC_` são embutidas no build: ao alterá-las, reinicie o `npm run dev`.
 
 ---
 
