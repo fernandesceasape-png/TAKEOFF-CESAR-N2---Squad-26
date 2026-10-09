@@ -1,13 +1,14 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useSimulation } from "@/hooks/useSimulation";
 import {
   ALERT_LATENCY_TARGET_MS,
   RISK_THRESHOLDS,
   explainGateRisk,
-  explainRiskCalculation,
   summarizeAlertLatency,
+  formatGateName,
+  displayRiskPercent,
 } from "@/lib/simulation";
 import type {
   AlertLatencySample,
@@ -19,19 +20,19 @@ import type {
 
 const riskAppearance: Record<RiskLevel, { label: string; badge: string; border: string; dot: string }> = {
   low: {
-    label: "Baixo · verde",
+    label: "Baixo",
     badge: "bg-emerald-50 text-emerald-800",
     border: "border-emerald-200",
     dot: "bg-emerald-500",
   },
   medium: {
-    label: "Atenção · amarelo",
+    label: "Atenção",
     badge: "bg-amber-50 text-amber-900",
     border: "border-amber-300",
     dot: "bg-amber-500",
   },
   high: {
-    label: "Alto · vermelho",
+    label: "Alto",
     badge: "bg-red-50 text-red-800",
     border: "border-red-300",
     dot: "bg-red-500",
@@ -65,7 +66,7 @@ export function SimulationPanel() {
       <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-900 px-4 py-4 text-white sm:px-5">
         <div className="min-w-0">
           <p className="text-xs font-semibold uppercase tracking-wider text-slate-300">
-            Monitor de docas em tempo real
+            Monitor de docas
           </p>
           <h2 className="text-base font-semibold sm:text-lg">
             Docas e risco de SLA em tempo real
@@ -99,9 +100,10 @@ export function SimulationPanel() {
       <div className="grid gap-6 p-4 sm:p-5 xl:grid-cols-[minmax(0,1fr)_320px]">
         <div className="min-w-0">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <h3 className="text-sm font-semibold text-slate-800">
-              Situação do pátio
-            </h3>
+              <div className="relative flex items-center gap-2">
+                <h3 className="text-sm font-semibold text-slate-800">Situação do pátio</h3>
+                <RiskInfo config={config} />
+              </div>
             {gates.length > 0 && (
               <p className="text-xs text-slate-600">
                 {criticalCount} com risco alto · {unavailableCount}{" "}
@@ -111,7 +113,7 @@ export function SimulationPanel() {
           </div>
           {gates.length === 0 ? (
             <p className="rounded-xl border border-dashed border-slate-300 px-4 py-8 text-center text-sm text-slate-600">
-              Aguardando situação das docas do backend.
+              Aguardando dados das docas.
             </p>
           ) : (
             <div className="grid gap-3 sm:grid-cols-2 2xl:grid-cols-3">
@@ -120,25 +122,25 @@ export function SimulationPanel() {
               ))}
             </div>
           )}
-          <RiskMethod config={config} />
         </div>
 
         {/* No celular os avisos vêm antes das docas para o alerta ficar visível sem rolar. */}
         <div className="order-first min-w-0 space-y-6 xl:order-none">
-          <AlertLatencyCard samples={alertLatencies} />
           <div>
             <h3 className="mb-3 text-sm font-semibold text-slate-800">
               Avisos e gargalos recentes
             </h3>
             <div
+              role="region"
+              aria-label="Avisos recentes"
               aria-live="polite"
               aria-relevant="additions"
-              className="space-y-2"
+              tabIndex={0}
+              className="max-h-64 space-y-2 overflow-y-auto pr-1"
             >
               {notices.length === 0 ? (
                 <p className="rounded-xl bg-slate-50 px-4 py-5 text-sm text-slate-600">
-                  Nenhum aviso recente. Os eventos aparecerão aqui
-                  automaticamente.
+                  Nenhum aviso recente. Novos avisos aparecem aqui automaticamente.
                 </p>
               ) : (
                 notices.map((notice) => (
@@ -150,6 +152,7 @@ export function SimulationPanel() {
               )}
             </div>
           </div>
+          <AlertLatencyCard samples={alertLatencies} />
         </div>
       </div>
     </section>
@@ -159,65 +162,89 @@ export function SimulationPanel() {
 function GateCard({ gate, config }: { gate: SimulationGate; config: SimulationConfig | null }) {
   const appearance = riskAppearance[gate.riskLevel];
   return (
-    <article className={`rounded-xl border p-4 ${gate.status === "unavailable" ? "border-red-400" : appearance.border}`}>
+    <article
+      className={`rounded-xl border p-4 ${gate.status === "unavailable" ? "border-red-400" : appearance.border}`}
+    >
       <div className="flex flex-wrap items-start justify-between gap-2">
-        <h4 className="font-mono text-sm font-bold text-slate-800">{gate.gateId}</h4>
-        <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2 py-1 text-xs font-semibold ${appearance.badge}`}>
-          <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${appearance.dot}`} />
+        <h4 className="text-sm font-bold text-slate-800">
+          {formatGateName(gate.gateId)}
+        </h4>
+        <span
+          className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2 py-1 text-xs font-semibold ${appearance.badge}`}
+        >
+          <span
+            aria-hidden="true"
+            className={`h-1.5 w-1.5 rounded-full ${appearance.dot}`}
+          />
           {appearance.label}
         </span>
       </div>
-      <p className={`mt-2 text-xs font-semibold ${gate.status === "unavailable" ? "text-red-700" : "text-slate-600"}`}>
-        {gate.status === "unavailable" ? "Doca indisponível" : "Doca disponível"}
+      <p
+        className={`mt-2 text-xs font-semibold ${gate.status === "unavailable" ? "text-red-700" : "text-slate-600"}`}
+      >
+        {gate.status === "unavailable"
+          ? "Doca indisponível"
+          : "Doca disponível"}
       </p>
-      <p className="mt-2 text-sm text-slate-700">{config ? explainGateRisk(gate, config) : "Consultando limites do SLA…"}</p>
-      {config && (
-        <p className="mt-2 break-words rounded-md bg-slate-50 px-2 py-1.5 font-mono text-xs text-slate-600">
-          {explainRiskCalculation(gate, config).formula}
-        </p>
-      )}
+      <p className="mt-2 text-sm text-slate-700">
+        {config ? explainGateRisk(gate, config) : "Carregando…"}
+      </p>
       <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-slate-100 pt-3 text-xs text-slate-600">
-        <span>Fila: <strong className="text-slate-800">{gate.queueSize}</strong></span>
-        <span>Risco: <strong className="text-slate-800">{gate.riskScore}%</strong></span>
+        <span>
+          Fila: <strong className="text-slate-800">{gate.queueSize}</strong>
+        </span>
+        <span>
+          Risco: <strong className="text-slate-800">{displayRiskPercent(gate.riskScore)}%</strong>
+          {gate.riskLevel === "high" && <strong className="text-red-700"> · SLA estourado</strong>}
+        </span>
       </div>
     </article>
   );
 }
 
-function RiskMethod({ config }: { config: SimulationConfig | null }) {
-  const waitLimit = config ? `${config.slaWaitMinutes} min` : "SLA de espera";
-  const queueLimit = config ? `${config.maxQueueSize} cargas` : "fila máxima";
+function RiskInfo({ config }: { config: SimulationConfig | null }) {
+  const [open, setOpen] = useState(false);
+  const waitLimit = config ? `${config.slaWaitMinutes} min` : "o prazo de espera";
+  const queueLimit = config ? `${config.maxQueueSize} cargas` : "a fila máxima";
+
   return (
-    <details className="group mt-4 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-700">
-      <summary className="flex cursor-pointer flex-wrap items-center gap-2 font-semibold text-slate-800">
-        Como o risco é calculado
-        <span className="rounded-full bg-sky-100 px-2 py-0.5 text-xs font-semibold text-sky-900">Regra inicial · não é IA</span>
-      </summary>
-      <div className="mt-3 space-y-2">
+    <div onKeyDown={(event) => { if (event.key === "Escape") setOpen(false); }}>
+    <button
+      type="button"
+      onClick={() => setOpen((value) => !value)}
+      aria-expanded={open}
+      aria-label="Como o risco é calculado"
+      className="flex h-6 w-6 items-center justify-center rounded-full border border-slate-400 text-xs font-bold text-slate-700 hover:bg-slate-100"
+    >
+      i
+    </button>
+    {open && (
+      <div role="dialog" aria-label="Como o risco é calculado" className="absolute left-0 z-10 mt-2 w-[min(20rem,calc(100vw-3rem))] space-y-2 rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-700 shadow-lg">
         <p>
-          <strong>Risco (%)</strong> = o maior entre <em>espera mais longa ÷ {waitLimit}</em> e{" "}
-          <em>cargas na fila ÷ {queueLimit}</em>. Acima de 100% o SLA já estourou.
+          O risco mostra quanto do limite (SLA) cada doca já usou: vale o maior entre a espera da carga mais
+          antiga (limite de {waitLimit}) e o tamanho da fila (limite de {queueLimit}).
         </p>
         <ul className="list-inside list-disc space-y-1">
           <li><span className="font-semibold text-emerald-800">Verde</span>: abaixo de {RISK_THRESHOLDS.mediumPercent}%.</li>
-          <li><span className="font-semibold text-amber-900">Amarelo</span>: de {RISK_THRESHOLDS.mediumPercent}% a {RISK_THRESHOLDS.highPercent}%.</li>
-          <li><span className="font-semibold text-red-800">Vermelho</span>: acima de {RISK_THRESHOLDS.highPercent}%.</li>
-          <li>Doca indisponível conta no mínimo como amarelo ({RISK_THRESHOLDS.mediumPercent}%).</li>
+          <li><span className="font-semibold text-amber-900">Amarelo</span>: de {RISK_THRESHOLDS.mediumPercent}% a {RISK_THRESHOLDS.highPercent}%, perto do limite.</li>
+          <li><span className="font-semibold text-red-800">Vermelho</span>: limite ultrapassado (SLA estourado).</li>
+          <li>Doca parada nunca fica abaixo de amarelo.</li>
         </ul>
         <p className="text-xs text-slate-600">
-          É uma regra determinística, calculada pelo motor de simulação (S02) a cada evento. Ela não aprende com o
-          histórico e não é o modelo de IA previsto no P7, que ainda será avaliado e substituirá ou complementará esta regra.
+          <span className="mr-1 rounded-full bg-sky-100 px-2 py-0.5 font-semibold text-sky-900">Regra inicial · não é IA</span>
+          O cálculo é uma regra fixa, sem aprendizado. Um modelo de inteligência artificial será avaliado em uma próxima etapa.
         </p>
       </div>
-    </details>
-  );
+    )}
+  </div>
+ );
 }
 
 function AlertLatencyCard({ samples }: { samples: AlertLatencySample[] }) {
   const summary = summarizeAlertLatency(samples);
   const target = `${ALERT_LATENCY_TARGET_MS / 1000} s`;
   const status = summary.withinTarget === null
-    ? { text: "Aguardando evento crítico", className: "bg-slate-100 text-slate-700" }
+    ? { text: "Aguardando um alerta crítico", className: "bg-slate-100 text-slate-700" }
     : summary.withinTarget
       ? { text: `Dentro da meta (< ${target})`, className: "bg-emerald-50 text-emerald-800" }
       : { text: `Acima da meta (≥ ${target})`, className: "bg-red-50 text-red-800" };
@@ -225,7 +252,7 @@ function AlertLatencyCard({ samples }: { samples: AlertLatencySample[] }) {
   return (
     <div className="rounded-xl border border-slate-200 p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-sm font-semibold text-slate-800">Evento crítico → alerta na tela</h3>
+        <h3 className="text-sm font-semibold text-slate-800">Tempo de resposta dos alertas</h3>
         <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${status.className}`}>{status.text}</span>
       </div>
       {summary.last ? (
@@ -236,12 +263,12 @@ function AlertLatencyCard({ samples }: { samples: AlertLatencySample[] }) {
         </dl>
       ) : (
         <p className="mt-2 text-xs text-slate-600">
-          Acione um pico de fila ou doca indisponível para medir. Eventos do replay não entram na conta.
+          Aparece quando houver um alerta crítico. Alertas antigos não entram na conta.
         </p>
       )}
       <p className="mt-3 text-xs text-slate-600">
-        Do <code>emittedAt</code> do motor até o aviso pintado na tela
-        {summary.last && <> · transporte do último: {summary.last.transportMs} ms · {summary.count} medição(ões)</>}.
+        Tempo entre o alerta ser gerado e aparecer na tela
+        {summary.last && <> · envio do último: {summary.last.transportMs} ms · {summary.count} medição(ões)</>}.
       </p>
     </div>
   );

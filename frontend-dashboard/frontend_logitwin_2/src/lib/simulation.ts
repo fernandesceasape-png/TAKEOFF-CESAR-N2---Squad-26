@@ -10,7 +10,18 @@ import type {
   SimulationViewState,
 } from "../types/simulation";
 
-const MAX_NOTICES = 8;
+const MAX_NOTICES = 10;
+
+// GATE_02 -> "Doca 02" (só na exibição; o id do backend não muda)
+export function formatGateName(gateId: string): string {
+  const match = /^GATE_(\d+)$/.exec(gateId);
+  return match ? `Doca ${match[1]}` : gateId;
+}
+
+// O backend pode devolver mais de 100 (SLA estourado); na tela o risco vai de 0 a 100.
+export function displayRiskPercent(score: number): number {
+  return Math.min(Math.max(score, 0), 100);
+}
 
 export function initialSimulationState(): SimulationViewState {
   return { gates: [], notices: [], snapshotAt: null, lastSequence: 0, lastEventAt: null };
@@ -32,23 +43,23 @@ function noticeForEvent(
   event: SimulationEvent,
   previous: SimulationGate | undefined
 ): SimulationNotice | null {
-  const gate = event.gateId ?? "Pátio";
+  const gate = event.gateId ? formatGateName(event.gateId) : "Pátio";
   let text: string | null = null;
   let level: SimulationNotice["level"] = "info";
 
   if (event.eventType === "gate.unavailable") {
-    text = `Doca ${gate} indisponível; fila de ${event.queueSize ?? 0} cargas.`;
+    text = `${gate} indisponível; ${event.queueSize ?? 0} cargas na fila.`;
     level = "critical";
   } else if (event.eventType === "gate.restored") {
-    text = `Doca ${gate} voltou a operar.`;
+    text = `${gate} voltou a operar.`;
   } else if (event.eventType === "queue.surge") {
-    text = `Gargalo: pico de fila na doca ${gate} (${event.queueSize ?? 0} cargas).`;
+    text = `Pico de fila na ${gate}: ${event.queueSize ?? 0} cargas esperando.`;
     level = "critical";
   } else if (event.riskLevel === "high" && previous?.riskLevel !== "high") {
-    text = `Risco alto de SLA na doca ${gate}; fila de ${event.queueSize ?? 0} cargas.`;
+    text = `${gate} acima do limite do SLA (${event.queueSize ?? 0} cargas na fila).`;
     level = "critical";
   } else if (event.riskLevel === "medium" && previous?.riskLevel === "low") {
-    text = `Atenção ao SLA da doca ${gate}; fila de ${event.queueSize ?? 0} cargas.`;
+    text = `Atenção: ${gate} perto do limite do SLA (${event.queueSize ?? 0} cargas na fila).`;
     level = "warning";
   }
 
@@ -114,9 +125,9 @@ export function explainGateRisk(gate: SimulationGate, config: SimulationConfig):
     return `Dentro do SLA: fila de ${gate.queueSize} e espera máxima de ${gate.longestWaitMinutes} min.`;
   }
   if (queueRatio >= waitRatio) {
-    return `Fila de ${gate.queueSize} cargas para limite de ${config.maxQueueSize}.`;
+    return `Fila de ${gate.queueSize} cargas (limite: ${config.maxQueueSize}).`;
   }
-  return `Espera de ${gate.longestWaitMinutes} min para limite de ${config.slaWaitMinutes} min.`;
+  return `Espera de ${gate.longestWaitMinutes} min (limite: ${config.slaWaitMinutes} min).`;
 }
 
 // Espelha services/riskService.js do backend (S02). Mudou lá, mude aqui.
