@@ -39,7 +39,7 @@ const riskAppearance: Record<RiskLevel, { label: string; badge: string; border: 
 };
 
 export function SimulationPanel() {
-  const { gates, notices, config, connection, error, alertLatencies, reportAlertVisible } = useSimulation();
+  const { gates, notices, config, connection, retry, alertLatencies, reportAlertVisible } = useSimulation();
   const criticalCount = gates.filter((gate) => gate.riskLevel === "high").length;
   const unavailableCount = gates.filter((gate) => gate.status === "unavailable").length;
 
@@ -58,27 +58,54 @@ export function SimulationPanel() {
   }, [notices, reportAlertVisible]);
 
   return (
-    <section aria-label="Monitor de docas e SLA" className="mb-6 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+    <section
+      aria-label="Monitor de docas e SLA"
+      className="mb-6 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"
+    >
       <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-900 px-4 py-4 text-white sm:px-5">
         <div className="min-w-0">
-          <p className="text-xs font-semibold uppercase tracking-wider text-slate-300">Monitor de docas em tempo real</p>
-          <h2 className="text-base font-semibold sm:text-lg">Docas e risco de SLA em tempo real</h2>
+          <p className="text-xs font-semibold uppercase tracking-wider text-slate-300">
+            Monitor de docas em tempo real
+          </p>
+          <h2 className="text-base font-semibold sm:text-lg">
+            Docas e risco de SLA em tempo real
+          </h2>
         </div>
-        <span className="inline-flex items-center gap-2 rounded-full border border-white/20 px-3 py-1 text-xs font-medium" role="status">
-          <span aria-hidden="true" className={`h-2 w-2 rounded-full ${connection === "connected" ? "bg-emerald-400" : "bg-amber-400"}`} />
-          {connection === "connected" ? "Conectado" : connection === "reconnecting" ? "Reconectando" : "Conectando"}
+        <span
+          className="inline-flex items-center gap-2 rounded-full border border-white/20 px-3 py-1 text-xs font-medium"
+          role="status"
+        >
+          <span
+            aria-hidden="true"
+            className={`h-2 w-2 rounded-full ${connection === "connected" ? "bg-emerald-400" : connection === "disconnected" ? "bg-red-500" : "bg-amber-400"}`}
+          />
+          {connection === "connected"
+            ? "Conectado"
+            : connection === "disconnected"
+              ? "Desconectado"
+              : connection === "reconnecting"
+                ? "Reconectando"
+                : "Conectando"}
         </span>
       </div>
 
-      {error && <p role="alert" className="border-b border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 sm:px-5">{error}</p>}
+      {connection === "disconnected" && (
+        <p role="alert" className="border-b border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 sm:px-5">
+          Não foi possível conectar ao sistema.{" "}
+          <button type="button" onClick={retry} className="font-semibold underline">Tente novamente</button>
+        </p>
+      )}
 
       <div className="grid gap-6 p-4 sm:p-5 xl:grid-cols-[minmax(0,1fr)_320px]">
         <div className="min-w-0">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <h3 className="text-sm font-semibold text-slate-800">Situação do pátio</h3>
+            <h3 className="text-sm font-semibold text-slate-800">
+              Situação do pátio
+            </h3>
             {gates.length > 0 && (
               <p className="text-xs text-slate-600">
-                {criticalCount} com risco alto · {unavailableCount} indisponível(is)
+                {criticalCount} com risco alto · {unavailableCount}{" "}
+                indisponível(is)
               </p>
             )}
           </div>
@@ -88,7 +115,9 @@ export function SimulationPanel() {
             </p>
           ) : (
             <div className="grid gap-3 sm:grid-cols-2 2xl:grid-cols-3">
-              {gates.map((gate) => <GateCard key={gate.gateId} gate={gate} config={config} />)}
+              {gates.map((gate) => (
+                <GateCard key={gate.gateId} gate={gate} config={config} />
+              ))}
             </div>
           )}
           <RiskMethod config={config} />
@@ -98,11 +127,27 @@ export function SimulationPanel() {
         <div className="order-first min-w-0 space-y-6 xl:order-none">
           <AlertLatencyCard samples={alertLatencies} />
           <div>
-            <h3 className="mb-3 text-sm font-semibold text-slate-800">Avisos e gargalos recentes</h3>
-            <div aria-live="polite" aria-relevant="additions" className="space-y-2">
+            <h3 className="mb-3 text-sm font-semibold text-slate-800">
+              Avisos e gargalos recentes
+            </h3>
+            <div
+              aria-live="polite"
+              aria-relevant="additions"
+              className="space-y-2"
+            >
               {notices.length === 0 ? (
-                <p className="rounded-xl bg-slate-50 px-4 py-5 text-sm text-slate-600">Nenhum aviso recente. Os eventos aparecerão aqui automaticamente.</p>
-              ) : notices.map((notice) => <NoticeRow key={`${notice.id}-${notice.at}`} notice={notice} />)}
+                <p className="rounded-xl bg-slate-50 px-4 py-5 text-sm text-slate-600">
+                  Nenhum aviso recente. Os eventos aparecerão aqui
+                  automaticamente.
+                </p>
+              ) : (
+                notices.map((notice) => (
+                  <NoticeRow
+                    key={`${notice.id}-${notice.at}`}
+                    notice={notice}
+                  />
+                ))
+              )}
             </div>
           </div>
         </div>
