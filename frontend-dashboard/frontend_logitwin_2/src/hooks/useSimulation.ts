@@ -18,6 +18,7 @@ const API_URL = (process.env.NEXT_PUBLIC_SIMULATION_API_URL || "http://localhost
 const SNAPSHOT_INTERVAL_MS = 5_000;
 const MAX_LATENCY_SAMPLES = 50;
 const MAX_PENDING_ALERTS = 200;
+const DISCONNECT_AFTER_MS = 10_000;
 
 interface PendingAlert {
   emittedAt: number;
@@ -34,11 +35,11 @@ function mayRaiseCriticalAlert(event: SimulationEvent) {
 export function useSimulation() {
   const [state, setState] = useState(initialSimulationState);
   const [config, setConfig] = useState<SimulationConfig | null>(null);
-  const [connection, setConnection] = useState<"connecting" | "connected" | "reconnecting">("connecting");
-  const [error, setError] = useState<string | null>(null);
+  const [connection, setConnection] = useState<"connecting" | "connected" | "reconnecting" | "disconnected">("connecting");
   const [alertLatencies, setAlertLatencies] = useState<AlertLatencySample[]>([]);
   // Eventos ao vivo aguardando o alerta aparecer na tela, por eventId
   const pendingAlerts = useRef(new Map<string, PendingAlert>());
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let active = true;
@@ -49,6 +50,21 @@ export function useSimulation() {
     let initialSyncFailed = false;
     let hasOpened = false;
     let streamOpenedAt = Infinity;
+
+    let disconnectTimer: ReturnType<typeof setTimeout> | undefined;
+
+    function clearDisconnectTimer() {
+      clearTimeout(disconnectTimer);
+      disconnectTimer = undefined;
+    }
+
+    // Depois de disparar, o timer continua "armado" de propósito: evita reagendar a cada tentativa falha.
+    function scheduleDisconnect() {
+      if (disconnectTimer) return;
+      disconnectTimer = setTimeout(() => {
+        if (active) setConnection("disconnected");
+      }, DISCONNECT_AFTER_MS);
+    }
 
     async function syncSnapshot() {
       if (syncing) return;
@@ -73,14 +89,12 @@ export function useSimulation() {
           applySimulationEvent,
           hydrateSimulation(previous, snapshot)
         ));
-        setError(null);
         initialSyncFailed = false;
       } catch {
         if (!active) return;
         const pending = queuedEvents;
         queuedEvents = [];
         setState((previous) => pending.reduce(applySimulationEvent, previous));
-        setError("Não foi possível consultar as docas. Verifique se o backend está na porta 3001.");
         initialSyncFailed = true;
       } finally {
         syncing = false;
@@ -111,6 +125,7 @@ export function useSimulation() {
       stream.onopen = () => {
         if (!active) return;
         streamOpenedAt = Date.now();
+        clearDisconnectTimer();
         setConnection("connected");
         if (hasOpened || initialSyncFailed) void syncSnapshot();
         hasOpened = true;
@@ -133,7 +148,18 @@ export function useSimulation() {
         }
       };
       stream.onerror = () => {
-        if (active) setConnection("reconnecting");
+        if (!active) return;
+        // O navegador desistiu de vez: não vai mais tentar sozinho.
+        if (stream?.readyState === EventSource.CLOSED) {
+          clearDisconnectTimer();
+          setConnection("disconnected");
+          return;
+        }
+        // Sem esse "prev", cada tentativa falha (a cada 3 s) tiraria o estado vermelho.
+        setConnection((prev) =>
+          prev === "disconnected" ? prev : "reconnecting",
+        );
+        scheduleDisconnect();
       };
     }
 
@@ -145,7 +171,13 @@ export function useSimulation() {
       active = false;
       clearInterval(interval);
       stream?.close();
+      clearDisconnectTimer();
     };
+  }, [attempt]);
+
+  const retry = useCallback(() => {
+    setConnection("connecting");
+    setAttempt((value) => value + 1); // reexecuta o efeito: fecha o stream antigo e abre um novo
   }, []);
 
   // Chamado pelo painel depois que o aviso crítico foi pintado na tela.
@@ -163,5 +195,5 @@ export function useSimulation() {
     setAlertLatencies((previous) => [...previous, sample].slice(-MAX_LATENCY_SAMPLES));
   }, []);
 
-  return { ...state, config, connection, error, alertLatencies, reportAlertVisible };
+  return { ...state, config, connection, alertLatencies, reportAlertVisible, retry };
 }
