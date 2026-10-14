@@ -27,6 +27,9 @@ git checkout -b <tipo>/<nome-da-tarefa>
 | `fix/` | Correção de bug | `fix/erro-null-simulacao` |
 | `chore/` | Configurações, dependências, manutenção | `chore/ajuste-gitignore` |
 | `docs/` | Alterações em documentação | `docs/instalacao-readme` |
+| `style/` | Ajustes de interface e textos, sem mudar regra de negócio | `style/textos-do-painel` |
+
+> O prefixo da branch segue o tipo do commit principal (`feature/` equivale a `feat`). Na dúvida entre dois prefixos, use o que melhor descreve a maior parte da mudança.
 
 ## 3. Faça as alterações necessárias
 
@@ -49,6 +52,14 @@ npm run dev
 ```
 
 Confirme que tudo sobe sem erro em `http://localhost:3000`.
+
+Se a mudança mexeu no frontend, rode também (não precisa dos servidores no ar):
+
+```bash
+cd frontend-dashboard/frontend_logitwin_2
+npm run type-check                    # sem saída = sem erros
+node src/lib/simulation.test.mjs      # testes da lógica do painel
+```
 
 ## 5. Adicione os arquivos alterados
 
@@ -74,9 +85,10 @@ git commit -m ":books: docs: adição de pré-requisitos e instalação no READM
 | `fix:` | Correção de bug |
 | `chore:` | Configurações, scripts, dependências |
 | `docs:` | Documentação |
+| `style:` | Ajustes de interface, textos e formatação, sem mudar regra de negócio |
 | `refactor:` | Refatoração sem mudar regra de negócio |
 
-Lista completa de emojis por tipo: [iuricode/padroes-de-commits](https://github.com/iuricode/padroes-de-commits)
+Estes são os tipos mais usados, mas a lista não é exaustiva: o padrão Conventional Commits admite outros (`test`, `perf`, `build`, etc.). O escopo entre parênteses é sempre opcional. Lista completa de tipos e emojis: [iuricode/padroes-de-commits](https://github.com/iuricode/padroes-de-commits)
 
 ## 7. Envie a branch para o GitHub
 
