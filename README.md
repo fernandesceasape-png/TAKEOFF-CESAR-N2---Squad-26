@@ -1,95 +1,24 @@
-# 🚛 LogiTwin 2026.2 - Gêmeo Digital Preditivo e Autônomo
+# P1 — Regras operacionais e validação do problema
 
-**Residência Tecnológica do Porto Digital (Ciclo 2026.2)**  
-**Instituição:** CESAR School | **Squad:** TAKEOFF-CESAR-N2 (Squad 26)  
-**Mentoria:** Matheus De La Barra | **Instrutor Empresa:** Tarcísio Fernandes
+Card P1 do Trello: acordar regras operacionais e validar o problema. Reaproveita as definições do S02 ([contrato de eventos](../api-contracts/simulation-events.md)).
 
----
-
-## 📌 Visão Geral do Produto
-O **LogiTwin** é uma plataforma de Gêmeo Digital Preditivo projetada para simulação, monitoramento e análise de eventos logísticos em tempo real, com foco em previsibilidade e integração de processos.
-
----
-
-## 🏗️ Estrutura do Repositório
-
-```text
-├── frontend-dashboard/
-│   └── frontend_logitwin_2/   # Interface do Dashboard (Next.js / React)
-├── simulation-engine/
-│   └── backend_logitwin_2/    # Engine de Simulação e API Backend (Node.js)
-├── data-samples/              # Amostras de dados e cenários logísticos
-└── documentacao/              # Documentação técnica e arquitetura
-```
-
----
-
-## ⚙️ Pré-requisitos e Instalação
-
-### Pré-requisitos
-- **Node.js** >= 18.17 (testado com v24.14.0)
-- npm (incluso na instalação do Node)
-
-### Instalação
-
-Clone o repositório e instale as dependências de cada parte do projeto separadamente:
-
-```bash
-# Backend
-cd simulation-engine/backend_logitwin_2
-npm install
-
-# Frontend
-cd frontend-dashboard/frontend_logitwin_2
-npm install
-```
-
-### Executando o projeto
-
-**Backend** (porta `3001` por padrão):
-```bash
-cd simulation-engine/backend_logitwin_2
-npm run dev
-```
-
-**Frontend** (porta `3000`):
-```bash
-cd frontend-dashboard/frontend_logitwin_2
-npm run dev
-```
-
-Com os dois rodando, acesse o dashboard em `http://localhost:3000`.
-
-### Testes (frontend)
-
-```bash
-cd frontend-dashboard/frontend_logitwin_2
-node src/lib/simulation.test.mjs
-```
-
-Cobre o processamento de eventos, o cálculo de risco e o resumo de latência dos alertas. O teste importa `simulation.ts` diretamente, então exige um Node recente (testado com v24.14.0). O aviso `MODULE_TYPELESS_PACKAGE_JSON` pode ser ignorado.
-
-### Variáveis de ambiente
-
-O frontend utiliza duas variáveis de ambiente, ambas opcionais:
-
-| Variável | Descrição | Padrão (se não definida) |
+| Item do card | Arquivo | Situação |
 |---|---|---|
-| `BACKEND_URL` | URL base do backend Express | `http://localhost:3001` |
-| `NEXT_PUBLIC_SIMULATION_API_URL` | URL do backend acessada direto pelo navegador (SSE e snapshot) | `http://localhost:3001` |
+| 1. Entrevista humana com data, função, respostas e conclusões | [entrevista-validacao.md](entrevista-validacao.md) | Realizada |
+| 2. Início, término, entidade e fuso de cada SLA e prazo ausente | [sla-definicoes.md](sla-definicoes.md) | Proposto |
+| 3. Glossário e SAP/AMS | [glossario-sap-ams.md](glossario-sap-ams.md) | Proposto |
+| 4. H1–H4: entradas, saídas, falhas e cenários de aceite | [mapa-historias-h1-h4.md](mapa-historias-h1-h4.md) | Proposto |
+| 5. Persistência de picos, falsos positivos, confiança, dados mínimos e eventos extremos | [limites-alertas.md](limites-alertas.md) | Proposto |
+| 6. What-if completo e escopo | [escopo-what-if.md](escopo-what-if.md) | Aguardando confirmação do líder |
+| 7. Latência < 2 s e antecedência de 30 a 45 min | [requisitos-tempo.md](requisitos-tempo.md) | Latência atendida em localhost; antecedência pendente |
 
-Crie um arquivo `.env` em `frontend-dashboard/frontend_logitwin_2/` baseado no `.env.example`:
+"Proposto" quer dizer que o valor ou a regra ainda precisa ser validado com o líder e o mentor antes de virar código.
 
-```bash
-cp frontend-dashboard/frontend_logitwin_2/.env.example frontend-dashboard/frontend_logitwin_2/.env
-```
+## Decisões pendentes
 
-> Como já existe um valor padrão no código, esse passo só é necessário se o backend rodar em um endereço diferente do localhost:3001.
-
-> Variáveis com prefixo `NEXT_PUBLIC_` são embutidas no build: ao alterá-las, reinicie o `npm run dev`.
-
----
-
-## 🌿 Contribuição
-
-Convenções de branches e commits e o passo a passo de Pull Request estão no [CONTRIBUTING.md](./CONTRIBUTING.md).
+| Decisão | Onde |
+|---|---|
+| Meta de 90 min do SLA de permanência no gate | [sla-definicoes.md](sla-definicoes.md) |
+| Nível de risco "crítico" (o backlog pede 4 níveis; o sistema tem 3) | [mapa-historias-h1-h4.md](mapa-historias-h1-h4.md) |
+| Valores dos limites dos alertas | [limites-alertas.md](limites-alertas.md) |
+| What-if "completo" exige comparação lado a lado? | [escopo-what-if.md](escopo-what-if.md) |
