@@ -1,7 +1,7 @@
 # P1 — Glossário e SAP/AMS
 
 > Item 3 do card P1: padronizar glossário e SAP/AMS ou SAP/MAS.
-> Status: **proposto**, a validar com o líder.
+> Status: **proposto**, a validar com o mentor e o cliente.
 
 ## Decisão: SAP/AMS
 
@@ -37,12 +37,13 @@ O padrão é **SAP/AMS**. O backlog (entrega 2.0) usa "SAP/MAS" na persona Rafae
 | Termo | Definição |
 |---|---|
 | SAP S/4HANA | Sistema de gestão de onde vêm os pedidos e entregas. No projeto é simulado por um dump em JSON |
-| OData | Padrão de API usado pelo SAP. Os eventos do LogiTwin seguem o formato `{ "value": [...] }` |
+| OData | Padrão de API usado pelo SAP. Os eventos do LogiTwin usam o envelope `{ "value": [...] }`, no estilo OData |
 | VBAK | Tabela de cabeçalho do pedido de venda. Campos usados: `VBELN` (pedido), `ERDAT` (data de criação), `VSTEL` (gate) |
-| LIPS | Tabela de itens da entrega. Campos usados: `VBELN` (entrega), `WERKS` (unidade), `LGORT` (depósito), `LFIMG` (peso), `MEINS` (unidade de medida) |
+| LIPS | Tabela de itens da entrega. Campos usados: `VBELN` (entrega), `WERKS` (unidade), `LGORT` (depósito), `LFIMG` (quantidade entregue; no dump, em toneladas e usada como peso), `MEINS` (unidade de medida) |
 | VEKP | Tabela de unidades de manuseio (containers). Campo usado: `EXIDV` (container) |
 | Pedido | Ordem de venda (`VBAK`). Um pedido tem uma ou mais entregas |
 | Entrega | Item a ser carregado (`LIPS`). Tem no máximo um container no dump atual |
+| Congestionamento | No LogiTwin, refere-se à fila nas docas, não ao trânsito nas vias |
 
 ## 4. SLA, risco e IA
 
@@ -50,9 +51,9 @@ O padrão é **SAP/AMS**. O backlog (entrega 2.0) usa "SAP/MAS" na persona Rafae
 |---|---|
 | SLA (Service Level Agreement) | Acordo de nível de serviço que estabelece metas de desempenho e prazos (ver [definição dos SLAs](sla-definicoes.md)) |
 | Prazo ausente | Entidade sem prazo definido. O sistema não assume um prazo e sinaliza |
-| Nível de risco | Classificação do risco de estouro de SLA: baixo, médio, alto e crítico |
+| Nível de risco | Classificação do risco de estouro de SLA: baixo, médio e alto (SLA estourado) |
 | Predição | Análise de dados para estimar a possibilidade de um evento futuro |
-| Antecedência preditiva | Tempo entre o alerta e o estouro previsto do SLA. Meta: 30 a 45 min |
+| Antecedência preditiva | Tempo entre o alerta e o estouro previsto do SLA. Meta: 30 a 45 min, somente SLA-2 |
 | Latência | Tempo entre uma solicitação, ou evento, e a apresentação da resposta na tela. Meta: < 2 s |
 | Confiança | Grau de certeza de uma previsão ou recomendação, de 0 a 1 |
 | Baixa confiabilidade | Estado em que faltam dados para prever. O sistema não emite alerta e avisa o usuário |
@@ -62,11 +63,16 @@ O padrão é **SAP/AMS**. O backlog (entrega 2.0) usa "SAP/MAS" na persona Rafae
 | Evento extremo (fora do modelo) | Situação fora do padrão histórico, como blecaute ou greve. As recomendações automáticas são suspensas |
 | Fallback | Mecanismo alternativo usado quando o recurso principal falha ou fica indisponível |
 | Human-in-the-loop | A IA auxilia nas decisões, mas a decisão operacional final fica com uma pessoa responsável |
+| Seed | Semente da simulação. Com a mesma seed, os mesmos passos geram os mesmos eventos |
+| SSE | Stream de eventos em tempo real do backend para o dashboard (`/events/stream`) |
+| Linha de base | Rodada da simulação sem o cenário hipotético, usada para comparar com o what-if |
+| Persistência de pico | Tempo mínimo que uma condição de risco precisa durar para gerar alerta preditivo |
 
 ## 5. Personas
 
 | Persona | Papel |
 |---|---|
-| Leandro | Operador de doca |
-| Mariana | Coordenadora logística |
+| Leandro | Operador de Docas e Movimentação de Cargas |
+| Mariana | Coordenadora de Operações Logísticas e Pátio |
 | Rafael | Analista SAP/AMS |
+| Carlos | Comerciante (beneficiário indireto, não usa a plataforma) |

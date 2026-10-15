@@ -15,9 +15,9 @@ Todos os tempos são em **minutos de operação** (minutos simulados). Na simula
 | Taxa máxima de falsos positivos | 20% | US3 |
 | Taxa máxima de falsos negativos | 10% | H2, tarefa 9 |
 | Confiança mínima para alertar | 0,5 | US1, casos de borda |
-| Telemetria mínima por gate | evento nos últimos 10 min | US1, casos de borda |
+| Telemetria mínima por gate | stream de eventos conectado (a calibrar) | US1, casos de borda |
 | Histórico mínimo por gate | 30 visitas concluídas | US1 |
-| Evento extremo | fila > média + 3 desvios-padrão, 2 ou mais gates indisponíveis, ou nenhum evento por 15 min | US4 |
+| Evento extremo | fila > média + 3 desvios-padrão, 2 ou mais gates indisponíveis, ou telemetria perdida por mais de 15 min (a calibrar) | US4 |
 
 ## 1. Persistência de picos
 
@@ -27,15 +27,18 @@ Todos os tempos são em **minutos de operação** (minutos simulados). Na simula
 
 Por quê: o caso de borda "comboio que se dissolve rápido" (entrega 1.0). 10 min é o menor intervalo que ignora um único tick atípico.
 
-Como testar: `queue_surge` de 8 cargas num gate e conferir que o alerta só sai se a fila continuar acima do limite no tick seguinte.
+Como testar (teste unitário): alimentar a regra com a sequência de risco [alto, baixo] e conferir que não sai alerta; com [alto, alto], conferir que o alerta sai no segundo tick. Para a exceção: `dock_down` num gate e conferir que o alerta sai na hora, sem esperar 2 ticks.
+
+> A persistência vale só para o alerta preditivo (H2 completo). Eventos críticos (`queue.surge`, `gate.unavailable`) alertam na hora (entrega inicial, < 2 s).
 
 ## 2. Falsos positivos e falsos negativos
+Falso negativo e antecedência valem **somente para o SLA-2** (90 min). No SLA-1 (30 min) não dá para alertar 30 min antes. O falso positivo vale para os dois.
 
 | Métrica | Definição | Meta inicial |
 |---|---|---|
 | Falso positivo | Alerta emitido e o SLA (SLA-1 ou SLA-2, conforme o alerta) **não** estourou até o horário previsto + 15 min | ≤ 20% dos alertas |
-| Falso negativo | SLA estourou sem alerta emitido pelo menos 30 min antes | ≤ 10% dos estouros |
-| Antecedência média | Média de (estouro real − hora do alerta) | Entre 30 e 45 min |
+| Falso negativo | SSLA-2 estourou sem alerta emitido pelo menos 30 min antes | ≤ 10% dos estouros |
+| Antecedência média | Média de (estouro real − hora do alerta), somente SLA-2 | Entre 30 e 45 min |
 
 As metas são do MVP. Se a taxa passar do limite, ajusta-se a persistência (seção 1) antes de mexer no modelo.
 
@@ -55,7 +58,7 @@ Fatores que reduzem a confiança: dado faltando na janela, último evento antigo
 
 Para prever o risco de um gate, é preciso ter:
 
-- Evento do gate nos **últimos 10 min**
+- Stream de eventos conectado. Gate sem evento não é falha: pode estar ocioso
 - Campos obrigatórios presentes: `eventId`, `eventType`, `occurredAt`, `gateId`, `queueSize` e, nos eventos de carga, `deliveryId` e `weight`
 - **30 visitas concluídas** no gate para usar a média histórica. Com menos, usa só a regra determinística do S02 e a confiança fica abaixo de 0,75
 
@@ -67,7 +70,7 @@ A situação é tratada como **fora do modelo** quando acontece qualquer um dest
 
 - Fila de um gate acima da **média + 3 desvios-padrão** do histórico desse gate
 - **2 ou mais gates** indisponíveis ao mesmo tempo
-- **Nenhum evento de nenhum gate por 15 min** (indício de blecaute ou parada de sistema)
+- **Telemetria perdida por mais de 15 min** (stream desconectado: indício de blecaute ou parada de sistema)
 
 O que o sistema faz:
 1. Suspende as recomendações automáticas
@@ -78,5 +81,5 @@ Como testar: dois `dock_down` em gates diferentes ao mesmo tempo, ou pausar a si
 
 ## A validar
 
-- Os valores acima com o líder e o mentor
+- Os valores acima com o mentor e o cliente
 - A calibração com uma rodada longa da simulação (seed fixa), medindo falsos positivos e negativos

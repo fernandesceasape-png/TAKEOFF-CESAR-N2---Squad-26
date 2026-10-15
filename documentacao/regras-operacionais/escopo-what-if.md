@@ -1,7 +1,7 @@
 # P1 — Escopo do what-if
 
 > Item 6 do card P1: confirmar o what-if completo e formalizar seu escopo.
-> Status: **proposto**, aguardando confirmação do líder.
+> Status: **validado pelo líder**, aguardando mentor e cliente.
 
 ## O que é o what-if no LogiTwin
 
@@ -14,7 +14,7 @@ Tudo abaixo já funciona no backend (S02), pelos endpoints do [contrato](../api-
 | Cenário | Como acionar | Parâmetros |
 |---|---|---|
 | W1 — Pico de chegadas | `POST /simulation/stress` com `queue_surge` | `gateId`, `size` (1 a 50) |
-| W2 — Doca indisponível | `POST /simulation/stress` com `dock_down` | `gateId`, `durationTicks` (1 a 1000) |
+| W2 — Doca indisponível | `POST /simulation/stress` com `dock_down` | `gateId`, `durationTicks` (1 a 1000; 1 h = 12 ticks) |
 | W3 — Aumento de demanda | `PUT /simulation/config` | `arrivalProbability` (0 a 1) |
 | W4 — Mudança de SLA | `PUT /simulation/config` | `slaWaitMinutes`, `maxQueueSize` |
 | W5 — Combinação | Acionar W1 a W4 em sequência no mesmo tick | — |
@@ -26,10 +26,11 @@ Tudo abaixo já funciona no backend (S02), pelos endpoints do [contrato](../api-
 4. Retomar (`running: true`)
 
 Com a mesma `seed`, o resultado se repete (só mudam os horários).
+> Atenção: o reset não restaura a configuração. Depois de um cenário W3 ou W4, volte `arrivalProbability`, `slaWaitMinutes` e `maxQueueSize` aos padrões (0,3 / 30 / 6) antes de rodar a linha de base.
 
 **Como comparar**
-- A **linha de base** é a mesma `seed` rodada sem o cenário, pelo mesmo número de ticks.
-- Indicadores comparados: fila máxima por gate, espera máxima, quantidade de eventos com risco `high` e tempo até `gate.restored`.
+- A **linha de base** é a mesma `seed` rodada sem o cenário até aproximadamente o mesmo tick (leia tick em GET /simulation/gates).
+- Indicadores comparados: fila máxima por gate, espera máxima, quantidade de eventos com risco `high` e tempo até o gate voltar a risco low
 
 ## Fora do escopo (MVP)
 
@@ -38,6 +39,8 @@ Com a mesma `seed`, o resultado se repete (só mudam os horários).
 - **Testar uma recomendação antes de aplicar** ("e se eu mandar este caminhão para o gate 3?"): depende da H3.
 - **Fatores externos:** clima, trânsito e greve.
 - **SAP real** e mais de um porto.
+- **Avançar N ticks de forma controlada:** hoje a comparação é aproximada.
+- Interface no dashboard para acionar cenários (hoje só pela API).
 
 ## Ponto para o líder confirmar
 
@@ -51,4 +54,4 @@ Se o MVP aceita o fluxo "pausar → resetar → cenário → retomar", o escopo 
 
 | Confirmado por | Data | Decisão |
 |---|---|---|
-| | | |
+| Andrews Queiroz | 15/10/2026 | MVP: fluxo pausar → resetar → cenário → retomar. Sandbox e comparação lado a lado ficam como evolução. A confirmar com mentor e cliente. |

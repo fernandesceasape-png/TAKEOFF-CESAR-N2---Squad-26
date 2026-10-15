@@ -1,7 +1,7 @@
 # P1 — Requisitos de tempo
 
 > Item 7 do card P1: documentar separadamente a latência inferior a 2 segundos e a antecedência preditiva de 30 a 45 minutos.
-> Status: latência **atendida em localhost**; antecedência **pendente de implementação**.
+> Status: latência **atendida em localhost** (validada pelo líder); antecedência **proposta, a implementar no H2**.
 
 São dois requisitos diferentes e não devem ser confundidos:
 
@@ -11,6 +11,8 @@ São dois requisitos diferentes e não devem ser confundidos:
 | Unidade | Segundos, tempo real | Minutos de operação |
 | Meta | < 2 s | 30 a 45 min antes do estouro |
 | Quem mede | Dashboard (S03) | Motor de risco (backend) |
+
+Na simulação, “minutos de operação” são minutos simulados (1 tick = 5 min). Com 1 tick por segundo, 30 a 45 min simulados equivalem a cerca de 6 a 9 s de relógio. A latência é sempre em tempo real.
 
 ## 1. Latência inferior a 2 segundos
 
@@ -22,15 +24,14 @@ Eventos críticos: `gate.unavailable`, `queue.surge` e risco que passa a `high`.
 
 **Como é medido hoje** (contrato, seção 6):
 - O dashboard calcula `momento em que o alerta é pintado na tela − emittedAt`
-- O card "Evento crítico → alerta na tela" mostra último, média e pior
+- O card "Tempo de resposta dos alertas" mostra último, média e pior
 - Cada medição sai no console do navegador como `[latência] EVT-… alerta visível em X ms`
 - Ficam fora da conta: eventos do replay e os recebidos com a aba em segundo plano
 
-**Resultado em localhost:** de 22 a 37 ms ponta a ponta, com transporte de 1 a 2 ms. **Atende.**
+Navegador automatizado (Bruno, PR do S03): 22 a 37 ms. Medição manual (Andrews, 9 medições): último 13 ms, média 19 ms, pior 26 ms, transporte de 2 ms. Data: 08/10/2026. **Atende.**
 
 **Pendente:**
 - Medir fora do localhost (rede real), onde os relógios do servidor e do navegador precisam estar sincronizados
-- Registrar o resultado com data e ambiente
 
 ## 2. Antecedência preditiva de 30 a 45 minutos
 
@@ -46,8 +47,8 @@ Eventos críticos: `gate.unavailable`, `queue.surge` e risco que passa a `high`.
 
 **Proposta de implementação (para a história H2):**
 1. Para cada carga na fila, estimar o fim do carregamento somando o tempo das cargas à frente e o dela (`10 min + 0,8 min × peso` cada)
-2. Calcular `predictedBreachAt` = chegada + 90 min e comparar com o fim estimado
-3. Emitir o alerta quando `predictedBreachAt − agora` estiver entre 30 e 45 min e a condição persistir (ver [limites dos alertas](limites-alertas.md))
+2. Definir `predictedBreachAt` = chegada + 90 min (prazo do SLA-2) e comparar com o fim estimado. Há estouro previsto se o fim estimado for maior
+3. Emitir o alerta quando houver estouro previsto, faltarem entre 30 e 45 min para o prazo e a condição persistir (ver [limites dos alertas](limites-alertas.md)). Se o estouro só for detectado quando faltarem menos de 30 min, alerta na hora e conta como fora da janela.
 4. Sem dados mínimos: "previsão indisponível / baixa confiabilidade"
 
 **Como medir:**
