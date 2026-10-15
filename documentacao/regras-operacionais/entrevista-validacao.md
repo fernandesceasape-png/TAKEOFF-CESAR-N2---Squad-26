@@ -6,12 +6,13 @@
 - **Data:** 01/10/2026
 - **Entrevistado:** Gilvan de Souza
 - **Função do entrevistado:** motorista de transporte de carga, com cerca de 20 anos na mesma empresa. Já atuou como encarregado e conferente.
+- **Formato e registro:** entrevista por áudio, com as respostas transcritas para texto.
 - **Objetivo da entrevista:** validar o problema identificado, compreender os impactos das falhas logísticas e identificar as necessidades dos profissionais da área. As respostas ajudam a definir requisitos para a plataforma, como a previsão de congestionamentos, a prevenção de atrasos em cascata e a melhoria da consolidação de cargas. Além disso, permitem estabelecer limites para a automação, garantindo que as recomendações respeitem a autonomia e a responsabilidade dos profissionais.
 
 ## 1. Descoberta dos pontos de dor
 
 - **Espera na doca:** ao encostar na doca, o motorista fala com o vigilante, que repassa a outro responsável. A espera até o encarregado autorizar a descarga é de cerca de 30 minutos (pergunta 1).
-- **Congestionamento imprevisível:** é pego de surpresa pelo trânsito cerca de duas vezes por semana (pergunta 2).
+- **Congestionamento imprevisível:** é pego de surpresa pelo trânsito cerca de duas vezes por semana por via, não doca (pergunta 2).
 - **Atrasos em cascata:** em rotas de 3 a 4 entregas, se a primeira dá errado as seguintes ficam comprometidas e a carga pode voltar para a empresa (pergunta 3).
 - **Contêiner incompleto:** a operação liga no meio da rota pedindo que o motorista volte para completar o carregamento (pergunta 4).
 - **Pendência de nota fiscal:** qualquer falha na emissão ou no envio da nota inviabiliza a operação na rua (pergunta 4).
@@ -23,7 +24,7 @@
 
 | Parte do problema | Evidência na entrevista | Resultado |
 |---|---|---|
-| Falta de previsibilidade sobre congestionamento | Surpreendido pelo trânsito cerca de 2 vezes por semana; espera de cerca de 30 min na doca | Confirmado |
+| Falta de previsibilidade sobre congestionamento | Pego de surpresa por trânsito cerca de 2 vezes por semana (via, não doca); espera de ~30 min na doca por autorização em cadeia, não por fila. | Parcialmente confirmado |
 | Falta de previsibilidade sobre capacidade de carga | Na empresa dele o carregamento acontece mesmo com atraso; não há grandes gargalos com a carga | Não confirmado por este entrevistado |
 | Containers incompletos | Retorno no meio da rota para completar o carregamento | Confirmado |
 | Atrasos em cascata | Falha na primeira entrega compromete as 3 ou 4 seguintes | Confirmado |
