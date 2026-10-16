@@ -43,11 +43,11 @@ Navegador automatizado (Bruno, PR do S03): 22 a 37 ms. Medição manual (Andrews
 - `high` só aparece quando o SLA já estourou
 - `medium` aparece com 70% do SLA consumido; com SLA de espera de 30 min, isso dá cerca de **9 min** de antecedência
 
-**Qual SLA:** a antecedência vale para o **SLA-2, permanência no gate (90 min)**, da [definição dos SLAs](sla-definicoes.md). Com o SLA-1 (espera de 30 min) a meta é impossível, porque a carga que chega tem no máximo 30 min até estourar.
+**Qual SLA:** a antecedência vale para o **SLA-2, permanência no gate (prazo do SLA-2 da visita)**, da [definição dos SLAs](sla-definicoes.md). Com o SLA-1 (espera de 30 min) a meta é impossível, porque a carga que chega tem no máximo 30 min até estourar.
 
 **Proposta de implementação (para a história H2):**
-1. Para cada carga na fila, estimar o fim do carregamento somando o tempo das cargas à frente e o dela (`10 min + 0,8 min × peso` cada)
-2. Definir `predictedBreachAt` = chegada + 90 min (prazo do SLA-2) e comparar com o fim estimado. Há estouro previsto se o fim estimado for maior
+1. Para cada carga na fila, estimar o fim do carregamento somando o tempo das cargas à frente e o dela (tempo esperado da operação cada)
+2. Definir `predictedBreachAt` = chegada + prazo do SLA-2 da visita e comparar com o fim estimado. Há estouro previsto se o fim estimado for maior
 3. Emitir o alerta quando houver estouro previsto, faltarem entre 30 e 45 min para o prazo e a condição persistir (ver [limites dos alertas](limites-alertas.md)). Se o estouro só for detectado quando faltarem menos de 30 min, alerta na hora e conta como fora da janela.
 4. Sem dados mínimos: "previsão indisponível / baixa confiabilidade"
 

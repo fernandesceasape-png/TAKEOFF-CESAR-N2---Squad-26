@@ -32,7 +32,7 @@ Como testar (teste unitário): alimentar a regra com a sequência de risco [alto
 > A persistência vale só para o alerta preditivo (H2 completo). Eventos críticos (`queue.surge`, `gate.unavailable`) alertam na hora (entrega inicial, < 2 s).
 
 ## 2. Falsos positivos e falsos negativos
-Falso negativo e antecedência valem **somente para o SLA-2** (90 min). No SLA-1 (30 min) não dá para alertar 30 min antes. O falso positivo vale para os dois.
+Falso negativo e antecedência valem **somente para o SLA-2** (prazo do SLA-2 da visita). No SLA-1 (30 min) não dá para alertar 30 min antes. O falso positivo vale para os dois.
 
 | Métrica | Definição | Meta inicial |
 |---|---|---|
