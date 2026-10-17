@@ -31,6 +31,9 @@ O padrão é **SAP/AMS**. O backlog (entrega 2.0) usa "SAP/MAS" na persona Rafae
 | Tick | Passo da simulação. Por padrão, 1 tick = 5 min de operação |
 | Minutos de operação | Tempo simulado da operação, usado nos SLAs e limites. Diferente do tempo real da tela |
 | Cenário de estresse | Situação provocada na simulação: pico de fila (`queue_surge`) ou doca indisponível (`dock_down`) |
+| Tipo de carga | Categoria da mercadoria (ex.: madeira, banana). No dump SAP é identificado pelo material (`matnr` na entrega, `material` nos eventos). Muda o tempo da operação: o mesmo peso de tipos diferentes não leva o mesmo tempo |
+| Produtividade | Quanto peso uma doca processa por unidade de tempo (ex.: toneladas por hora) para um tipo de carga. É a base do tempo esperado da operação (peso ÷ produtividade). Valores provisórios até o cliente informar a tabela |
+| Tempo esperado da operação | Tempo estimado para carregar ou descarregar uma visita: preparação mais peso ÷ produtividade do tipo de carga. Base do SLA-2 por visita |
 
 ## 3. Dados SAP
 

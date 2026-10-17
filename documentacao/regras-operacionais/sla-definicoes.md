@@ -1,17 +1,17 @@
 # P1 — Definição dos SLAs
 
 * Item 2 do card P1: definir início, término, entidade e fuso de cada SLA e o tratamento de prazo ausente.
-* Status: **proposto**, a validar com o mentor e cliente.
+* Status: **em revisão** (feedback da reunião: descarga e meta de 90 min), aguardando mentor e cliente.
 
 O projeto tem mais de um SLA. Cada um mede uma coisa diferente e tem a sua entidade:
-> **Base de tempo na simulação:** o motor conta o tempo em minutos simulados (cada tick = `tickMinutes`, padrão 5 min). Por isso a espera do SLA-1 e a permanência do SLA-2 são medidas em `waitMinutes`/ticks, e não pela diferença entre os `occurredAt`, que são horários reais. Com dados reais (SAP/telemetria), os dois coincidem.
 
 | SLA | Entidade | Início | Término | Meta | Situação |
 |---|---|---|---|---|---|
-| SLA-1 — Espera no gate | Visita (`visitId`) num gate | `gate.arrival` (`occurredAt`) | `gate.loading_started` (`occurredAt`) | Espera ≤ 30 min e fila ≤ 6 cargas | Implementado (S02, `riskService.js`) |
-| SLA-2 — Permanência no gate | Visita (`visitId`) num gate | `gate.arrival` (`occurredAt`) | `gate.loading_finished` (`occurredAt`) | ≤ 90 min (proposto) | A implementar; base da previsão de 30 a 45 min |
+| SLA-1 — Espera no gate | Visita (`visitId`) num gate | `gate.arrival` (em ticks) | `gate.loading_started` (em ticks) | Espera ≤ 30 min e fila ≤ 6 cargas | Implementado (S02, `riskService.js`) |
+| SLA-2 — Permanência no gate | Visita (`visitId`) num gate | `gate.arrival` (em ticks) | `gate.loading_finished` (em ticks) | Por visita: tempo esperado da operação (peso ÷ produtividade do tipo de carga) + espera máxima + folga (em revisão) | A implementar; base da previsão de 30 a 45 min |
 | SLA-3 — Idade do pedido | Pedido (`VBAK-VBELN`) | Criação do pedido (`VBAK-ERDAT`) | Pedido entregue | Atenção aos 7 dias, próximo do crítico aos 15, crítico aos 30 | Proposto |
 | SLA-4 — Tempo de resposta da plataforma | Solicitação de simulação ou análise | Recebimento de uma solicitação válida | Resultado apresentado ao usuário | < 2 s | Medido no dashboard (ver [requisitos de tempo](requisitos-tempo.md)) |
+> **Base de tempo na simulação:** o motor conta o tempo em minutos simulados (cada tick = `tickMinutes`, padrão 5 min). Por isso a espera do SLA-1 e a permanência do SLA-2 são medidas em `waitMinutes`/ticks, e não pela diferença entre os `occurredAt`, que são horários reais. Com dados reais (SAP/telemetria), os dois coincidem.
 
 ## SLA-1 — Espera no gate
 
@@ -24,13 +24,13 @@ Mede quanto a carga espera na fila antes de começar a ser carregada. É a dor p
 
 Mede o tempo total da carga no gate: espera e carregamento.
 
-- O carregamento leva `10 min + 0,8 min × peso`. Com as cargas do dump SAP (3,4 t a 40 t), isso vai de 15 a 45 min.
-- Meta proposta de 90 min: cobre 30 min de espera e o carregamento mais longo, com folga.
+- Hoje o motor usa uma fórmula única (`\10 min + 0,8 min × peso`) para qualquer carga. Isso não reflete a realidade: o tempo depende do tipo de carga (90 t de madeira e 90 t de banana não levam o mesmo tempo). Proposta: tempo esperado = preparação + peso ÷ produtividade do tipo de carga, com a produtividade numa tabela por tipo, fornecida pelo cliente (valores provisórios até lá).
+- A meta fixa de 90 min só valia para o dump atual (até 40 t, tipo único). O SLA-2 passa a ser calculado por visita: tempo esperado da operação + espera máxima + folga (valor a definir com o cliente).    
 - É o SLA usado na **antecedência preditiva de 30 a 45 min**. Com o SLA-1 isso não é possível, porque a carga que chega tem no máximo 30 min até estourar.
 
 ## SLA-3 — Idade do pedido
 
-Mede há quantos dias um pedido está pendente. Já existe no dashboard (`getPendingAlertLevel`):
+Mede há quantos dias um pedido está pendente. Proposto: ainda não existe no dashboard. Conta dias corridos (decisão do líder):
 
 | Idade | Nível |
 |---|---|
@@ -73,5 +73,8 @@ Casos previstos:
 
 ## Validado pelo líder:
 
-- Meta de 90 min do SLA-2
 - O SLA-3 deve contar dias corridos
+
+## Em revisão
+
+- SLA-2 por visita, com tempo por tipo de carga (aguardando a tabela de produtividade do cliente)
