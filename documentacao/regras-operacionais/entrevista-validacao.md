@@ -1,6 +1,6 @@
 # P1 — Entrevista e validação do problema
 
-> Item 1 do card P1: realizar e documentar entrevista humana com data, função, respostas e conclusões.
+Item 1 do card P1: realizar e documentar entrevista humana com data, função, respostas e conclusões.
 > Status: **realizada**.
 
 - **Data:** 01/10/2026

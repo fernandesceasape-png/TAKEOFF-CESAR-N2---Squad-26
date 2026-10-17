@@ -1,7 +1,7 @@
 # P1 — Glossário e SAP/AMS
 
-> Item 3 do card P1: padronizar glossário e SAP/AMS ou SAP/MAS.
-> Status: **proposto**, a validar com o mentor e o cliente.
+Item 3 do card P1: padronizar glossário e SAP/AMS ou SAP/MAS.
+> Status: **validado** (retorno do cliente em 16/10/2026).
 
 ## Decisão: SAP/AMS
 
@@ -16,7 +16,7 @@ O padrão é **SAP/AMS**. O backlog (entrega 2.0) usa "SAP/MAS" na persona Rafae
 | LogiTwin | Plataforma de gêmeo digital voltada ao monitoramento, à previsão de riscos e à recomendação de melhorias nas operações logísticas |
 | Gêmeo digital | Representação virtual de uma operação física, usada para acompanhar seu comportamento e simular cenários |
 | Telemetria | Coleta e transmissão de dados sobre o estado e o funcionamento de uma operação |
-| Congestionamento | Acúmulo de veículos ou operações que pode comprometer o fluxo logístico |
+| Congestionamento | Acúmulo de veículos ou operações que pode comprometer o fluxo logístico. No LogiTwin, refere-se à fila nas docas, não ao trânsito nas vias |
 | Consolidação de cargas | Organização das mercadorias para otimizar o carregamento e o transporte |
 | Atraso em cascata | Efeito em que um atraso inicial compromete as etapas e entregas seguintes |
 | What-if | Simulação de cenários hipotéticos para avaliar como mudanças nas condições operacionais afetam os resultados (ver [escopo do what-if](escopo-what-if.md)) |
@@ -27,13 +27,15 @@ O padrão é **SAP/AMS**. O backlog (entrega 2.0) usa "SAP/MAS" na persona Rafae
 |---|---|
 | Doca / Gate | Local de carregamento e descarregamento de mercadorias. No sistema os dois são o mesmo: `gateId` (GATE_01 a GATE_05). Nos textos, usar "doca"; no código e na API, `gate` |
 | Visita | Passagem de uma carga por um gate, da chegada à saída (`visitId`) |
-| Fila | Cargas que chegaram ao gate e esperam o carregamento |
+| Fila | Cargas que chegaram ao gate e esperam o carregamento ou a descarga |
 | Tick | Passo da simulação. Por padrão, 1 tick = 5 min de operação |
 | Minutos de operação | Tempo simulado da operação, usado nos SLAs e limites. Diferente do tempo real da tela |
 | Cenário de estresse | Situação provocada na simulação: pico de fila (`queue_surge`) ou doca indisponível (`dock_down`) |
-| Tipo de carga | Categoria da mercadoria (ex.: madeira, banana). No dump SAP é identificado pelo material (`matnr` na entrega, `material` nos eventos). Muda o tempo da operação: o mesmo peso de tipos diferentes não leva o mesmo tempo |
-| Produtividade | Quanto peso uma doca processa por unidade de tempo (ex.: toneladas por hora) para um tipo de carga. É a base do tempo esperado da operação (peso ÷ produtividade). Valores provisórios até o cliente informar a tabela |
-| Tempo esperado da operação | Tempo estimado para carregar ou descarregar uma visita: preparação mais peso ÷ produtividade do tipo de carga. Base do SLA-2 por visita |
+| Tipo de carga | Categoria da mercadoria (ex.: madeira, banana). No dump SAP é identificado pelo material (`matnr` na entrega, `material` nos eventos). Muda o tempo da operação: o mesmo peso de tipos diferentes não leva o mesmo tempo. No MVP o tipo ainda não altera o cálculo (evolução) |
+| Produtividade | Quanto peso uma doca processa por unidade de tempo (ex.: toneladas por hora) para um tipo de carga. Evolução: no MVP vale a fórmula única do tempo da operação; a produtividade entra depois como fator multiplicador por tipo (padrão 1,0), numa tabela provisória que o cliente vai refinar |
+| Tempo esperado da operação | Tempo estimado para carregar ou descarregar uma visita. No MVP: T = 10 min + 0,8 min × peso (t), numa função dedicada com parâmetros em configuração. Base do SLA-2 |
+| Volume | Espaço ocupado pela carga (ex.: m³). Junto com o peso, define se a carga cabe no container. Evolução, sugerida pelo mentor |
+| Densidade | Peso dividido pelo volume. Cargas leves e volumosas enchem o container por volume antes do limite de peso. Evolução |
 
 ## 3. Dados SAP
 
@@ -42,11 +44,10 @@ O padrão é **SAP/AMS**. O backlog (entrega 2.0) usa "SAP/MAS" na persona Rafae
 | SAP S/4HANA | Sistema de gestão de onde vêm os pedidos e entregas. No projeto é simulado por um dump em JSON |
 | OData | Padrão de API usado pelo SAP. Os eventos do LogiTwin usam o envelope `{ "value": [...] }`, no estilo OData |
 | VBAK | Tabela de cabeçalho do pedido de venda. Campos usados: `VBELN` (pedido), `ERDAT` (data de criação), `VSTEL` (gate) |
-| LIPS | Tabela de itens da entrega. Campos usados: `VBELN` (entrega), `WERKS` (unidade), `LGORT` (depósito), `LFIMG` (quantidade entregue; no dump, em toneladas e usada como peso), `MEINS` (unidade de medida) |
+| LIPS | Tabela de itens da entrega. Campos usados: `VBELN` (entrega), `WERKS` (unidade), `LGORT` (depósito), `LFIMG` (quantidade entregue; no dump, em toneladas e usada como peso), `MEINS` (unidade de medida). No SAP real, o peso viria de `BRGEW` (bruto) e `NTGEW` (líquido) |
 | VEKP | Tabela de unidades de manuseio (containers). Campo usado: `EXIDV` (container) |
 | Pedido | Ordem de venda (`VBAK`). Um pedido tem uma ou mais entregas |
-| Entrega | Item a ser carregado (`LIPS`). Tem no máximo um container no dump atual |
-| Congestionamento | No LogiTwin, refere-se à fila nas docas, não ao trânsito nas vias |
+| Entrega | Item a ser carregado ou descarregado (`LIPS`). Tem no máximo um container no dump atual |
 
 ## 4. SLA, risco e IA
 

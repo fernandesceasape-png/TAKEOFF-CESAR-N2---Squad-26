@@ -1,7 +1,7 @@
 # P1 — Limites dos alertas
 
-> Item 5 do card P1: fixar limites de persistência de picos, falsos positivos, confiança, dados mínimos e eventos extremos.
-> Status: **proposto**. Os valores são um ponto de partida e devem ser calibrados com os dados da simulação antes de virar regra.
+Item 5 do card P1: fixar limites de persistência de picos, falsos positivos, confiança, dados mínimos e eventos extremos.
+> Status: **validado** (retorno do cliente em 16/10/2026).
 
 Base: casos de borda da entrega 1.0 e US3/US4 da entrega 2.0, que deixaram os valores em aberto ("X minutos", "X desvios-padrão").
 

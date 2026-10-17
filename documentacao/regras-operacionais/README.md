@@ -5,30 +5,32 @@ Card P1 do Trello: acordar regras operacionais e validar o problema. Reaproveita
 | Item do card | Arquivo | Situação |
 |---|---|---|
 | 1. Entrevista humana com data, função, respostas e conclusões | [entrevista-validacao.md](entrevista-validacao.md) | Realizada |
-| 2. Início, término, entidade e fuso de cada SLA e prazo ausente | [sla-definicoes.md](sla-definicoes.md) | Em revisão (feedback da reunião) |
-| 3. Glossário e SAP/AMS | [glossario-sap-ams.md](glossario-sap-ams.md) | Validado pelo líder |
-| 4. H1–H4: entradas, saídas, falhas e cenários de aceite | [mapa-historias-h1-h4.md](mapa-historias-h1-h4.md) | Proposto |
-| 5. Persistência de picos, falsos positivos, confiança, dados mínimos e eventos extremos | [limites-alertas.md](limites-alertas.md) | Proposto |
-| 6. What-if completo e escopo | [escopo-what-if.md](escopo-what-if.md) | Validada pelo líder |
-| 7. Latência < 2 s e antecedência de 30 a 45 min | [requisitos-tempo.md](requisitos-tempo.md) | Latência: validado pelo líder. Antecedência: proposta, depende da revisão do SLA-2. |
+| 2. Início, término, entidade e fuso de cada SLA e prazo ausente | [sla-definicoes.md](sla-definicoes.md) | Validado |
+| 3. Glossário e SAP/AMS | [glossario-sap-ams.md](glossario-sap-ams.md) | Validado |
+| 4. H1–H4: entradas, saídas, falhas e cenários de aceite | [mapa-historias-h1-h4.md](mapa-historias-h1-h4.md) | Validado |
+| 5. Persistência de picos, falsos positivos, confiança, dados mínimos e eventos extremos | [limites-alertas.md](limites-alertas.md) | Validado |
+| 6. What-if completo e escopo | [escopo-what-if.md](escopo-what-if.md) | Validado |
+| 7. Latência < 2 s e antecedência de 30 a 45 min | [requisitos-tempo.md](requisitos-tempo.md) | Latência: validada; antecedência: validada como proposta, a implementar no H2 |
 
-“Proposto” quer dizer que o valor ou a regra ainda precisa ser validado pelo líder (Andrews Queiroz), pelo mentor (Matheus De La Barra) e pelo cliente (Tarcísio Fernandes) antes de virar código.
-> * “Validado pelo líder” quer dizer que o líder aprovou e que o mentor e o cliente ainda vão confirmar.
-> * "Em revisão" quer dizer que o item foi validado antes e voltou para ajuste por causa do feedback da reunião.
+"Validado" quer dizer que o cliente (Tarcísio Fernandes) revisou os arquivos e deu retorno por escrito em 16/10/2026, sem objeções, e que o líder (Andrews Queiroz) aprovou. O mentor (Matheus De La Barra) acompanhou a reunião, e os pontos que ele levantou (descarga, tipo de carga e volume/densidade) foram tratados com o cliente e registrados como evolução. Os pontos sem comentário foram tomados como aprovados.
 
-## Decisões pendentes
+## Decisões
 
-| Decisão | Onde |
-|---|---|
-| Nível de risco "crítico" (o backlog pede 4 níveis; o sistema tem 3) | [mapa-historias-h1-h4.md](mapa-historias-h1-h4.md) |
-| Valores dos limites dos alertas | [limites-alertas.md](limites-alertas.md) |
-| Meta de 90 min do SLA-2 (reaberta: foi calculada só para carregamento e precisa considerar descarga) | [sla-definicoes.md](sla-definicoes.md) |
-| Foco em descarga (recebimento) além de carga, e tempo por tipo de carga | [sla-definicoes.md](sla-definicoes.md) |
+| Decisão | Resultado | Onde |
+|---|---|---|
+| Tempo de operação por carga | Fórmula simplificada no MVP: `T = 10 min + 0,8 min × peso`, em uma função dedicada, com os parâmetros em configuração (não no código). Fator por tipo de carga (padrão 1,0) fica como evolução, com tabela provisória | [sla-definicoes.md](sla-definicoes.md) |
+| Meta do SLA-2 | 90 min como padrão do MVP, configurável (vale para as cargas do dump, até 62 t) | [sla-definicoes.md](sla-definicoes.md) |
+| Nível de risco "crítico" | Manter 3 níveis (baixo, médio, alto), com o alto já significando SLA estourado | [mapa-historias-h1-h4.md](mapa-historias-h1-h4.md) |
+| Valores dos limites dos alertas | Valores propostos mantidos como padrão do MVP; calibrar com a simulação | [limites-alertas.md](limites-alertas.md) |
 
 ## Feedback da reunião e escopo do MVP
 
-Pontos levantados na reunião com o mentor (Matheus De La Barra): foco em descarga/recebimento, revisão do cálculo do SLA, entrada de dados de chegada, descarga interrompida e consolidação de containers.
+Pontos levantados na reunião com o mentor (Matheus De La Barra): foco em descarga/recebimento, revisão do cálculo do SLA, entrada de dados de chegada, descarga interrompida, consolidação de containers e uso de volume/densidade.
 
-**Decisão do líder:** priorizar o MVP. Entram agora a revisão do SLA e o foco em descarga. Ficam fora do MVP, a confirmar com o cliente (Tarcísio Fernandes): telas de cadastro de doca e de chegada prevista, tratamento de descarga interrompida e consolidação de containers por empacotamento.
+**Retorno do cliente (Tarcísio Fernandes), por escrito em 16/10/2026**
+- A estrutura e a documentação da P1 foram aprovadas.
+- Para o MVP, usar a fórmula simplificada baseada no peso. O SAP raramente expõe paletização ou método de descarga (o peso vem de `BRGEW`/`NTGEW`).
+- Requisito de arquitetura: encapsular a fórmula em uma função dedicada (ex.: `calculaTempoDescarga(peso)`) e manter os parâmetros em configuração, para plugar depois um fator por tipo de carga ou paletização sem alterar a lógica.
+- Pode-se usar uma tabela provisória (valores padrão) de produtividade por tipo de carga; os valores reais serão refinados depois.
 
-Aguardando retorno escrito do mentor e do cliente.
+**Decisão do líder:** priorizar o MVP. Ficam fora do MVP: telas de cadastro de doca e de chegada prevista, tratamento de descarga interrompida, consolidação de containers por empacotamento e uso de volume/densidade no cálculo. O cliente orientou seguir com as próximas etapas do backlog e não pediu essas funcionalidades.

@@ -1,7 +1,7 @@
 # P1 — Mapa das histórias H1 a H4
 
-> Item 4 do card P1: mapear H1–H4 para entradas, saídas, falhas e cenários de aceite.
-> Status: **proposto**, a validar com o mentor e o cliente.
+Item 4 do card P1: mapear H1–H4 para entradas, saídas, falhas e cenários de aceite.
+> Status: **validado** (retorno do cliente em 16/10/2026).
 
 H1 a H4 são as Histórias 1 a 4 do backlog (entrega 2.0). Este mapa reaproveita o que já existe no S02 ([contrato de eventos](../api-contracts/simulation-events.md)) e os endpoints planejados na entrega 3.0/4.0.
 
@@ -103,16 +103,6 @@ Termos conforme o [glossário](glossario-sap-ams.md) e SLAs conforme a [definiç
 2. Dado várias inconsistências, quando o analista filtra por período, tipo, gravidade ou entidade, então só as correspondentes aparecem.
 3. Dado uma inconsistência, quando o analista marca como resolvida, então ela sai da lista de abertas e o histórico é mantido.
 
-## Decisão pendente
+## Decisão
 
-O backlog (H2, tarefa 3) pede quatro níveis de risco: baixo, médio, alto e **crítico**. O S02 implementa três (`low`, `medium`, `high`). Proposta para alinhar:
-
-| Nível | Regra proposta |
-|---|---|
-| baixo | razão < 0,7 |
-| médio | 0,7 ≤ razão ≤ 1 |
-| alto | 1 < razão ≤ 1,5 |
-| crítico | razão > 1,5 **ou** gate indisponível com fila |
-
-A decidir com o líder antes de mudar o `riskService.js`.
-> **Decisão do líder:** manter 3 níveis (baixo, médio, alto = SLA estourado). O backlog (H2, tarefa 3) passa de 4 para 3 níveis. “Crítico” fica como evolução, se o cliente pedir.
+**Decisão do líder, validada:** manter 3 níveis (baixo, médio, alto = SLA estourado). O backlog (H2, tarefa 3) passa de 4 para 3 níveis. "Crítico" fica como evolução, se o cliente pedir.

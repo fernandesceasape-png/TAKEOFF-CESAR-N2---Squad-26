@@ -1,7 +1,7 @@
 # P1 — Escopo do what-if
 
-> Item 6 do card P1: confirmar o what-if completo e formalizar seu escopo.
-> Status: **validado pelo líder**, aguardando mentor e cliente.
+Item 6 do card P1: confirmar o what-if completo e formalizar seu escopo.
+> Status: **validado** (retorno do cliente em 16/10/2026).
 
 ## O que é o what-if no LogiTwin
 
@@ -54,4 +54,4 @@ Se o MVP aceita o fluxo "pausar → resetar → cenário → retomar", o escopo 
 
 | Confirmado por | Data | Decisão |
 |---|---|---|
-| Andrews Queiroz | 15/10/2026 | MVP: fluxo pausar → resetar → cenário → retomar. Sandbox e comparação lado a lado ficam como evolução. A confirmar com mentor e cliente. |
+| Andrews (líder) e Tarcísio (cliente) | 16/10/2026 | MVP: fluxo pausar → resetar → cenário → retomar. Sandbox e comparação lado a lado ficam como evolução. A confirmar com mentor e cliente. |
