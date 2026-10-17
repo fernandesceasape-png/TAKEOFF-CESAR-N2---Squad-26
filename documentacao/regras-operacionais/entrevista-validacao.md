@@ -12,7 +12,7 @@ Item 1 do card P1: realizar e documentar entrevista humana com data, função, r
 ## 1. Descoberta dos pontos de dor
 
 - **Espera na doca:** ao encostar na doca, o motorista fala com o vigilante, que repassa a outro responsável. A espera até o encarregado autorizar a descarga é de cerca de 30 minutos (pergunta 1).
-- **Congestionamento imprevisível:** é pego de surpresa pelo trânsito cerca de duas vezes por semana por via, não doca (pergunta 2).
+- **Trânsito imprevisível:** é pego de surpresa pelo trânsito (na via, não na doca) cerca de duas vezes por semana (pergunta 2).
 - **Atrasos em cascata:** em rotas de 3 a 4 entregas, se a primeira dá errado as seguintes ficam comprometidas e a carga pode voltar para a empresa (pergunta 3).
 - **Contêiner incompleto:** a operação liga no meio da rota pedindo que o motorista volte para completar o carregamento (pergunta 4).
 - **Pendência de nota fiscal:** qualquer falha na emissão ou no envio da nota inviabiliza a operação na rua (pergunta 4).
@@ -63,6 +63,6 @@ Para mim, o inegociável na hora de distribuir as operações é o diálogo tran
 
 ## Conclusão
 
-Falhas no planejamento logístico, como a espera nas docas, os congestionamentos e o envio de contêineres incompletos, comprometem toda a programação de entregas. Uma plataforma capaz de antecipar problemas e recomendar ajustes pode reduzir atrasos e melhorar a eficiência operacional, desde que mantenha critérios claros e respeite a autonomia dos profissionais responsáveis pelas decisões.
+Falhas no planejamento logístico, como a espera nas docas, o trânsito imprevisível e o envio de contêineres incompletos, comprometem toda a programação de entregas. Uma plataforma capaz de antecipar problemas e recomendar ajustes pode reduzir atrasos e melhorar a eficiência operacional, desde que mantenha critérios claros e respeite a autonomia dos profissionais responsáveis pelas decisões.
 
 **Limitação:** foi uma única entrevista, com um motorista, que vê a doca de fora. A falta de previsibilidade de capacidade de carga não foi confirmada por ele. Recomenda-se uma segunda entrevista com operador de doca ou coordenador logístico (personas Leandro e Mariana) para validar esse ponto e os limites dos alertas.

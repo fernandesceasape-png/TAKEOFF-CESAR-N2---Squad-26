@@ -32,12 +32,12 @@ Como testar (teste unitário): alimentar a regra com a sequência de risco [alto
 > A persistência vale só para o alerta preditivo (H2 completo). Eventos críticos (`queue.surge`, `gate.unavailable`) alertam na hora (entrega inicial, < 2 s).
 
 ## 2. Falsos positivos e falsos negativos
-Falso negativo e antecedência valem **somente para o SLA-2** (prazo do SLA-2 da visita). No SLA-1 (30 min) não dá para alertar 30 min antes. O falso positivo vale para os dois.
+Falso negativo e antecedência valem **somente para o SLA-2** ((90 min, padrão do MVP)). No SLA-1 (30 min) não dá para alertar 30 min antes. O falso positivo vale para os dois.
 
 | Métrica | Definição | Meta inicial |
 |---|---|---|
 | Falso positivo | Alerta emitido e o SLA (SLA-1 ou SLA-2, conforme o alerta) **não** estourou até o horário previsto + 15 min | ≤ 20% dos alertas |
-| Falso negativo | SSLA-2 estourou sem alerta emitido pelo menos 30 min antes | ≤ 10% dos estouros |
+| Falso negativo | SLA-2 estourou sem alerta emitido pelo menos 30 min antes | ≤ 10% dos estouros |
 | Antecedência média | Média de (estouro real − hora do alerta), somente SLA-2 | Entre 30 e 45 min |
 
 As metas são do MVP. Se a taxa passar do limite, ajusta-se a persistência (seção 1) antes de mexer no modelo.
@@ -70,16 +70,15 @@ A situação é tratada como **fora do modelo** quando acontece qualquer um dest
 
 - Fila de um gate acima da **média + 3 desvios-padrão** do histórico desse gate
 - **2 ou mais gates** indisponíveis ao mesmo tempo
-- **Telemetria perdida por mais de 15 min** (stream desconectado: indício de blecaute ou parada de sistema)
+- **Telemetria perdida por mais de 15 min**, medida em tempo real (relógio do sistema), não em minutos simulados: quando o motor para, o tempo simulado também para. Indício de blecaute ou parada de sistema
 
 O que o sistema faz:
 1. Suspende as recomendações automáticas
 2. Notifica a coordenadora (Mariana) para decisão humana
 3. Registra o evento para retreino do modelo
 
-Como testar: dois `dock_down` em gates diferentes ao mesmo tempo, ou pausar a simulação (`running: false`) por mais de 3 ticks.
+Como testar: dois `dock_down` em gates diferentes ao mesmo tempo, ou para a telemetria perdida, parar o backend e conferir que o painel mostra "Desconectado" (o limite de 15 min deve ser configurável, para permitir um valor curto no teste)
 
-## A validar
+## Calibração pendente
 
-- Os valores acima com o mentor e o cliente
-- A calibração com uma rodada longa da simulação (seed fixa), medindo falsos positivos e negativos
+Os valores acima são o padrão do MVP e devem ser configuráveis. Falta calibrá-los com uma rodada longa da simulação (seed fixa), medindo falsos positivos e negativos.

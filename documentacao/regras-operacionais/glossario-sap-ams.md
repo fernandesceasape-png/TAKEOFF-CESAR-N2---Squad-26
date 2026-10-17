@@ -71,6 +71,7 @@ O padrão é **SAP/AMS**. O backlog (entrega 2.0) usa "SAP/MAS" na persona Rafae
 | SSE | Stream de eventos em tempo real do backend para o dashboard (`/events/stream`) |
 | Linha de base | Rodada da simulação sem o cenário hipotético, usada para comparar com o what-if |
 | Persistência de pico | Tempo mínimo que uma condição de risco precisa durar para gerar alerta preditivo |
+| Evento crítico | Evento que gera aviso imediato: `gate.unavailable`, `queue.surge` ou risco que passa a alto. É uma categoria de aviso, não um nível de risco (os níveis são baixo, médio e alto)|
 
 ## 5. Personas
 

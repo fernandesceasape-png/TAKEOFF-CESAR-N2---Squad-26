@@ -32,7 +32,7 @@ Termos conforme o [glossário](glossario-sap-ams.md) e SLAs conforme a [definiç
 - Dado desatualizado na tela sem o usuário perceber
 
 **Cenários de aceite**
-1. Dado o backend rodando, quando um evento é emitido, então ele aparece no dashboard em menos de 2 s, sem recarregar (ver [requisitos de tempo](requisitos-tempo.md)).
+1. Dado o backend rodando, quando um evento é emitido, então o dashboard atualiza sem recarregar a página; no caso de evento crítico, o alerta aparece em menos de 2 s (ver [requisitos de tempo](requisitos-tempo.md)).
 2. Dado o stream caiu, quando o navegador reconecta, então os eventos perdidos são reenviados a partir do `Last-Event-ID`.
 3. Dado o backend fora do ar, quando o dashboard tenta atualizar, então mostra o indicador de dados desatualizados ou indisponíveis.
 4. Dado um evento com `eventId` já recebido, quando chega de novo, então não é contado duas vezes (pendente: depende da ingestão de eventos).

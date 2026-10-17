@@ -19,7 +19,7 @@ Card P1 do Trello: acordar regras operacionais e validar o problema. Reaproveita
 | Decisão | Resultado | Onde |
 |---|---|---|
 | Tempo de operação por carga | Fórmula simplificada no MVP: `T = 10 min + 0,8 min × peso`, em uma função dedicada, com os parâmetros em configuração (não no código). Fator por tipo de carga (padrão 1,0) fica como evolução, com tabela provisória | [sla-definicoes.md](sla-definicoes.md) |
-| Meta do SLA-2 | 90 min como padrão do MVP, configurável (vale para as cargas do dump, até 62 t) | [sla-definicoes.md](sla-definicoes.md) |
+| Meta do SLA-2 | 90 min como padrão do MVP, configurável (vale para cargas de até cerca de 62 t; o dump atual vai até 40 t) | [sla-definicoes.md](sla-definicoes.md) |
 | Nível de risco "crítico" | Manter 3 níveis (baixo, médio, alto), com o alto já significando SLA estourado | [mapa-historias-h1-h4.md](mapa-historias-h1-h4.md) |
 | Valores dos limites dos alertas | Valores propostos mantidos como padrão do MVP; calibrar com a simulação | [limites-alertas.md](limites-alertas.md) |
 
