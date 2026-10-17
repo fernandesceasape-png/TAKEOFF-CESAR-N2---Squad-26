@@ -1,7 +1,7 @@
 # P1 — Requisitos de tempo
 
-> Item 7 do card P1: documentar separadamente a latência inferior a 2 segundos e a antecedência preditiva de 30 a 45 minutos.
-> Status: latência **atendida em localhost** (validada pelo líder); antecedência **proposta, a implementar no H2**.
+Item 7 do card P1: documentar separadamente a latência inferior a 2 segundos e a antecedência preditiva de 30 a 45 minutos.
+> Status: **validado** (retorno do cliente em 16/10/2026): latência atendida em localhost; antecedência proposta, a implementar no H2.
 
 São dois requisitos diferentes e não devem ser confundidos:
 
@@ -43,11 +43,11 @@ Navegador automatizado (Bruno, PR do S03): 22 a 37 ms. Medição manual (Andrews
 - `high` só aparece quando o SLA já estourou
 - `medium` aparece com 70% do SLA consumido; com SLA de espera de 30 min, isso dá cerca de **9 min** de antecedência
 
-**Qual SLA:** a antecedência vale para o **SLA-2, permanência no gate (prazo do SLA-2 da visita)**, da [definição dos SLAs](sla-definicoes.md). Com o SLA-1 (espera de 30 min) a meta é impossível, porque a carga que chega tem no máximo 30 min até estourar.
+**Qual SLA:** a antecedência vale para o **SLA-2, permanência no gate (90 min, padrão do MVP, configurável)**, da [definição dos SLAs](sla-definicoes.md). Com o SLA-1 (espera de 30 min) a meta é impossível, porque a carga que chega tem no máximo 30 min até estourar.
 
 **Proposta de implementação (para a história H2):**
-1. Para cada carga na fila, estimar o fim do carregamento somando o tempo das cargas à frente e o dela (tempo esperado da operação cada)
-2. Definir `predictedBreachAt` = chegada + prazo do SLA-2 da visita e comparar com o fim estimado. Há estouro previsto se o fim estimado for maior
+1. Para cada carga na fila, estimar o fim da operação somando o tempo das cargas à frente e o dela (cada um por `T = 10 min + 0,8 min × peso`, pela função dedicada de tempo da operação)
+2. Definir `predictedBreachAt` = chegada + prazo do SLA-2 (90 min, configurável) e comparar com o fim estimado. Há estouro previsto se o fim estimado for maior
 3. Emitir o alerta quando houver estouro previsto, faltarem entre 30 e 45 min para o prazo e a condição persistir (ver [limites dos alertas](limites-alertas.md)). Se o estouro só for detectado quando faltarem menos de 30 min, alerta na hora e conta como fora da janela.
 4. Sem dados mínimos: "previsão indisponível / baixa confiabilidade"
 
