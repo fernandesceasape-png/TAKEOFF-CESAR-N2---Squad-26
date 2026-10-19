@@ -1,7 +1,17 @@
 const data = require("../data/data.json");
+const { validateOperationalData, canUse } = require('../validation/operational');
 
-function getOrders() {
-  const { vbak_header, lips_items, vekp_units } = data.sap_data_dump;
+function getOrders(source = data) {
+  const audit = validateOperationalData(source);
+  if (!audit.validSource) {
+    const error = new Error('Fonte operacional inválida; consulte GET /data-quality.');
+    error.status = 503;
+    throw error;
+  }
+  const usable = table => audit.entries[table].filter(e => canUse(e, 'orders')).map(e => e.record);
+  const vbak_header = usable('vbak_header');
+  const lips_items = usable('lips_items');
+  const vekp_units = usable('vekp_units');
 
   return vbak_header.map(order => {
     const deliveries = lips_items.filter(
@@ -18,7 +28,7 @@ function getOrders() {
         material: delivery.matnr,
         peso: delivery.lfimg,
         unidade: delivery.meins,
-        local: delivery.lgort,
+        local: typeof delivery.lgort === 'string' ? delivery.lgort : null,
         container: container?.exidv || null,
         tipoContainer: container?.vhilm,
         pesoBruto: container?.brgew

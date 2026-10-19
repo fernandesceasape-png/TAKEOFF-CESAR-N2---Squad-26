@@ -1,5 +1,7 @@
 # Contrato da API — Eventos e Gargalos da Simulação (S02)
 
+> Complemento P2: [contratos operacionais v1.0.0 e validação](operational-data-v1.md). Eventos incluem `contractVersion`; a fórmula de descarga usa parâmetros externos e as entradas são validadas antes do cálculo/publicação.
+
 > Status: **contrato mínimo implementado**, a validar com o S03 antes do merge.
 > Base URL local: `http://localhost:3001`
 
@@ -35,6 +37,7 @@ O motor de simulação gera eventos contínuos de movimentação de cargas nos g
 
 | Campo | Tipo | Nulo | Descrição |
 |---|---|---|---|
+| `contractVersion` | string | não | Versão do contrato: `1.0.0` |
 | `eventId` | string | não | `EVT-000123` |
 | `sequence` | inteiro | não | Crescente a partir de 1; reinicia no reset. Serve de cursor e de `id` no SSE |
 | `eventType` | string | não | Ver tabela de tipos |
@@ -74,6 +77,7 @@ O motor de simulação gera eventos contínuos de movimentação de cargas nos g
 
 ```json
 {
+  "contractVersion": "1.0.0",
   "eventId": "EVT-000025",
   "sequence": 25,
   "eventType": "gate.loading_started",

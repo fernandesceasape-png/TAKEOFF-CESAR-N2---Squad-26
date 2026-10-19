@@ -87,3 +87,17 @@ Repetindo o bloco, os eventos (tipo, gate, `visitId`, `queueSize`, `waitMinutes`
 - Sem dependência nova sem combinar com o squad
 - Mudou formato de evento ou endpoint? Avise o S03 e atualize `simulation-events.md` no mesmo PR
 - No SSE, limpe `subscribe` e intervalos em `res.on("close")` (não em `req.on("close")`, que pode disparar logo após ler a requisição)
+
+## Validação de dados — P2
+
+O backend valida a fonte operacional antes de usá-la nos pedidos, no simulador e nas recomendações. Consulte o [contrato v1.0.0](../../documentacao/api-contracts/operational-data-v1.md) e a [auditoria das amostras](../../documentacao/qualidade-dados/auditoria-fixtures-p2.md).
+
+- `GET /data-quality`: lista registros inconsistentes, campos, motivos e operações bloqueadas.
+- `npm test`: testes de dados, fórmula, riscos, HTTP e SSE; servidor temporário em loopback.
+- `npm run audit:data`: audita as duas amostras sem alterá-las. Código de saída 1 sinaliza inconsistências, incluindo as cinco sobrecapacidades já identificadas em cada fonte.
+- `config/operationalParameters.json`: parâmetros de descarga, capacidades e cadastros. Reinicie o backend após editar. Configuração inválida falha explicitamente.
+- Estrutura de fonte inválida (por exemplo, tabela ausente): o backend encerra na inicialização, antes de abrir a porta HTTP. Não há resposta 503 nesse cenário. Rode `npm run audit:data`, corrija a fonte e reinicie. Inconsistências em registros de uma estrutura válida mantêm a API disponível e aparecem na auditoria.
+
+Entregas já vinculadas na fonte não voltam automaticamente a pendentes quando seu contêiner entra em quarentena. O vínculo permanece, e a inconsistência aparece em `/data-quality` e no painel; uma realocação depende de decisão explícita. Os limites herdados de 28/30 t e a comparação `capacidade - brgew` continuam aguardando confirmação operacional sobre peso/capacidade.
+
+**Notas para o dashboard (P2):** `bestMatch` agora só contém candidato que comporta a carga; caso contrário é `null`. Use `status`, `reason` e `issues` para distinguir dado inválido de falta de capacidade. O painel atualizado mostra esses motivos. Eventos continuam no SSE com os campos anteriores e ganham `contractVersion`.

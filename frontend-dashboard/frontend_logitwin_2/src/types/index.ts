@@ -27,7 +27,7 @@ export interface BackendDelivery {
   material: string;
   peso: number;
   unidade?: string;
-  local: string;
+  local: string | null;
   container: string | null;
   tipoContainer?: string;
   pesoBruto?: number;
@@ -100,19 +100,39 @@ export interface ContainerCandidate {
 
 export interface ContainerSuggestion {
   delivery: {
-    id: string;
-    orderId: string;
-    material: string;
-    weight: number;
-    location: string;
+    id: string | null;
+    sourceIndex?: number;
+    orderId: string | null;
+    material: string | null;
+    weight: number | null;
+    weightUnit?: string | null;
+    location: string | null;
   };
   candidates: ContainerCandidate[];
   bestMatch: ContainerCandidate | null;
+  status?: 'recommended' | 'blocked_invalid_data' | 'no_capacity' | 'no_valid_containers';
+  reason?: string | null;
+  issues?: DataQualityIssue[];
+}
+
+export interface DataQualityIssue {
+  code: string;
+  entity: string;
+  recordId: string | null;
+  index: number | null;
+  field: string;
+  source: string;
+  reason: string;
+  blockedOperations: Array<'orders' | 'simulation' | 'recommendation'>;
 }
 
 export interface ContainerSuggestionsResponse {
+  contractVersion?: string;
+  status?: 'available' | 'invalid_source';
   generatedAt: string;
   totalPendingDeliveries: number;
   totalActiveContainers: number;
+  totalEligibleContainers?: number;
+  issues?: DataQualityIssue[];
   suggestions: ContainerSuggestion[];
 }

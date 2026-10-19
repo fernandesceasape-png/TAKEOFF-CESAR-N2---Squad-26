@@ -2,6 +2,8 @@ const express = require("express");
 const cors = require("cors");
 
 const app = express();
+const { CONTRACT_VERSION } = require('./validation/primitives');
+app.use((req, res, next) => { res.set('X-Contract-Version', CONTRACT_VERSION); next(); });
 app.use(cors());
 app.use(express.json());
 
@@ -18,6 +20,7 @@ app.get("/", (req, res) => {
     status: "online",
     endpoints: [
       { method: "GET", path: "/orders",                 description: "Pedidos enriquecidos (VBAK + LIPS + VEKP)" },
+      { method: "GET", path: "/data-quality",           description: "Auditoria de inconsistências e operações bloqueadas" },
       { method: "GET", path: "/sap/status",             description: "Status da sincronização S/4HANA" },
       { method: "GET", path: "/containers/suggestions", description: "Sugestão inteligente de alocação de contentores" },
       { method: "GET", path: "/events",                 description: "Eventos recentes da simulação (polling com cursor)" },
@@ -32,6 +35,7 @@ app.get("/", (req, res) => {
 });
 
 app.use("/orders",     ordersRoute);
+app.use('/data-quality', require('./routes/dataQuality'));
 app.use("/sap",        sapSyncRoute);
 app.use("/containers", containersRoute);
 app.use("/events",     eventsRoute);
@@ -58,7 +62,10 @@ app.use((err, req, res, next) => {
   res.status(status).json({ error: message, ...(err.details && { details: err.details }) });
 });
 
-app.listen(3001, () => {
-  console.log("Servidor rodando na porta 3001");
-  startSimulation();
-});
+if (require.main === module) {
+  app.listen(3001, () => {
+    console.log("Servidor rodando na porta 3001");
+    startSimulation();
+  });
+}
+module.exports = app;
