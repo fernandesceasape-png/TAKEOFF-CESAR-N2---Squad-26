@@ -1,115 +1,49 @@
-const data = require("../data/data.json");
+const data = require('../data/data.json');
+const { parameters: { containerCapacityTon, warehouseGrid } } = require('./operationalParametersService');
+const { CONTRACT_VERSION, isText, isFiniteNumber } = require('../validation/primitives');
+const { validateOperationalData, canUse } = require('../validation/operational');
 
-const WAREHOUSE_GRID = {
-  ARMAZEM_A1: { x: 10, y: 10 },
-  ARMAZEM_A2: { x: 12, y: 10 },
-  ARMAZEM_A3: { x: 14, y: 10 },
-  ARMAZEM_A5: { x: 16, y: 10 },
-  ARMAZEM_A6: { x: 18, y: 10 },
-  PATIO_B1:   { x: 30, y: 25 },
-  PATIO_B3:   { x: 34, y: 25 },
-  PATIO_C1:   { x: 50, y: 40 },
-  PATIO_C2:   { x: 52, y: 40 },
-  COFRE_C1:   { x: 70, y: 55 },
-  COFRE_C2:   { x: 72, y: 55 },
-  COFRE_C3:   { x: 74, y: 55 },
-  ARMAZEM_D2: { x: 90, y: 70 },
-};
-
-const CONTAINER_CAPACITY_TON = {
-  CONT_20_STD: 28.0,
-  CONT_40_STD: 30.0,
-  CONT_40_HC:  30.0,
-};
-
-function distance(a, b) {
-  return Math.sqrt((a.x - b.x) ** 2 + (a.y - b.y) ** 2);
-}
-
-function getActiveContainers() {
-  const { lips_items, vekp_units } = data.sap_data_dump;
-
-  return vekp_units.map(unit => {
-    const delivery = lips_items.find(d => d.vbeln_delivery === unit.vbeln_delivery);
-    const location = delivery?.lgort ?? "DESCONHECIDO";
-    const position = WAREHOUSE_GRID[location] ?? { x: 0, y: 0 };
-    const capacity = CONTAINER_CAPACITY_TON[unit.vhilm] ?? 30.0;
-
-    return {
-      containerId: unit.exidv,
-      type: unit.vhilm,
-      currentWeight: unit.brgew,
-      capacity,
-      utilization: Number(((unit.brgew / capacity) * 100).toFixed(1)),
-      currentLocation: location,
-      position,
+function getContainerSuggestions(source = data) {
+  const audit = validateOperationalData(source);
+  const { lips_items: deliveries, vekp_units: containers } = audit.entries;
+  // Quarentena impede novos candidatos, mas não desfaz uma associação da fonte.
+  // Recolocar essas entregas como pendentes implicaria realocação não autorizada.
+  const assigned = new Set(containers.map(e => e.record?.vbeln_delivery).filter(isText));
+  const pending = deliveries.filter(e => !assigned.has(e.id));
+  const usableContainers = containers.filter(e => canUse(e, 'recommendation'));
+  const deliveryById = new Map(deliveries.map(e => [e.id, e.record]));
+  const suggestions = audit.validSource ? pending.map(entry => {
+    const item = entry.record ?? {};
+    const blocked = !canUse(entry, 'recommendation');
+    const ranked = blocked ? [] : usableContainers.flatMap(({ record: container }) => {
+      const remaining = containerCapacityTon[container.vhilm] - container.brgew;
+      if (remaining < item.lfimg) return [];
+      const location = deliveryById.get(container.vbeln_delivery).lgort;
+      const a = warehouseGrid[location]; const b = warehouseGrid[item.lgort];
+      const distance = Math.hypot(a.x - b.x, a.y - b.y);
+      return [{ containerId: container.exidv, type: container.vhilm, currentLocation: location,
+        remainingCapacity: Number(remaining.toFixed(2)), distanceUnits: Number(distance.toFixed(1)),
+        fits: true, score: Number(distance.toFixed(2)) }];
+    }).sort((a, b) => a.score - b.score || a.containerId.localeCompare(b.containerId)).slice(0, 3);
+    const status = blocked ? 'blocked_invalid_data' : ranked.length ? 'recommended' :
+      usableContainers.length ? 'no_capacity' : 'no_valid_containers';
+    const reasons = {
+      blocked_invalid_data: 'Dados da entrega precisam de correção antes do cálculo.',
+      no_capacity: 'Nenhum contêiner válido comporta o peso desta entrega.',
+      no_valid_containers: 'Nenhum contêiner válido está disponível para o cálculo.',
+      recommended: null,
     };
-  });
+    return { delivery: { id: entry.id, sourceIndex: entry.index,
+      orderId: isText(item.vgbel_order) ? item.vgbel_order : null,
+      material: isText(item.matnr) ? item.matnr : null,
+      weight: isFiniteNumber(item.lfimg) ? item.lfimg : null,
+      weightUnit: isText(item.meins) ? item.meins : null,
+      location: isText(item.lgort) ? item.lgort : null },
+      candidates: ranked, bestMatch: ranked[0] ?? null, status, reason: reasons[status], issues: entry.issues };
+  }) : [];
+  return { contractVersion: CONTRACT_VERSION, generatedAt: new Date().toISOString(),
+    status: audit.validSource ? 'available' : 'invalid_source',
+    totalPendingDeliveries: pending.length, totalActiveContainers: containers.length,
+    totalEligibleContainers: usableContainers.length, issues: audit.issues, suggestions };
 }
-
-function getPendingDeliveriesByLocation() {
-  const { vbak_header, lips_items, vekp_units } = data.sap_data_dump;
-  const containedDeliveries = new Set(vekp_units.map(u => u.vbeln_delivery));
-
-  return lips_items
-    .filter(item => !containedDeliveries.has(item.vbeln_delivery))
-    .map(item => {
-      const order = vbak_header.find(o => o.vbeln === item.vgbel_order);
-      return {
-        deliveryId: item.vbeln_delivery,
-        orderId:    item.vgbel_order,
-        material:   item.matnr,
-        weight:     item.lfimg,
-        location:   item.lgort,
-        position:   WAREHOUSE_GRID[item.lgort] ?? { x: 0, y: 0 },
-        createdAt:  order?.erdat ?? null,
-      };
-    });
-}
-
-function getContainerSuggestions() {
-  const containers = getActiveContainers();
-  const pendingDeliveries = getPendingDeliveriesByLocation();
-
-  const suggestions = pendingDeliveries.map(delivery => {
-    const ranked = containers
-      .map(container => {
-        const dist = distance(container.position, delivery.position);
-        const remaining = container.capacity - container.currentWeight;
-        const fits = remaining >= delivery.weight;
-
-        return {
-          containerId: container.containerId,
-          type: container.type,
-          currentLocation: container.currentLocation,
-          remainingCapacity: Number(remaining.toFixed(2)),
-          distanceUnits: Number(dist.toFixed(1)),
-          fits,
-          score: Number((dist + (fits ? 0 : 1000)).toFixed(2)),
-        };
-      })
-      .sort((a, b) => a.score - b.score)
-      .slice(0, 3);
-
-    return {
-      delivery: {
-        id:       delivery.deliveryId,
-        orderId:  delivery.orderId,
-        material: delivery.material,
-        weight:   delivery.weight,
-        location: delivery.location,
-      },
-      candidates: ranked,
-      bestMatch: ranked[0] ?? null,
-    };
-  });
-
-  return {
-    generatedAt: new Date().toISOString(),
-    totalPendingDeliveries: pendingDeliveries.length,
-    totalActiveContainers:  containers.length,
-    suggestions,
-  };
-}
-
 module.exports = { getContainerSuggestions };

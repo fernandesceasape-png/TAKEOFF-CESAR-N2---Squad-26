@@ -1,19 +1,10 @@
-const data = require("../data/data.json");
+const { buildCargoCatalog } = require('./cargoCatalogService');
+const { calculateHandlingTicks } = require('./handlingTimeService');
+const { EVENT_TYPES, validateEvent } = require('../validation/events');
+const { CONTRACT_VERSION } = require('../validation/primitives');
 const { DEFAULT_SLA, classifyRisk } = require("./riskService");
 
-const EVENT_TYPES = Object.freeze({
-  RESET: "simulation.reset",
-  ARRIVAL: "gate.arrival",
-  LOADING_STARTED: "gate.loading_started",
-  LOADING_FINISHED: "gate.loading_finished",
-  GATE_UNAVAILABLE: "gate.unavailable",
-  GATE_RESTORED: "gate.restored",
-  QUEUE_SURGE: "queue.surge",
-});
-
 const MAX_BUFFERED_EVENTS = 500;
-const LOADING_BASE_MINUTES = 10;
-const LOADING_MINUTES_PER_TON = 0.8;
 
 const DEFAULT_CONFIG = Object.freeze({
   running: true,
@@ -54,25 +45,6 @@ const state = createState(config.seed);
 let timer = null;
 let unsubscribeLog = null;
 const subscribers = new Set();
-
-function buildCargoCatalog() {
-  const { vbak_header, lips_items, vekp_units } = data.sap_data_dump;
-  const orderById = new Map(vbak_header.map(order => [order.vbeln, order]));
-  const containerByDelivery = new Map(vekp_units.map(unit => [unit.vbeln_delivery, unit]));
-
-  return lips_items
-    .filter(item => orderById.has(item.vgbel_order))
-    .map(item => ({
-      gateId: orderById.get(item.vgbel_order).vstel,
-      unitId: item.werks,
-      orderId: item.vgbel_order,
-      deliveryId: item.vbeln_delivery,
-      containerId: containerByDelivery.get(item.vbeln_delivery)?.exidv ?? null,
-      material: item.matnr,
-      weight: item.lfimg,
-      weightUnit: item.meins,
-    }));
-}
 
 // mulberry32: gerador pseudoaleatório pequeno e determinístico a partir da seed
 function createRandom(seed) {
@@ -132,6 +104,7 @@ function emit(eventType, gate, { visit = null, scenario = "normal", details = nu
   const risk = gate ? classifyRisk(measureGate(gate), currentSla()) : null;
 
   const event = {
+    contractVersion: CONTRACT_VERSION,
     eventId: `EVT-${String(state.sequence).padStart(6, "0")}`,
     sequence: state.sequence,
     eventType,
@@ -148,6 +121,8 @@ function emit(eventType, gate, { visit = null, scenario = "normal", details = nu
     details,
   };
 
+  const violations = validateEvent(event);
+  if (violations.length) throw new Error(`Evento inválido: ${JSON.stringify(violations)}`);
   state.events.push(event);
   if (state.events.length > MAX_BUFFERED_EVENTS) {
     state.events.splice(0, state.events.length - MAX_BUFFERED_EVENTS);
@@ -183,8 +158,7 @@ function pickRandomCargo(candidates) {
 }
 
 function loadingTicksFor(cargo) {
-  const loadingMinutes = LOADING_BASE_MINUTES + cargo.weight * LOADING_MINUTES_PER_TON;
-  return Math.max(1, Math.ceil(loadingMinutes / config.tickMinutes));
+  return calculateHandlingTicks(cargo.weight, cargo.weightUnit, config.tickMinutes);
 }
 
 function startLoading(gate) {
@@ -221,6 +195,7 @@ function restoreGates() {
 }
 
 function generateArrival() {
+  if (CARGO_CATALOG.length === 0) return;
   if (state.random() >= config.arrivalProbability) return;
   const cargo = pickRandomCargo(CARGO_CATALOG);
   registerArrival(state.gates.get(cargo.gateId), cargo, "normal");
@@ -303,7 +278,7 @@ function validateConfigPatch(patch) {
       return;
     }
 
-    const limits = CONFIG_LIMITS[field];
+    const limits = Object.hasOwn(CONFIG_LIMITS, field) ? CONFIG_LIMITS[field] : null;
     if (!limits) {
       errors.push(`campo desconhecido: ${field}`);
       return;
@@ -378,7 +353,7 @@ function takeGateDown(gate, durationTicks) {
 
 function readStressNumber(input, field, errors) {
   const { min, max, fallback } = STRESS_LIMITS[field];
-  const value = input[field] ?? fallback;
+  const value = input[field] === undefined ? fallback : input[field];
   if (!Number.isInteger(value) || value < min || value > max) {
     errors.push(`${field} deve ser um inteiro entre ${min} e ${max}`);
   }
@@ -392,6 +367,9 @@ function triggerStress(input) {
 
   const { type, gateId } = input;
   const errors = [];
+
+  const allowed = ['type', 'gateId', type === STRESS_TYPES.QUEUE_SURGE ? 'size' : 'durationTicks'];
+  for (const field of Object.keys(input)) if (!allowed.includes(field)) errors.push(`campo desconhecido: ${field}`);
 
   if (!Object.values(STRESS_TYPES).includes(type)) {
     errors.push(`type deve ser um de: ${Object.values(STRESS_TYPES).join(", ")}`);

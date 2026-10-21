@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { clsx } from "clsx";
 import { useContainerSuggestions } from "@/hooks/useContainerSuggestions";
-import type { ContainerSuggestion } from "@/types";
+import type { ContainerSuggestion, DataQualityIssue } from "@/types";
 
 export function ContainerSuggestionsPanel() {
   const { data, loading, error, refetch } = useContainerSuggestions();
@@ -30,6 +30,13 @@ export function ContainerSuggestionsPanel() {
   }
 
   if (data.suggestions.length === 0) {
+    if (data.status === 'invalid_source' || (data.issues?.length ?? 0) > 0) {
+      return <div className="rounded-2xl border border-amber-200 p-5 bg-amber-50">
+        <p className="text-sm font-semibold text-amber-900">Dados precisam de revisão</p>
+        <p className="text-xs text-amber-800 mt-1">Não há sugestões disponíveis. Confira as inconsistências antes de concluir que todas as entregas estão alocadas.</p>
+        <QualityNotice issues={data.issues ?? []} />
+      </div>;
+    }
     return (
       <div className="bg-green-50 border border-green-200 rounded-2xl p-5">
         <div className="flex items-center gap-3">
@@ -75,25 +82,26 @@ export function ContainerSuggestionsPanel() {
 
         <div className="grid grid-cols-3 gap-3 mt-4">
           <Stat label="Entregas pendentes" value={data.totalPendingDeliveries} />
-          <Stat label="Containers ativos"  value={data.totalActiveContainers} />
-          <Stat label="Sugestões geradas"  value={data.suggestions.length} />
+          <Stat label="Contêineres aptos ao cálculo" value={data.totalEligibleContainers ?? data.totalActiveContainers} />
+          <Stat label="Sugestões geradas" value={data.suggestions.filter(s => s.bestMatch !== null).length} />
         </div>
       </div>
 
+      <QualityNotice issues={data.issues ?? []} />
       {/* Lista de sugestões */}
       <div className="max-h-96 overflow-y-auto divide-y divide-slate-100">
-        {data.suggestions.map(sugg => (
+        {data.suggestions.map((sugg, index) => (
           <SuggestionRow
-            key={sugg.delivery.id}
+            key={`${sugg.delivery.sourceIndex ?? index}:${sugg.delivery.id}`}
             suggestion={sugg}
-            expanded={expanded === sugg.delivery.id}
-            onToggle={() => setExpanded(e => e === sugg.delivery.id ? null : sugg.delivery.id)}
+            expanded={expanded === String(sugg.delivery.sourceIndex ?? index)}
+            onToggle={() => setExpanded(e => e === String(sugg.delivery.sourceIndex ?? index) ? null : String(sugg.delivery.sourceIndex ?? index))}
           />
         ))}
       </div>
 
       <div className="px-5 py-2 bg-slate-50 border-t border-slate-100 text-[10px] text-slate-400">
-        Algoritmo: proximidade física + capacidade restante.
+        Critério: proximidade na grade cadastrada + capacidade restante. Distância em unidades da grade.
         Atualizado em {new Date(data.generatedAt).toLocaleTimeString("pt-BR")}.
       </div>
     </div>
@@ -132,14 +140,14 @@ function SuggestionRow({ suggestion, expanded, onToggle }: SuggestionRowProps) {
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <span className="font-mono text-xs font-bold text-slate-800">
-                {delivery.id}
+                {delivery.id ?? 'ID ausente'}
               </span>
               <span className="text-[10px] text-slate-400">
-                pedido {delivery.orderId}
+                pedido {delivery.orderId ?? 'não informado'}
               </span>
             </div>
             <p className="text-xs text-slate-600 truncate">
-              {delivery.material} · <strong>{delivery.weight.toFixed(1)} t</strong> em {delivery.location}
+              {delivery.material ?? 'Material não informado'} · <strong>{delivery.weight === null ? 'peso indisponível' : `${delivery.weight.toFixed(1)} ${delivery.weightUnit === 'TO' ? 't' : delivery.weightUnit ?? 'unidade ausente'}`}</strong> em {delivery.location ?? 'local não informado'}
             </p>
           </div>
         </div>
@@ -162,16 +170,20 @@ function SuggestionRow({ suggestion, expanded, onToggle }: SuggestionRowProps) {
             </span>
           </div>
         ) : (
-          <span className="text-[10px] text-slate-400">sem candidatos</span>
+          <span className="text-[10px] text-amber-800 max-w-40 text-right">
+            {suggestion.status === 'blocked_invalid_data' ? 'Dados inválidos' : suggestion.status === 'no_capacity' ? 'Sem capacidade disponível' : 'Sem contêiner válido'}
+          </span>
         )}
       </button>
 
       {/* Detalhes expandidos */}
       {expanded && (
         <div className="mt-3 ml-11 space-y-1 border-l-2 border-blue-200 pl-3">
-          <p className="text-[10px] font-semibold text-slate-500 uppercase tracking-widest mb-2">
+          {suggestion.reason ? <p className="text-xs text-amber-800">{suggestion.reason}</p> : null}
+          {(suggestion.issues ?? []).map((issue, index) => <p key={index} className="text-xs text-amber-800">{issue.field}: {issue.reason}</p>)}
+          {candidates.length > 0 ? <p className="text-[10px] font-semibold text-slate-500 uppercase tracking-widest mb-2">
             Top 3 candidatos
-          </p>
+          </p> : null}
           {candidates.map((c, i) => (
             <div
               key={c.containerId}
@@ -201,6 +213,20 @@ function SuggestionRow({ suggestion, expanded, onToggle }: SuggestionRowProps) {
       )}
     </div>
   );
+}
+
+function QualityNotice({ issues }: { issues: DataQualityIssue[] }) {
+  if (issues.length === 0) return null;
+  return <details className="bg-amber-50 border-b border-amber-200 px-5 py-3 text-xs text-amber-900">
+    <summary className="cursor-pointer font-semibold">{issues.length} inconsistência(s) nos dados — ver motivos</summary>
+    <p className="mt-2">Os registros são preservados. As operações que dependem de dados inválidos ficam bloqueadas.</p>
+    <ul className="mt-2 max-h-40 overflow-y-auto space-y-2">
+      {issues.map((issue, index) => <li key={index}>
+        <strong>{issue.recordId ?? `Registro ${issue.index ?? 'sem índice'}`}</strong>: {issue.reason}
+        <span className="block text-amber-700">{issue.entity} · {issue.field} · {issue.code}</span>
+      </li>)}
+    </ul>
+  </details>;
 }
 
 function BrainIcon() {
