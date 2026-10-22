@@ -127,27 +127,36 @@ function pickCargoFields(cargo) {
   };
 }
 
-function emit(eventType, gate, { visit = null, scenario = "normal", details = null, customId = null, customOccurredAt = null } = {}) {
+function emit(eventType, gate, { visit = null, scenario = "normal", details = null, customId = null, customOccurredAt = null, payloadInput = null } = {}) {
   state.sequence += 1;
   const risk = gate ? classifyRisk(measureGate(gate), currentSla()) : null;
   const now = new Date().toISOString();
 
+  // Estrutura separando Evento Bruto de Entrada e Resultado de Processamento (P3 - Item 3)
   const event = {
     eventId: customId || `EVT-${String(state.sequence).padStart(6, "0")}`,
     sequence: state.sequence,
     eventType,
-    occurredAt: customOccurredAt || state.tickAt.toISOString(),
-    ingestedAt: now,
-    emittedAt: now,
-    gateId: gate?.gateId ?? null,
-    visitId: visit?.visitId ?? null,
-    ...pickCargoFields(visit?.cargo),
-    queueSize: gate ? gate.queue.length : null,
-    waitMinutes: visit?.waitMinutes ?? null,
-    riskLevel: risk?.level ?? null,
-    riskScore: risk?.score ?? null,
-    scenario,
-    details,
+    timestamps: {
+      occurredAt: customOccurredAt || state.tickAt.toISOString(),
+      ingestedAt: now,
+      emittedAt: now,
+    },
+    eventData: {
+      gateId: gate?.gateId ?? null,
+      visitId: visit?.visitId ?? null,
+      ...pickCargoFields(visit?.cargo),
+      scenario,
+      details: details || payloadInput || null,
+    },
+    processingResult: {
+      queueSize: gate ? gate.queue.length : 0,
+      waitMinutes: visit?.waitMinutes ?? 0,
+      riskLevel: risk?.level ?? "low",
+      riskScore: risk?.score ?? 0,
+      gateStatus: gate?.available ? "available" : "unavailable",
+      processedSuccessfully: true,
+    }
   };
 
   state.events.push(event);
@@ -195,7 +204,7 @@ function ingestTelemetryEvent(payload) {
   const gate = state.gates.get(gateId);
   const event = emit(eventType || EVENT_TYPES.TELEMETRY, gate, {
     scenario: "telemetry",
-    details: details || null,
+    payloadInput: details || payload,
     customId: eventId || null,
     customOccurredAt: occurredAt || new Date().toISOString(),
   });
@@ -296,9 +305,10 @@ function schedule() {
 }
 
 function logEvent(event) {
-  console.log(
-    `[simulation] ${event.eventId} ${event.eventType} gate=${event.gateId ?? "-"} entrega=${event.deliveryId ?? "-"} fila=${event.queueSize ?? "-"} risco=${event.riskLevel ?? "-"}`
-  );
+  const gId = event.eventData?.gateId ?? event.gateId ?? "-";
+  const eType = event.eventType ?? "-";
+  const rLevel = event.processingResult?.riskLevel ?? event.riskLevel ?? "-";
+  console.log(`[simulation] ${event.eventId} ${eType} gate=${gId} risco=${rLevel}`);
 }
 
 function startSimulation() {
@@ -369,7 +379,8 @@ function updateConfig(patch) {
 }
 
 function matchesFilters(event, { gateId, eventType } = {}) {
-  return (!gateId || event.gateId === gateId) && (!eventType || event.eventType === eventType);
+  const eGateId = event.eventData?.gateId ?? event.gateId;
+  return (!gateId || eGateId === gateId) && (!eventType || event.eventType === eventType);
 }
 
 function listEvents({ after = 0, limit = 50, gateId, eventType } = {}) {
