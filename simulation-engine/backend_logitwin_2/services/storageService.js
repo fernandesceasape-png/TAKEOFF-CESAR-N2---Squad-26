@@ -1,7 +1,6 @@
 const fs = require("fs");
 const path = require("path");
 
-// Aponta diretamente para a pasta data dentro do diretório atual do backend
 const DATA_DIR = path.join(__dirname, "../data");
 const STORAGE_PATH = path.join(DATA_DIR, "telemetry_events.json");
 
@@ -22,10 +21,23 @@ function loadPersistedEvents() {
   try {
     ensureStorage();
     const raw = fs.readFileSync(STORAGE_PATH, "utf-8");
-    return JSON.parse(raw);
+    const events = JSON.parse(raw);
+    // Ordena por occurredAt para garantir que eventos carregados da fixture obedeçam à linha do tempo
+    return events.sort((a, b) => new Date(a.timestamps?.occurredAt || 0) - new Date(b.timestamps?.occurredAt || 0));
   } catch (err) {
     console.error("[storage] Erro ao ler eventos:", err.message);
     return [];
+  }
+}
+
+function saveAllEvents(events) {
+  try {
+    ensureStorage();
+    // Ordena sempre cronologicamente antes de salvar no JSON
+    const sorted = events.sort((a, b) => new Date(a.timestamps?.occurredAt || 0) - new Date(b.timestamps?.occurredAt || 0));
+    fs.writeFileSync(STORAGE_PATH, JSON.stringify(sorted, null, 2), "utf-8");
+  } catch (err) {
+    console.error("[storage] Erro ao salvar lista de eventos:", err.message);
   }
 }
 
@@ -33,10 +45,15 @@ function persistEvent(event) {
   try {
     ensureStorage();
     const events = loadPersistedEvents();
-    if (!events.some(e => e.eventId === event.eventId)) {
-      events.push(event);
-      fs.writeFileSync(STORAGE_PATH, JSON.stringify(events, null, 2), "utf-8");
+    
+    // Verifica idempotência: se o eventId já existe, não insere duplicado
+    const index = events.findIndex(e => e.eventId === event.eventId);
+    if (index !== -1) {
+      return events; // Já existe
     }
+
+    events.push(event);
+    saveAllEvents(events);
   } catch (err) {
     console.error("[storage] Erro ao persistir evento:", err.message);
   }
@@ -45,4 +62,5 @@ function persistEvent(event) {
 module.exports = {
   loadPersistedEvents,
   persistEvent,
+  saveAllEvents,
 };

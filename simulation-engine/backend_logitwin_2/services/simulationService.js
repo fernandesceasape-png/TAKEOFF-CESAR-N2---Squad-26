@@ -1,6 +1,6 @@
 const data = require("../data/data.json");
 const { DEFAULT_SLA, classifyRisk } = require("./riskService");
-const { loadPersistedEvents, persistEvent } = require("./storageService");
+const { loadPersistedEvents, persistEvent, saveAllEvents } = require("./storageService");
 
 const EVENT_TYPES = Object.freeze({
   RESET: "simulation.reset",
@@ -13,7 +13,7 @@ const EVENT_TYPES = Object.freeze({
   TELEMETRY: "telemetry.ingested",
 });
 
-const MAX_BUFFERED_EVENTS = 500;
+const MAX_BUFFERED_EVENTS = 2000;
 const LOADING_BASE_MINUTES = 10;
 const LOADING_MINUTES_PER_TON = 0.8;
 
@@ -132,7 +132,6 @@ function emit(eventType, gate, { visit = null, scenario = "normal", details = nu
   const risk = gate ? classifyRisk(measureGate(gate), currentSla()) : null;
   const now = new Date().toISOString();
 
-  // Estrutura separando Evento Bruto de Entrada e Resultado de Processamento (P3 - Item 3)
   const event = {
     eventId: customId || `EVT-${String(state.sequence).padStart(6, "0")}`,
     sequence: state.sequence,
@@ -160,8 +159,12 @@ function emit(eventType, gate, { visit = null, scenario = "normal", details = nu
   };
 
   state.events.push(event);
+  
+  // Política para eventos fora de ordem: reordena a lista por occurredAt
+  state.events.sort((a, b) => new Date(a.timestamps?.occurredAt || 0) - new Date(b.timestamps?.occurredAt || 0));
+
   if (state.events.length > MAX_BUFFERED_EVENTS) {
-    state.events.splice(0, state.events.length - MAX_BUFFERED_EVENTS);
+    state.events = state.events.slice(-MAX_BUFFERED_EVENTS);
   }
 
   subscribers.forEach(listener => {
@@ -190,6 +193,7 @@ function ingestTelemetryEvent(payload) {
     errors.push(`gateId é obrigatório e deve ser um de: ${GATE_IDS.join(", ")}`);
   }
 
+  // Idempotência robusta: verifica se o eventId já existe na memória ou no armazenamento persistido
   if (eventId) {
     const existing = state.events.find(e => e.eventId === eventId);
     if (existing) {
@@ -209,7 +213,9 @@ function ingestTelemetryEvent(payload) {
     customOccurredAt: occurredAt || new Date().toISOString(),
   });
 
+  // Persiste e atualiza a fixture JSON mantendo a ordem correta
   persistEvent(event);
+  saveAllEvents(state.events);
 
   return { event, duplicated: false };
 }
