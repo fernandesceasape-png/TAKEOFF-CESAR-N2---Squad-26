@@ -1,5 +1,6 @@
 const data = require("../data/data.json");
 const { DEFAULT_SLA, classifyRisk } = require("./riskService");
+const { loadPersistedEvents, persistEvent } = require("./storageService");
 
 const EVENT_TYPES = Object.freeze({
   RESET: "simulation.reset",
@@ -85,13 +86,14 @@ function createRandom(seed) {
 }
 
 function createState(seed) {
+  const persistedEvents = loadPersistedEvents();
   return {
     tick: 0,
     tickAt: new Date(),
-    sequence: 0,
+    sequence: persistedEvents.length > 0 ? Math.max(...persistedEvents.map(e => e.sequence || 0)) : 0,
     visitSequence: 0,
     random: createRandom(seed),
-    events: [],
+    events: persistedEvents,
     gates: new Map(GATE_IDS.map(gateId => [gateId, createGate(gateId)])),
   };
 }
@@ -164,7 +166,6 @@ function emit(eventType, gate, { visit = null, scenario = "normal", details = nu
   return event;
 }
 
-// Ingestão validada de telemetria externa (P3)
 function ingestTelemetryEvent(payload) {
   if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
     throw httpError(400, "Payload inválido", ["O corpo da requisição deve ser um objeto JSON"]);
@@ -180,7 +181,6 @@ function ingestTelemetryEvent(payload) {
     errors.push(`gateId é obrigatório e deve ser um de: ${GATE_IDS.join(", ")}`);
   }
 
-  // Verificar idempotência
   if (eventId) {
     const existing = state.events.find(e => e.eventId === eventId);
     if (existing) {
@@ -199,6 +199,8 @@ function ingestTelemetryEvent(payload) {
     customId: eventId || null,
     customOccurredAt: occurredAt || new Date().toISOString(),
   });
+
+  persistEvent(event);
 
   return { event, duplicated: false };
 }

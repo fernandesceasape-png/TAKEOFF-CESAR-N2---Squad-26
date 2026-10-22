@@ -1,0 +1,27 @@
+[
+  {
+    "eventId": "EVT-TEST-PERSIST-004",
+    "sequence": 138,
+    "eventType": "gate.arrival",
+    "occurredAt": "2026-10-21T21:00:00.000Z",
+    "ingestedAt": "2026-10-22T02:42:02.447Z",
+    "emittedAt": "2026-10-22T02:42:02.447Z",
+    "gateId": "GATE_01",
+    "visitId": null,
+    "unitId": null,
+    "orderId": null,
+    "deliveryId": null,
+    "containerId": null,
+    "material": null,
+    "weight": null,
+    "weightUnit": null,
+    "queueSize": 0,
+    "waitMinutes": null,
+    "riskLevel": "low",
+    "riskScore": 0,
+    "scenario": "telemetry",
+    "details": {
+      "sensor": "RFID-Gate-1"
+    }
+  }
+]
