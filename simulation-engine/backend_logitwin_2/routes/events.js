@@ -6,6 +6,7 @@ const {
   GATE_IDS,
   httpError,
   listEvents,
+  ingestTelemetryEvent,
   matchesFilters,
   subscribe,
 } = require("../services/simulationService");
@@ -14,7 +15,6 @@ const MAX_EVENTS_LIMIT = 200;
 const HEARTBEAT_MS = 15000;
 const RETRY_MS = 3000;
 
-// query string sempre chega como texto: converte e valida os limites
 function parseInteger(raw, field, { min, max, fallback }) {
   if (raw === undefined) return fallback;
   const value = Number(raw);
@@ -37,6 +37,7 @@ function parseFilters(query) {
   return { gateId, eventType };
 }
 
+// GET /events - Lista eventos
 router.get("/", (req, res) => {
   const filters = parseFilters(req.query);
   const limit = parseInteger(req.query.limit, "limit", { min: 1, max: MAX_EVENTS_LIMIT, fallback: 50 });
@@ -45,6 +46,24 @@ router.get("/", (req, res) => {
   res.json(listEvents({ after, limit, ...filters }));
 });
 
+// POST /events/telemetry ou POST /events - Ingestão de eventos de telemetria (P3)
+const handleTelemetryIngest = (req, res, next) => {
+  try {
+    const { event, duplicated } = ingestTelemetryEvent(req.body);
+    const statusCode = duplicated ? 200 : 201;
+    res.status(statusCode).json({
+      message: duplicated ? "Evento duplicado ignorado (idempotente)" : "Evento de telemetria recebido com sucesso",
+      event,
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
+router.post("/telemetry", handleTelemetryIngest);
+router.post("/", handleTelemetryIngest);
+
+// GET /events/stream - SSE Stream
 router.get("/stream", (req, res) => {
   const filters = parseFilters(req.query);
   const replay = parseInteger(req.query.replay, "replay", { min: 0, max: MAX_EVENTS_LIMIT, fallback: 20 });
@@ -61,7 +80,6 @@ router.get("/stream", (req, res) => {
 
   const send = event => res.write(`id: ${event.sequence}\ndata: ${JSON.stringify(event)}\n\n`);
 
-  // reconexão: reenvia o que se perdeu; conexão nova: os `replay` mais recentes
   let missed = [];
   if (Number.isInteger(lastEventId) && lastEventId >= 0) {
     missed = listEvents({ after: lastEventId, limit: MAX_EVENTS_LIMIT, ...filters }).value;
@@ -70,7 +88,6 @@ router.get("/stream", (req, res) => {
   }
   missed.forEach(send);
 
-  // o replay e o subscribe rodam no mesmo ciclo síncrono, então nenhum evento escapa entre os dois
   const unsubscribe = subscribe(event => {
     if (matchesFilters(event, filters)) send(event);
   });

@@ -9,6 +9,7 @@ const EVENT_TYPES = Object.freeze({
   GATE_UNAVAILABLE: "gate.unavailable",
   GATE_RESTORED: "gate.restored",
   QUEUE_SURGE: "queue.surge",
+  TELEMETRY: "telemetry.ingested",
 });
 
 const MAX_BUFFERED_EVENTS = 500;
@@ -25,7 +26,6 @@ const DEFAULT_CONFIG = Object.freeze({
   seed: 42,
 });
 
-// limites aceitos no PUT /simulation/config (contrato, seção 4)
 const CONFIG_LIMITS = Object.freeze({
   frequencyMs: { min: 250, max: 60000, integer: true },
   tickMinutes: { min: 1, max: 60, integer: true },
@@ -40,7 +40,6 @@ const STRESS_TYPES = Object.freeze({
   DOCK_DOWN: "dock_down",
 });
 
-// limites aceitos no POST /simulation/stress (contrato, seção 4)
 const STRESS_LIMITS = Object.freeze({
   size: { min: 1, max: 50, fallback: 8 },
   durationTicks: { min: 1, max: 1000, fallback: 20 },
@@ -74,7 +73,6 @@ function buildCargoCatalog() {
     }));
 }
 
-// mulberry32: gerador pseudoaleatório pequeno e determinístico a partir da seed
 function createRandom(seed) {
   let value = seed >>> 0;
   return () => {
@@ -127,16 +125,18 @@ function pickCargoFields(cargo) {
   };
 }
 
-function emit(eventType, gate, { visit = null, scenario = "normal", details = null } = {}) {
+function emit(eventType, gate, { visit = null, scenario = "normal", details = null, customId = null, customOccurredAt = null } = {}) {
   state.sequence += 1;
   const risk = gate ? classifyRisk(measureGate(gate), currentSla()) : null;
+  const now = new Date().toISOString();
 
   const event = {
-    eventId: `EVT-${String(state.sequence).padStart(6, "0")}`,
+    eventId: customId || `EVT-${String(state.sequence).padStart(6, "0")}`,
     sequence: state.sequence,
     eventType,
-    occurredAt: state.tickAt.toISOString(),
-    emittedAt: new Date().toISOString(),
+    occurredAt: customOccurredAt || state.tickAt.toISOString(),
+    ingestedAt: now,
+    emittedAt: now,
     gateId: gate?.gateId ?? null,
     visitId: visit?.visitId ?? null,
     ...pickCargoFields(visit?.cargo),
@@ -162,6 +162,45 @@ function emit(eventType, gate, { visit = null, scenario = "normal", details = nu
   });
 
   return event;
+}
+
+// Ingestão validada de telemetria externa (P3)
+function ingestTelemetryEvent(payload) {
+  if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+    throw httpError(400, "Payload inválido", ["O corpo da requisição deve ser um objeto JSON"]);
+  }
+
+  const errors = [];
+  const { eventId, eventType, gateId, occurredAt, details } = payload;
+
+  if (!eventType || typeof eventType !== "string") {
+    errors.push("eventType é obrigatório e deve ser uma string");
+  }
+  if (!gateId || !GATE_IDS.includes(gateId)) {
+    errors.push(`gateId é obrigatório e deve ser um de: ${GATE_IDS.join(", ")}`);
+  }
+
+  // Verificar idempotência
+  if (eventId) {
+    const existing = state.events.find(e => e.eventId === eventId);
+    if (existing) {
+      return { event: existing, duplicated: true };
+    }
+  }
+
+  if (errors.length > 0) {
+    throw httpError(400, "Dados de telemetria inválidos", errors);
+  }
+
+  const gate = state.gates.get(gateId);
+  const event = emit(eventType || EVENT_TYPES.TELEMETRY, gate, {
+    scenario: "telemetry",
+    details: details || null,
+    customId: eventId || null,
+    customOccurredAt: occurredAt || new Date().toISOString(),
+  });
+
+  return { event, duplicated: false };
 }
 
 function registerArrival(gate, cargo, scenario) {
@@ -226,7 +265,6 @@ function generateArrival() {
   registerArrival(state.gates.get(cargo.gateId), cargo, "normal");
 }
 
-// um tick = um passo da simulação; toda a lógica depende só da contagem de ticks e da seed
 function runTick() {
   state.tick += 1;
   state.tickAt = new Date();
@@ -319,7 +357,6 @@ function validateConfigPatch(patch) {
   return errors;
 }
 
-// a seed só passa a valer no próximo reset
 function updateConfig(patch) {
   const errors = validateConfigPatch(patch);
   if (errors.length > 0) throw httpError(400, "Configuração inválida", errors);
@@ -333,7 +370,6 @@ function matchesFilters(event, { gateId, eventType } = {}) {
   return (!gateId || event.gateId === gateId) && (!eventType || event.eventType === eventType);
 }
 
-// com cursor: do mais antigo ao mais novo após `after`; sem cursor: os `limit` mais recentes
 function listEvents({ after = 0, limit = 50, gateId, eventType } = {}) {
   const cursor = after > state.sequence ? 0 : after;
   const matches = state.events.filter(
@@ -347,7 +383,6 @@ function listEvents({ after = 0, limit = 50, gateId, eventType } = {}) {
   return { value, count: value.length, nextAfter };
 }
 
-// as cargas injetadas passam pelo mesmo registerArrival das chegadas normais, sorteadas com state.random()
 function injectQueueSurge(gate, size) {
   const candidates = CARGO_CATALOG.filter(cargo => cargo.gateId === gate.gateId);
 
@@ -361,7 +396,6 @@ function injectQueueSurge(gate, size) {
   });
 }
 
-// quem religa o gate é o restoreGates(), chamado a cada tick
 function takeGateDown(gate, durationTicks) {
   if (!gate.available) {
     throw httpError(409, `${gate.gateId} já está indisponível`);
@@ -405,7 +439,6 @@ function triggerStress(input) {
 
   if (errors.length > 0) throw httpError(400, "Estresse inválido", errors);
 
-  // fora do tick: sem isso o occurredAt sairia com o horário do último tick
   const gate = state.gates.get(gateId);
   state.tickAt = new Date();
 
@@ -414,7 +447,6 @@ function triggerStress(input) {
     : takeGateDown(gate, durationTicks);
 }
 
-// troca o conteúdo do state (que é const); os subscribers ficam fora dele, então o SSE continua conectado
 function resetSimulation() {
   Object.assign(state, createState(config.seed));
   emit(EVENT_TYPES.RESET, null, { details: { seed: config.seed } });
@@ -422,7 +454,6 @@ function resetSimulation() {
   return { seed: config.seed, tick: state.tick, sequence: state.sequence };
 }
 
-// mesmo measureGate + classifyRisk dos eventos, para o snapshot e os eventos nunca divergirem
 function describeGate(gate) {
   const measures = measureGate(gate);
   const risk = classifyRisk(measures, currentSla());
@@ -459,6 +490,7 @@ module.exports = {
   updateConfig,
   matchesFilters,
   listEvents,
+  ingestTelemetryEvent,
   triggerStress,
   resetSimulation,
   getGatesSnapshot,
