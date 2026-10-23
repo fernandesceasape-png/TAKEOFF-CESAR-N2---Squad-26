@@ -1,41 +1,5 @@
 [
   {
-    "eventId": "EVT-OLD-PAST",
-    "sequence": 1316,
-    "eventType": "gate.arrival",
-    "timestamps": {
-      "occurredAt": "2026-10-20T10:00:00.000Z",
-      "ingestedAt": "2026-10-22T04:10:43.063Z",
-      "emittedAt": "2026-10-22T04:10:43.063Z"
-    },
-    "eventData": {
-      "gateId": "GATE_02",
-      "visitId": null,
-      "unitId": null,
-      "orderId": null,
-      "deliveryId": null,
-      "containerId": null,
-      "material": null,
-      "weight": null,
-      "weightUnit": null,
-      "scenario": "telemetry",
-      "details": {
-        "eventId": "EVT-OLD-PAST",
-        "eventType": "gate.arrival",
-        "gateId": "GATE_02",
-        "occurredAt": "2026-10-20T10:00:00.000Z"
-      }
-    },
-    "processingResult": {
-      "queueSize": 1,
-      "waitMinutes": 0,
-      "riskLevel": "low",
-      "riskScore": 17,
-      "gateStatus": "available",
-      "processedSuccessfully": true
-    }
-  },
-  {
     "eventId": "EVT-000803",
     "sequence": 803,
     "eventType": "gate.arrival",
