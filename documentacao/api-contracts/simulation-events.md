@@ -137,7 +137,9 @@ Mesma lógica de cores do alerta por idade de pedido (7 dias amarelo, 30 dias ve
 
 Recebe um evento externo de telemetria, valida, processa e persiste. Não usa SAP real.
 
-```json
+```text
+Content-Type: application/json
+
 {
   "eventId": "EVT-TELEMETRY-0001",
   "eventType": "gate.arrival",
