@@ -26,10 +26,11 @@ app.get("/", (req, res) => {
       { method: "GET", path: "/events",                 description: "Eventos recentes da simulação (polling com cursor)" },
       { method: "GET", path: "/events/stream",          description: "Stream SSE de eventos em tempo real" },
       { method: "GET", path: "/simulation/gates",       description: "Situação atual de cada gate (fila, risco, status)" },
-      { method: "GET", path: "/simulation/config",     description: "Configuração atual da simulação" },
+      { method: "GET", path: "/simulation/config",      description: "Configuração atual da simulação" },
       { method: "PUT", path: "/simulation/config",      description: "Altera frequência, SLA ou pausa/retoma a simulação" },
       { method: "POST", path: "/simulation/stress",     description: "Aciona pico de fila ou doca indisponível" },
       { method: "POST", path: "/simulation/reset",      description: "Reinicia a simulação a partir da seed" },
+      { method: "POST", path: "/events/telemetry",      description: "Recebe evento de telemetria e persiste" },
     ],
   });
 });

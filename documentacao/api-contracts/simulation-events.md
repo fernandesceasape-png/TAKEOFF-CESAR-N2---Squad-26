@@ -9,6 +9,7 @@
 |---|---|---|
 | Eventos, SLA/risco e geração contínua (seções 1 a 3) | 1 a 4 | Implementado |
 | Endpoints, frequência, estresse e dados para o dashboard (seções 4 a 7) | 5 a 7 | Implementado |
+| Ingestão de telemetria e persistência (P3) | P3 | Implementado |
 
 Como rodar e testar: [simulation-engine/backend_logitwin_2/README.md](../../simulation-engine/backend_logitwin_2/README.md).
 
@@ -38,7 +39,7 @@ O motor de simulação gera eventos contínuos de movimentação de cargas nos g
 | Campo | Tipo | Nulo | Descrição |
 |---|---|---|---|
 | `contractVersion` | string | não | Versão do contrato: `1.0.0` |
-| `eventId` | string | não | `EVT-000123` |
+| `eventId` | string | não | `EVT-000123` na simulação; na telemetria, o ID externo informado |
 | `sequence` | inteiro | não | Crescente a partir de 1; reinicia no reset. Serve de cursor e de `id` no SSE |
 | `eventType` | string | não | Ver tabela de tipos |
 | `occurredAt` | ISO 8601 UTC | não | Instante do tick que gerou o fato |
@@ -56,10 +57,17 @@ O motor de simulação gera eventos contínuos de movimentação de cargas nos g
 | `waitMinutes` | inteiro | em eventos do gate | Minutos simulados de espera na fila (0 na chegada) |
 | `riskLevel` | `low` \| `medium` \| `high` | só em `simulation.reset` | Risco do gate após o evento |
 | `riskScore` | inteiro | só em `simulation.reset` | % do SLA consumido (pode passar de 100) |
-| `scenario` | `normal` \| `stress` | não | `stress` quando o evento vem de um cenário acionado |
+| `scenario` | `normal` \| `stress` \| `telemetry` | não | `stress` quando o evento é acionado por estresse; `telemetry` quando vem de `POST /events/telemetry` |
 | `details` | objeto | sim | Dados extras do tipo de evento |
 
 "Eventos do gate" = `gate.unavailable`, `gate.restored` e `queue.surge`. Eles e o `simulation.reset` não têm dados de visita/carga (campos nulos).
+
+> **Blocos P3 (aditivos):** os eventos gerados pela P3 também carregam:
+> - `timestamps`: `{ occurredAt, ingestedAt, emittedAt }`
+> - `eventData`: dados estruturados do evento
+> - `processingResult`: fila, espera, risco, status do gate e `processedSuccessfully`
+>
+> Os campos planos do P2 continuam existindo e não foram substituídos.
 
 ### Tipos
 
@@ -72,6 +80,7 @@ O motor de simulação gera eventos contínuos de movimentação de cargas nos g
 | `gate.unavailable` | Gate fica indisponível (estresse) | `{ "durationTicks": 20 }` |
 | `gate.restored` | Gate volta a operar | — |
 | `queue.surge` | Pico de fila injetado (estresse) | `{ "injectedCount": 8 }` |
+| `telemetry.ingested` | Evento genérico recebido pela ingestão P3 | payload de telemetria |
 
 ### Exemplo
 
@@ -101,6 +110,8 @@ O motor de simulação gera eventos contínuos de movimentação de cargas nos g
 }
 ```
 
+> Exemplo do contrato P2. Os eventos gerados pelo backend a partir da P3 também incluem os blocos `timestamps`, `eventData` e `processingResult`.
+
 ## 3. SLA e cálculo de risco
 
 SLA padrão (configurável): **espera máxima de 30 min** e **fila máxima de 6 cargas** por gate.
@@ -122,8 +133,49 @@ Mesma lógica de cores do alerta por idade de pedido (7 dias amarelo, 30 dias ve
 
 ## 4. Endpoints
 
+### `POST /events/telemetry`
+
+Recebe um evento externo de telemetria, valida, processa e persiste. Não usa SAP real.
+
+```json
+{
+  "eventId": "EVT-TELEMETRY-0001",
+  "eventType": "gate.arrival",
+  "gateId": "GATE_02",
+  "occurredAt": "2026-10-23T12:00:00.000Z",
+  "details": { "source": "telemetria" }
+}
+```
+
+Resposta `201`:
+
+```json
+{
+  "message": "Evento de telemetria recebido com sucesso",
+  "event": { "...": "evento" }
+}
+```
+
+Resposta `200` para duplicata:
+
+```json
+{
+  "message": "Evento duplicado ignorado (idempotente)",
+  "event": { "...": "evento existente" }
+}
+```
+
+- `eventId` é a chave de idempotência, inclusive após reset/reinício.
+- `eventType` deve ser um dos tipos conhecidos; `telemetry.ingested` também é aceito.
+- `gateId` é obrigatório.
+- `occurredAt` é opcional; sem ele, usa o horário da ingestão.
+- O evento é ordenado por `occurredAt`.
+- O evento é persistido em `data/telemetry_events.json`.
+
+Erros de validação retornam `400` com `{ "error": "...", "details": [...] }`.
+
 ### `GET /events`
-Lista eventos recentes (buffer de 500). Resposta no formato `{ "value": [...] }`, estilo OData.
+Lista eventos recentes (buffer de 2000). Resposta no formato `{ "value": [...] }`, estilo OData.
 
 | Query | Padrão | Descrição |
 |---|---|---|
@@ -137,6 +189,8 @@ Lista eventos recentes (buffer de 500). Resposta no formato `{ "value": [...] }`
 ```
 
 Para polling sem perder eventos, use `after=<nextAfter anterior>`. Se o cursor ficar maior que a sequência atual (após reset ou reinício do servidor), a API trata como sem cursor.
+
+`GET /events` lê o buffer em memória (`state.events`), que é limpo no reset. O arquivo `data/telemetry_events.json` é o histórico persistido e **não** é carregado nesse buffer. Não há endpoint de histórico/replay nesta entrega.
 
 ### `GET /events/stream` (SSE)
 Stream em tempo real. Cada evento chega como mensagem `data:` com o JSON do evento e `id:` igual a `sequence`.
