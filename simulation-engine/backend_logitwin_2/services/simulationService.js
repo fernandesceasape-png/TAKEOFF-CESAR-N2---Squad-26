@@ -1,7 +1,7 @@
 const { buildCargoCatalog } = require('./cargoCatalogService');
 const { calculateHandlingTicks } = require('./handlingTimeService');
 const { validateEvent } = require('../validation/events');
-const { CONTRACT_VERSION } = require('../validation/primitives');
+const { CONTRACT_VERSION, isTimestamp } = require('../validation/primitives');
 const { DEFAULT_SLA, classifyRisk } = require("./riskService");
 const { loadPersistedEvents, persistEvent, saveAllEvents } = require("./storageService");
 
@@ -193,16 +193,24 @@ function ingestTelemetryEvent(payload) {
   const errors = [];
   const { eventId, eventType, gateId, occurredAt, details } = payload;
 
-  if (!eventType || typeof eventType !== "string") {
-    errors.push("eventType é obrigatório e deve ser uma string");
+  if (!eventType || typeof eventType !== "string" || !Object.values(EVENT_TYPES).includes(eventType)) {
+    errors.push(`eventType é obrigatório e deve ser um de: ${Object.values(EVENT_TYPES).join(", ")}`);
   }
+
+  if (occurredAt !== undefined && !isTimestamp(occurredAt)) {
+    errors.push("occurredAt deve ser um timestamp ISO UTC válido com milissegundos");
+  }
+
   if (!gateId || !GATE_IDS.includes(gateId)) {
     errors.push(`gateId é obrigatório e deve ser um de: ${GATE_IDS.join(", ")}`);
   }
 
   // Idempotência robusta: verifica se o eventId já existe na memória ou no armazenamento persistido
   if (eventId) {
-    const existing = state.events.find(e => e.eventId === eventId);
+    const existing =
+      state.events.find(e => e.eventId === eventId) ||
+      loadPersistedEvents().find(e => e.eventId === eventId);
+
     if (existing) {
       return { event: existing, duplicated: true };
     }
