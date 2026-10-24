@@ -76,3 +76,6 @@ ENV/
 env/
 __pycache__/
 *.py[cod]
+
+# lock acidental na raiz; não existe package.json na raiz
+/package-lock.json

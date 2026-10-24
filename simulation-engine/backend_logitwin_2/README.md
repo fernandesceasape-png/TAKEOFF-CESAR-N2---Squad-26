@@ -32,7 +32,7 @@ Cada evento é impresso no console, por exemplo `[simulation] EVT-000001 gate.ar
 
 - Um **tick** é um passo da simulação (padrão: a cada 1 s). A cada tick: gates indisponíveis são restaurados quando chega a hora, pode chegar uma carga (30% de chance) e cada gate avança.
 - **Gate (doca)** vem de `VBAK-VSTEL` (GATE_01 a GATE_05). Cada gate tem fila FIFO e carrega uma carga por vez: 10 min + 0,8 min por tonelada, em minutos simulados (5 min por tick).
-- Cada passo relevante vira um **evento**, guardado num buffer de 500 e entregue aos assinantes (console e conexões SSE).
+- Cada passo relevante vira um **evento**, guardado num buffer de 2000 e entregue aos assinantes (console e conexões SSE).
 - O **risco** é calculado a cada evento por `classifyRisk` (contrato, seção 3). O snapshot de `/simulation/gates` usa a mesma função, então os dois nunca divergem.
 - **Estresse** (`queue_surge`, `dock_down`) é acionado por `POST /simulation/stress` e roda fora do tick.
 - **Determinismo:** a lógica depende só da seed (padrão 42) e da contagem de ticks. Dentro do tick, use `state.random()` e nunca `Math.random()` ou `Date.now()`.
@@ -41,9 +41,11 @@ Arquivos:
 
 - `services/riskService.js`: SLA padrão e `classifyRisk`
 - `services/simulationService.js`: catálogo de cargas (SAP), estado, tick, eventos, timer, configuração, estresse, reset e snapshot. O estado é privado do módulo; tudo que as rotas usam é exportado no final
-- `routes/events.js`: `GET /events` (polling com cursor) e `GET /events/stream` (SSE)
+- `routes/events.js`: `GET /events` (polling), `GET /events/stream` (SSE) e `POST /events/telemetry` (ingestão)
 - `routes/simulation.js`: `GET /simulation/gates`, `GET`/`PUT /simulation/config`, `POST /simulation/stress` e `POST /simulation/reset`
 - `server.js`: registra as rotas, o middleware de erro (`{ error, details? }`) e chama `startSimulation()` ao subir
+- `services/storageService.js`: leitura, ordenação e gravação de `data/telemetry_events.json`
+- `data/telemetry_events.json`: fixture e histórico persistido; não é o estado vivo da simulação
 
 ## Endpoints
 
@@ -57,6 +59,7 @@ Formatos, limites e códigos de erro estão no contrato (seções 4 a 7).
 | GET/PUT | `/simulation/config` | Lê ou altera frequência, SLA, seed; `{"running":false}` pausa |
 | POST | `/simulation/stress` | `queue_surge` (pico de fila) ou `dock_down` (doca indisponível) |
 | POST | `/simulation/reset` | Reinicia a partir da seed |
+| POST | `/events/telemetry` | Recebe evento de telemetria, valida, processa e persiste no JSON; duplicata por `eventId` retorna `200` |
 
 ## Testando rápido (PowerShell)
 
@@ -101,3 +104,53 @@ O backend valida a fonte operacional antes de usá-la nos pedidos, no simulador 
 Entregas já vinculadas na fonte não voltam automaticamente a pendentes quando seu contêiner entra em quarentena. O vínculo permanece, e a inconsistência aparece em `/data-quality` e no painel; uma realocação depende de decisão explícita. Os limites herdados de 28/30 t e a comparação `capacidade - brgew` continuam aguardando confirmação operacional sobre peso/capacidade.
 
 **Notas para o dashboard (P2):** `bestMatch` agora só contém candidato que comporta a carga; caso contrário é `null`. Use `status`, `reason` e `issues` para distinguir dado inválido de falta de capacidade. O painel atualizado mostra esses motivos. Eventos continuam no SSE com os campos anteriores e ganham `contractVersion`.
+
+## Ingestão de telemetria e histórico persistido — P3
+
+`POST /events/telemetry` recebe um evento externo, valida, processa e persiste o resultado. O `eventId` é a chave de idempotência: o mesmo evento não altera o estado duas vezes.
+
+### Requisição
+
+```json
+{
+  "eventId": "EVT-TELEMETRY-0001",
+  "eventType": "gate.arrival",
+  "gateId": "GATE_02",
+  "occurredAt": "2026-10-23T12:00:00.000Z",
+  "details": { "source": "telemetria" }
+}
+```
+
+- `eventId`: use sempre; sem ele o servidor gera um ID e não há deduplicação.
+- `eventType`: precisa ser um tipo conhecido (`gate.arrival`, `gate.unavailable`, `queue.surge`, `telemetry.ingested` etc.).
+- `gateId`: obrigatório e validado contra `GATE_01` a `GATE_05`.
+- `occurredAt`: horário do fato; se omitido, o servidor usa o instante da ingestão.
+- `details`: dados adicionais do payload, quando houver.
+
+### Respostas
+
+- `201`: evento novo aceito.
+- `200`: `eventId` já existe; retorna o evento existente e não persiste de novo.
+- `400`: payload inválido, com `{ error, details }`.
+
+### Armazenamento — decisão da P3
+
+- **Agora:** JSON local em `data/telemetry_events.json`, usado como fixture e histórico de desenvolvimento/testes.
+- **Evolução:** PostgreSQL, conforme o desenho técnico; não é dependência desta entrega.
+- O JSON é ordenado por `timestamps.occurredAt` (o `occurredAt` do evento).
+- O JSON **não** é carregado em `state.events` no start nem no reset. Ele serve para idempotência e como histórico persistido para consulta manual/offline.
+
+### Horários e ordenação
+
+- `occurredAt`: horário do fato.
+- `timestamps.ingestedAt`: horário em que o backend recebeu/processou o evento.
+- `emittedAt`: horário em que o evento foi publicado no estado vivo/SSE.
+- Evento atrasado entra ordenado por `occurredAt`, não pela ordem de chegada.
+
+O evento gerado mantém os campos planos do contrato P2 e adiciona os blocos `timestamps`, `eventData` e `processingResult`. Em eventos de telemetria, `scenario` é `"telemetry"`.
+
+### Estado vivo x histórico
+
+- `GET /events` retorna apenas o buffer vivo (`state.events`).
+- `POST /simulation/reset` limpa esse buffer, mas não apaga `telemetry_events.json`.
+- O JSON é o histórico persistido; não existe endpoint separado de replay/histórico nesta entrega.
