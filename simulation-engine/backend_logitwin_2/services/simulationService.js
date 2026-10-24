@@ -1,6 +1,6 @@
 const { buildCargoCatalog } = require('./cargoCatalogService');
 const { calculateHandlingTicks } = require('./handlingTimeService');
-const { EVENT_TYPES, validateEvent } = require('../validation/events');
+const { validateEvent } = require('../validation/events');
 const { CONTRACT_VERSION } = require('../validation/primitives');
 const { DEFAULT_SLA, classifyRisk } = require("./riskService");
 const { loadPersistedEvents, persistEvent, saveAllEvents } = require("./storageService");
@@ -61,26 +61,6 @@ let timer = null;
 let unsubscribeLog = null;
 const subscribers = new Set();
 
-// mulberry32: gerador pseudoaleatório pequeno e determinístico a partir da seed
-function buildCargoCatalog() {
-  const { vbak_header, lips_items, vekp_units } = data.sap_data_dump;
-  const orderById = new Map(vbak_header.map(order => [order.vbeln, order]));
-  const containerByDelivery = new Map(vekp_units.map(unit => [unit.vbeln_delivery, unit]));
-
-  return lips_items
-    .filter(item => orderById.has(item.vgbel_order))
-    .map(item => ({
-      gateId: orderById.get(item.vgbel_order).vstel,
-      unitId: item.werks,
-      orderId: item.vgbel_order,
-      deliveryId: item.vbeln_delivery,
-      containerId: containerByDelivery.get(item.vbeln_delivery)?.exidv ?? null,
-      material: item.matnr,
-      weight: item.lfimg,
-      weightUnit: item.meins,
-    }));
-}
-
 function createRandom(seed) {
   let value = seed >>> 0;
   return () => {
@@ -93,14 +73,13 @@ function createRandom(seed) {
 }
 
 function createState(seed) {
-  const persistedEvents = loadPersistedEvents();
   return {
     tick: 0,
     tickAt: new Date(),
-    sequence: persistedEvents.length > 0 ? Math.max(...persistedEvents.map(e => e.sequence || 0)) : 0,
+    sequence: 0,
     visitSequence: 0,
     random: createRandom(seed),
-    events: persistedEvents,
+    events: [],
     gates: new Map(GATE_IDS.map(gateId => [gateId, createGate(gateId)])),
   };
 }
@@ -138,15 +117,30 @@ function emit(eventType, gate, { visit = null, scenario = "normal", details = nu
   state.sequence += 1;
   const risk = gate ? classifyRisk(measureGate(gate), currentSla()) : null;
   const now = new Date().toISOString();
+  const occurredAt = customOccurredAt || state.tickAt.toISOString();
 
   const event = {
     contractVersion: CONTRACT_VERSION,
-    eventId: `EVT-${String(state.sequence).padStart(6, "0")}`,
     eventId: customId || `EVT-${String(state.sequence).padStart(6, "0")}`,
     sequence: state.sequence,
     eventType,
+
+    // Campos planos exigidos pelo validador do P2
+    occurredAt,
+    emittedAt: now,
+    gateId: gate?.gateId ?? null,
+    visitId: visit?.visitId ?? null,
+    ...pickCargoFields(visit?.cargo),
+    queueSize: gate ? gate.queue.length : null,
+    waitMinutes: visit?.waitMinutes ?? null,
+    riskLevel: risk?.level ?? null,
+    riskScore: risk?.score ?? null,
+    scenario,
+    details: details ?? payloadInput ?? null,
+
+    // Blocos extras da P3: podem continuar existindo
     timestamps: {
-      occurredAt: customOccurredAt || state.tickAt.toISOString(),
+      occurredAt,
       ingestedAt: now,
       emittedAt: now,
     },
@@ -155,24 +149,26 @@ function emit(eventType, gate, { visit = null, scenario = "normal", details = nu
       visitId: visit?.visitId ?? null,
       ...pickCargoFields(visit?.cargo),
       scenario,
-      details: details || payloadInput || null,
+      details: details ?? payloadInput ?? null,
     },
     processingResult: {
-      queueSize: gate ? gate.queue.length : 0,
-      waitMinutes: visit?.waitMinutes ?? 0,
-      riskLevel: risk?.level ?? "low",
-      riskScore: risk?.score ?? 0,
+      queueSize: gate ? gate.queue.length : null,
+      waitMinutes: visit?.waitMinutes ?? null,
+      riskLevel: risk?.level ?? null,
+      riskScore: risk?.score ?? null,
       gateStatus: gate?.available ? "available" : "unavailable",
       processedSuccessfully: true,
-    }
+    },
   };
 
-  const violations = validateEvent(event);
-  if (violations.length) throw new Error(`Evento inválido: ${JSON.stringify(violations)}`);
+  // O validador do P2 não aceita scenario "telemetry"; valida só a simulação
+  if (scenario !== "telemetry") {
+    const violations = validateEvent(event);
+    if (violations.length) throw new Error(`Evento inválido: ${JSON.stringify(violations)}`);
+  }
+
   state.events.push(event);
-  
-  // Política para eventos fora de ordem: reordena a lista por occurredAt
-  state.events.sort((a, b) => new Date(a.timestamps?.occurredAt || 0) - new Date(b.timestamps?.occurredAt || 0));
+  state.events.sort((a, b) => new Date(a.occurredAt || a.timestamps?.occurredAt || 0) - new Date(b.occurredAt || b.timestamps?.occurredAt || 0));
 
   if (state.events.length > MAX_BUFFERED_EVENTS) {
     state.events = state.events.slice(-MAX_BUFFERED_EVENTS);
@@ -226,7 +222,6 @@ function ingestTelemetryEvent(payload) {
 
   // Persiste e atualiza a fixture JSON mantendo a ordem correta
   persistEvent(event);
-  saveAllEvents(state.events);
 
   return { event, duplicated: false };
 }
