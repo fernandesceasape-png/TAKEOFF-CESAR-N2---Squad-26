@@ -56,12 +56,21 @@ O mapeamento `LFIMG → peso` é específico desta amostra. Não é uma regra ge
 | `exidv` | string / sim | Chave única do contêiner |
 | `vbeln_delivery` | string / sim | Referência à entrega associada; consulta e recomendação exigem associação utilizável inequívoca |
 | `vhilm` | string / para capacidade | Tipo presente em `containerCapacityTon`; não recebe capacidade padrão |
-| `brgew` | number / sim | Peso finito não negativo, em `gewei`; zero é permitido para contêiner vazio |
+| `brgew` | number / sim | Peso bruto da carga/mercadoria, incluindo embalagem/palete, sem a tara do contêiner; finito e não negativo, em `gewei`; zero é permitido para contêiner vazio |
 | `gewei` | string / sim | `TO` |
 
 Limites herdados, agora configuráveis: `CONT_20_STD = 28 t`, `CONT_40_STD = 30 t`, `CONT_40_HC = 30 t`. Peso acima do limite gera `OVER_CAPACITY` e bloqueia a **recomendação** desse contêiner. O dado permanece no arquivo e na consulta; o cálculo do tempo de uma carga com peso próprio válido pode continuar.
 
-**Pendente de confirmação operacional:** se o peso de contêiner representa bruto/líquido/tara e se a capacidade se refere à carga ou ao conjunto. O cálculo conserva a interpretação anterior (`capacidade − brgew`) e sinaliza conflitos; não inventa uma correção nem considera essas amostras fisicamente validadas.
+#### Base de peso e capacidade — confirmada pelo cliente
+
+Tarcísio Fernandes confirmou no Discord em **22/10/2026, às 20:52**, em resposta à dúvida de Andrews (registro fornecido pela equipe), a interpretação dos arquivos usados neste projeto:
+
+- `brgew` representa o peso bruto da **carga/mercadoria**, incluindo embalagem/palete, mas **excluindo a tara do contêiner**.
+- `containerCapacityTon` representa a **carga útil máxima (payload)**, sem a tara da estrutura física.
+- A capacidade disponível permanece `capacidade − brgew`, em toneladas (`TO`). Os dois valores estão na mesma base comparativa.
+- Não se desconta tara nem se substitui `brgew` por `NTGEW` nessa validação.
+
+Essa definição aplica-se aos arquivos fornecidos e ao contrato deste MVP; uma nova integração deve confirmar seu próprio mapeamento. A confirmação esclarece a base da comparação, sem corrigir os valores das amostras. Os limites configurados de 28/30 t são preservados, e os cinco registros acima deles continuam com `OVER_CAPACITY`, bloqueados para novas recomendações. A intenção ou eventual correção dessas amostras ainda precisa ser esclarecida com seus responsáveis.
 
 ### Ausência, zero e referências
 
@@ -151,7 +160,7 @@ O painel mostra o motivo do bloqueio, o número de contêineres aptos e a contag
   "index": 0,
   "field": "brgew",
   "source": "data/data.json",
-  "reason": "Peso acima da capacidade configurada de 30 t; confirmar a semântica de peso/capacidade.",
+  "reason": "Peso bruto da carga acima da capacidade útil configurada de 30 t.",
   "blockedOperations": ["recommendation"]
 }
 ```

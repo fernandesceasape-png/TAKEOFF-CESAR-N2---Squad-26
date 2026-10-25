@@ -101,7 +101,9 @@ O backend valida a fonte operacional antes de usá-la nos pedidos, no simulador 
 - `config/operationalParameters.json`: parâmetros de descarga, capacidades e cadastros. Reinicie o backend após editar. Configuração inválida falha explicitamente.
 - Estrutura de fonte inválida (por exemplo, tabela ausente): o backend encerra na inicialização, antes de abrir a porta HTTP. Não há resposta 503 nesse cenário. Rode `npm run audit:data`, corrija a fonte e reinicie. Inconsistências em registros de uma estrutura válida mantêm a API disponível e aparecem na auditoria.
 
-Entregas já vinculadas na fonte não voltam automaticamente a pendentes quando seu contêiner entra em quarentena. O vínculo permanece, e a inconsistência aparece em `/data-quality` e no painel; uma realocação depende de decisão explícita. Os limites herdados de 28/30 t e a comparação `capacidade - brgew` continuam aguardando confirmação operacional sobre peso/capacidade.
+Entregas já vinculadas na fonte não voltam automaticamente a pendentes quando seu contêiner entra em quarentena. O vínculo permanece, e a inconsistência aparece em `/data-quality` e no painel; uma realocação depende de decisão explícita.
+
+**Base de comparação confirmada pelo cliente em 22/10/2026:** nos arquivos fornecidos, `brgew` é o peso bruto da carga com embalagem/palete, sem a tara do contêiner; os limites de 28/30 t representam capacidade útil máxima (payload). A conta `capacidade - brgew` permanece válida, sem descontar tara ou usar `NTGEW`. Os cinco registros acima do limite continuam bloqueados para novas sugestões; seus valores não foram corrigidos por essa confirmação. Consulte o [registro da definição no contrato](../../documentacao/api-contracts/operational-data-v1.md#base-de-peso-e-capacidade--confirmada-pelo-cliente).
 
 **Notas para o dashboard (P2):** `bestMatch` agora só contém candidato que comporta a carga; caso contrário é `null`. Use `status`, `reason` e `issues` para distinguir dado inválido de falta de capacidade. O painel atualizado mostra esses motivos. Eventos continuam no SSE com os campos anteriores e ganham `contractVersion`.
 
