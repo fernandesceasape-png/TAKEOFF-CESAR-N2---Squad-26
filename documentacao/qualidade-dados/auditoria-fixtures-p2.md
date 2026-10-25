@@ -9,7 +9,7 @@ Fontes preservadas, sem normalizar nem substituir valores:
 
 Cada fonte contém 11 pedidos, 28 entregas e 12 contêineres. A auditoria encontrou as mesmas cinco incompatibilidades de peso/capacidade nas duas cópias:
 
-| Contêiner | Peso informado (t) | Capacidade configurada (t) | Tratamento |
+| Contêiner | Peso bruto da carga, sem tara (t) | Capacidade útil configurada (t) | Tratamento |
 |---|---:|---:|---|
 | `CONT_998877` | 32 | 30 | Bloqueado para novas sugestões |
 | `CONT_100123` | 36,8 | 30 | Bloqueado para novas sugestões |
@@ -23,7 +23,9 @@ As entregas `0080099887`, `0080099911`, `0080099961`, `0080099962` e `0080099981
 
 As entregas `0080099901` e `0080099902` são casos distintos: estão pendentes e recebem `no_capacity` porque os candidatos válidos não têm espaço. Os cinco contêineres acima do limite também não comportariam novas cargas pela comparação atual, pois seu saldo de capacidade é negativo.
 
-Não há evidência suficiente para classificar os cinco casos como testes deliberadamente inválidos. Confirmar com a equipe/cliente a intenção das amostras, a interpretação de `brgew` e a base da capacidade (carga ou conjunto). Até isso ser resolvido, o bloqueio conservador evita uma recomendação aparentemente viável.
+**Atualização após confirmação do cliente em 22/10/2026, às 20:52:** Tarcísio Fernandes esclareceu que, nos arquivos fornecidos, `brgew` inclui embalagem/palete da carga, mas não a tara do contêiner; a capacidade é carga útil máxima. Assim, `capacidade − brgew` compara valores na mesma base e não requer desconto de tara nem `NTGEW`. A definição e sua origem estão registradas no [contrato operacional](../api-contracts/operational-data-v1.md#base-de-peso-e-capacidade--confirmada-pelo-cliente).
+
+Os cinco casos continuam acima da capacidade útil configurada e bloqueados para novas sugestões. A confirmação não altera pesos nem capacidades e não prova que as amostras foram criadas como testes deliberadamente inválidos. Permanece necessário esclarecer sua intenção ou eventual correção com os responsáveis pela fonte; não se aumenta a capacidade apenas para eliminar os alertas.
 
 ## Casos deliberadamente inválidos para testes
 

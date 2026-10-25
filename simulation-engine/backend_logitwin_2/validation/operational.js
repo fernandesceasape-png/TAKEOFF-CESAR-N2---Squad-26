@@ -67,7 +67,7 @@ function validateOperationalData(source, sourceName = 'data/data.json') {
           const capacity = isText(record.vhilm) && Object.hasOwn(parameters.containerCapacityTon, record.vhilm)
             ? parameters.containerCapacityTon[record.vhilm] : null;
           if (isText(record.vhilm) && capacity === null) issue(entry, 'vhilm', 'UNKNOWN_CONTAINER_TYPE', 'Tipo sem capacidade cadastrada.', ['recommendation']);
-          if (capacity !== null && isFiniteNumber(weight) && record.gewei === 'TO' && weight > capacity) issue(entry, weightField, 'OVER_CAPACITY', `Peso acima da capacidade configurada de ${capacity} t; confirmar a semântica de peso/capacidade.`, ['recommendation']);
+          if (capacity !== null && isFiniteNumber(weight) && record.gewei === 'TO' && weight > capacity) issue(entry, weightField, 'OVER_CAPACITY', `Peso bruto da carga acima da capacidade útil configurada de ${capacity} t.`, ['recommendation']);
         }
       }
       return entry;

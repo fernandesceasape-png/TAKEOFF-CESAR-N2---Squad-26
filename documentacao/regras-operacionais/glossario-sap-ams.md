@@ -46,6 +46,9 @@ O padrão é **SAP/AMS**. O backlog (entrega 2.0) usa "SAP/MAS" na persona Rafae
 | VBAK | Tabela de cabeçalho do pedido de venda. Campos usados: `VBELN` (pedido), `ERDAT` (data de criação), `VSTEL` (gate) |
 | LIPS | Tabela de itens da entrega. Campos usados: `VBELN` (entrega), `WERKS` (unidade), `LGORT` (depósito), `LFIMG` (quantidade entregue; no dump, em toneladas e usada como peso), `MEINS` (unidade de medida). No SAP real, o peso viria de `BRGEW` (bruto) e `NTGEW` (líquido) |
 | VEKP | Tabela de unidades de manuseio (containers). Campo usado: `EXIDV` (container) |
+| `brgew` nos arquivos fornecidos | Peso bruto da carga/mercadoria, com embalagem/palete, sem a tara do contêiner. Definição confirmada por Tarcísio Fernandes em 22/10/2026, às 20:52 |
+| Tara do contêiner | Peso da estrutura vazia. Não integra `brgew` nem a capacidade útil na comparação adotada neste MVP |
+| Capacidade útil (payload) | Peso máximo da carga admitido pelo parâmetro `containerCapacityTon`. A disponibilidade é `capacidade − brgew`, sem desconto de tara nem substituição por `NTGEW`; ver [definição confirmada e escopo](../api-contracts/operational-data-v1.md#base-de-peso-e-capacidade--confirmada-pelo-cliente) |
 | Pedido | Ordem de venda (`VBAK`). Um pedido tem uma ou mais entregas |
 | Entrega | Item a ser carregado ou descarregado (`LIPS`). Tem no máximo um container no dump atual |
 
