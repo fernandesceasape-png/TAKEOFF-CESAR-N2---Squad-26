@@ -107,6 +107,12 @@ Entregas já vinculadas na fonte não voltam automaticamente a pendentes quando 
 
 **Notas para o dashboard (P2):** `bestMatch` agora só contém candidato que comporta a carga; caso contrário é `null`. Use `status`, `reason` e `issues` para distinguir dado inválido de falta de capacidade. O painel atualizado mostra esses motivos. Eventos continuam no SSE com os campos anteriores e ganham `contractVersion`.
 
+## Estado operacional — P4
+
+`GET /operations/state` consolida pedidos, cargas, contêineres, visitas no pátio, filas e docas. Aceita filtros de doca, unidade e situação. O SSE existente acrescenta o evento nomeado `operations` com snapshots globais e sinal periódico; eventos anteriores e replay continuam disponíveis.
+
+Consulte o [contrato e roteiro de verificação da P4](../../documentacao/api-contracts/operational-state-v1.md) para campos, filtros, saúde, recuperação e limites. Veículos não estão identificados na fonte; a conexão SAP é simulada. Telemetria genérica da P3 não movimenta filas sem um mapeamento operacional explícito.
+
 ## Ingestão de telemetria e histórico persistido — P3
 
 `POST /events/telemetry` recebe um evento externo, valida, processa e persiste o resultado. O `eventId` é a chave de idempotência: o mesmo evento não altera o estado duas vezes.

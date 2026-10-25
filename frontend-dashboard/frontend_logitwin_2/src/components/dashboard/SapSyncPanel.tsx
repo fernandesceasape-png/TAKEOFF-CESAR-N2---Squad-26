@@ -12,7 +12,7 @@ export function SapSyncPanel() {
       <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
         <div className="flex items-center gap-2 text-sm text-slate-400">
           <span className="w-2 h-2 rounded-full bg-slate-300 animate-pulse" />
-          Conectando ao S/4HANA…
+          Consultando SAP simulado…
         </div>
       </div>
     );
@@ -24,7 +24,7 @@ export function SapSyncPanel() {
         <div className="flex items-start justify-between gap-3">
           <div>
             <p className="text-sm font-semibold text-red-700">
-              Falha na conexão SAP
+              Falha na consulta do SAP simulado
             </p>
             <p className="text-xs text-red-600 mt-1">{error}</p>
           </div>
@@ -60,10 +60,10 @@ export function SapSyncPanel() {
           </div>
           <div>
             <p className="text-[10px] font-semibold text-slate-400 uppercase tracking-widest">
-              Integração ERP
+              Integração ERP · SAP simulado
             </p>
             <p className="text-sm font-semibold">
-              {connection.system} · cliente {connection.client}
+              {connection.system} · cliente {connection.client} · dados de demonstração
             </p>
           </div>
         </div>
@@ -78,9 +78,9 @@ export function SapSyncPanel() {
 
       {/* Métricas globais */}
       <div className="grid grid-cols-3 divide-x divide-slate-100 border-b border-slate-100">
-        <Metric label="Host" value={connection.host} mono />
-        <Metric label="Latência média" value={`${connection.avgLatencyMs} ms`} />
-        <Metric label="Última sync" value={lastSyncStr} mono />
+        <Metric label="Host simulado" value={connection.host} mono />
+        <Metric label="Latência simulada" value={`${connection.avgLatencyMs} ms`} />
+        <Metric label="Última sync simulada" value={lastSyncStr} mono />
       </div>
 
       {/* Tabelas SAP */}

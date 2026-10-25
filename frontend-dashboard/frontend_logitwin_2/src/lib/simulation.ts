@@ -35,7 +35,7 @@ export function hydrateSimulation(
     ...state,
     gates: snapshot.gates,
     snapshotAt: snapshot.generatedAt,
-    lastSequence: 0,
+    lastSequence: state.lastSequence,
   };
 }
 
@@ -68,10 +68,16 @@ function noticeForEvent(
 
 export function applySimulationEvent(
   state: SimulationViewState,
-  event: SimulationEvent
+  event: SimulationEvent,
+  live = false
 ): SimulationViewState {
-  // O stream pode repetir eventos ao reconectar. O snapshot já contém os anteriores.
-  if (state.snapshotAt && Date.parse(event.emittedAt) <= Date.parse(state.snapshotAt)) return state;
+  // REST pode ultrapassar o SSE: o estado da doca já chegou, mas o aviso ainda não.
+  if (state.snapshotAt && Date.parse(event.emittedAt) <= Date.parse(state.snapshotAt)) {
+    if (!live || event.sequence <= state.lastSequence || state.notices.some(n => n.id === event.eventId)) return state;
+    const notice = noticeForEvent(event, undefined);
+    return { ...state, lastSequence: event.sequence,
+      notices: notice ? [notice, ...state.notices].slice(0, MAX_NOTICES) : state.notices };
+  }
 
   if (event.eventType === "simulation.reset") {
     return {

@@ -1,5 +1,6 @@
 const express = require("express");
 const router = express.Router();
+const { getOperationalState } = require('../services/operationalStateService');
 
 const {
   EVENT_TYPES,
@@ -88,12 +89,26 @@ router.get("/stream", (req, res) => {
   }
   missed.forEach(send);
 
+  let closed = false;
+  let snapshotPending = false;
+  const sendOperationalState = () => {
+    if (!closed) res.write(`event: operations\ndata: ${JSON.stringify(getOperationalState())}\n\n`);
+  };
+  sendOperationalState();
   const unsubscribe = subscribe(event => {
     if (matchesFilters(event, filters)) send(event);
+    // A rajada de um tick pode conter chegada + início/fim: publica o estado final coerente.
+    if (!snapshotPending) {
+      snapshotPending = true;
+      queueMicrotask(() => { snapshotPending = false; sendOperationalState(); });
+    }
   });
+  const operationalHeartbeat = setInterval(sendOperationalState, 1000);
   const heartbeat = setInterval(() => res.write(": heartbeat\n\n"), HEARTBEAT_MS);
 
   res.on("close", () => {
+    closed = true;
+    clearInterval(operationalHeartbeat);
     clearInterval(heartbeat);
     unsubscribe();
   });

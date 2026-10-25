@@ -4,6 +4,7 @@ const { validateEvent } = require('../validation/events');
 const { CONTRACT_VERSION, isTimestamp } = require('../validation/primitives');
 const { DEFAULT_SLA, classifyRisk } = require("./riskService");
 const { loadPersistedEvents, persistEvent, saveAllEvents } = require("./storageService");
+const { randomUUID } = require('node:crypto');
 
 
 const MAX_BUFFERED_EVENTS = 2000;
@@ -74,6 +75,14 @@ function createRandom(seed) {
 
 function createState(seed) {
   return {
+    sessionId: randomUUID(),
+    revision: 0,
+    lastEventAt: null,
+    lastEmittedAt: null,
+    lastTickAt: new Date().toISOString(),
+    error: null,
+    completedDeliveryIds: new Set(),
+    unmappedTelemetry: null,
     tick: 0,
     tickAt: new Date(),
     sequence: 0,
@@ -115,6 +124,7 @@ function pickCargoFields(cargo) {
 
 function emit(eventType, gate, { visit = null, scenario = "normal", details = null, customId = null, customOccurredAt = null, payloadInput = null } = {}) {
   state.sequence += 1;
+  state.revision += 1;
   const risk = gate ? classifyRisk(measureGate(gate), currentSla()) : null;
   const now = new Date().toISOString();
   const occurredAt = customOccurredAt || state.tickAt.toISOString();
@@ -167,6 +177,13 @@ function emit(eventType, gate, { visit = null, scenario = "normal", details = nu
     if (violations.length) throw new Error(`Evento inválido: ${JSON.stringify(violations)}`);
   }
 
+  if (scenario === 'telemetry') {
+    // A ingestão P3 guarda eventos genéricos, sem visita/carga suficiente para mover a operação.
+    state.unmappedTelemetry = { eventId: event.eventId, occurredAt, receivedAt: now };
+  } else {
+    state.lastEventAt = occurredAt;
+    state.lastEmittedAt = now;
+  }
   state.events.push(event);
   state.events.sort((a, b) => new Date(a.occurredAt || a.timestamps?.occurredAt || 0) - new Date(b.occurredAt || b.timestamps?.occurredAt || 0));
 
@@ -266,6 +283,7 @@ function startLoading(gate) {
 function finishLoading(gate) {
   const { visit } = gate.loading;
   gate.loading = null;
+  state.completedDeliveryIds.add(visit.cargo.deliveryId);
   emit(EVENT_TYPES.LOADING_FINISHED, gate, { visit, scenario: visit.scenario });
 }
 
@@ -298,17 +316,22 @@ function generateArrival() {
 
 function runTick() {
   state.tick += 1;
+  state.revision += 1;
   state.tickAt = new Date();
 
   restoreGates();
   generateArrival();
   state.gates.forEach(advanceGate);
+  state.lastTickAt = new Date().toISOString();
+  state.error = null;
 }
 
 function runTickSafely() {
   try {
     runTick();
   } catch (error) {
+    state.error = 'Falha no processamento do simulador; o estado pode estar incompleto.';
+    state.revision += 1;
     console.error("[simulation] falha no tick:", error);
   }
 }
@@ -394,6 +417,8 @@ function updateConfig(patch) {
   if (errors.length > 0) throw httpError(400, "Configuração inválida", errors);
 
   Object.assign(config, patch);
+  state.revision += 1;
+  if (patch.running === true) state.lastTickAt = new Date().toISOString();
   schedule();
   return getConfig();
 }
@@ -515,6 +540,27 @@ function getGatesSnapshot() {
   };
 }
 
+function getOperationalBasis() {
+  const visits = [];
+  for (const gate of state.gates.values()) {
+    const describeVisit = (visit, status) => ({
+      visitId: visit.visitId, ...visit.cargo, status,
+      waitMinutes: status === 'queued'
+        ? (state.tick - visit.arrivedAtTick) * config.tickMinutes : visit.waitMinutes,
+    });
+    visits.push(...gate.queue.map(visit => describeVisit(visit, 'queued')));
+    if (gate.loading) visits.push(describeVisit(gate.loading.visit, 'loading'));
+  }
+  return {
+    ...getGatesSnapshot(), sessionId: state.sessionId, revision: state.revision,
+    sequence: state.sequence, lastEventAt: state.lastEventAt, lastEmittedAt: state.lastEmittedAt,
+    lastTickAt: state.lastTickAt, error: state.error, config: getConfig(),
+    unmappedTelemetry: state.unmappedTelemetry && { ...state.unmappedTelemetry },
+    catalog: CARGO_CATALOG.map(cargo => ({ ...cargo })), visits,
+    completedDeliveryIds: [...state.completedDeliveryIds],
+  };
+}
+
 module.exports = {
   EVENT_TYPES,
   GATE_IDS,
@@ -530,4 +576,5 @@ module.exports = {
   triggerStress,
   resetSimulation,
   getGatesSnapshot,
+  getOperationalBasis,
 };

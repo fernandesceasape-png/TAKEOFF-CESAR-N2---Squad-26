@@ -20,6 +20,7 @@ app.get("/", (req, res) => {
     status: "online",
     endpoints: [
       { method: "GET", path: "/orders",                 description: "Pedidos enriquecidos (VBAK + LIPS + VEKP)" },
+      { method: "GET", path: "/operations/state",       description: "Estado operacional consolidado e saúde da fonte simulada" },
       { method: "GET", path: "/data-quality",           description: "Auditoria de inconsistências e operações bloqueadas" },
       { method: "GET", path: "/sap/status",             description: "Status da sincronização S/4HANA" },
       { method: "GET", path: "/containers/suggestions", description: "Sugestão inteligente de alocação de contentores" },
@@ -36,6 +37,7 @@ app.get("/", (req, res) => {
 });
 
 app.use("/orders",     ordersRoute);
+app.use('/operations', require('./routes/operations'));
 app.use('/data-quality', require('./routes/dataQuality'));
 app.use("/sap",        sapSyncRoute);
 app.use("/containers", containersRoute);

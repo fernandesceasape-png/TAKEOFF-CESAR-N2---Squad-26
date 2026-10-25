@@ -47,7 +47,12 @@ test('API mantém pedidos, SSE e cenários válidos, expõe auditoria e recusa e
   assert.equal(stress.status, 200);
   let text = '';
   while (!text.includes('queue.surge')) text += new TextDecoder().decode((await reader.read()).value);
-  const streamed = text.split('\n').filter(line => line.startsWith('data: ')).map(line => JSON.parse(line.slice(6)));
+  // Eventos nomeados P4 têm outro contrato; os eventos normais P2 continuam válidos.
+  const frames = text.split('\n\n');
+  assert.ok(frames.some(frame => frame.startsWith('event: operations')));
+  const streamed = frames.filter(frame => !frame.startsWith('event: operations'))
+    .flatMap(frame => frame.split('\n').filter(line => line.startsWith('data: ')))
+    .map(line => JSON.parse(line.slice(6)));
   assert.ok(streamed.some(e => e.eventType === 'gate.arrival'));
   streamed.forEach(e => assert.deepEqual(validateEvent(e), []));
   await reader.cancel(); controller.abort();
