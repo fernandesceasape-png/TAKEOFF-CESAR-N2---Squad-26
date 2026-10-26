@@ -91,11 +91,31 @@ router.get("/stream", (req, res) => {
 
   let closed = false;
   let snapshotPending = false;
-  const sendOperationalState = () => {
-    if (!closed) res.write(`event: operations\ndata: ${JSON.stringify(getOperationalState())}\n\n`);
+  let operationalHeartbeat;
+  let heartbeat;
+  let unsubscribe = () => {};
+  const cleanup = () => {
+    if (closed) return;
+    closed = true;
+    clearInterval(operationalHeartbeat);
+    clearInterval(heartbeat);
+    unsubscribe();
   };
-  sendOperationalState();
-  const unsubscribe = subscribe(event => {
+  res.on('close', cleanup);
+  res.on('error', cleanup);
+  const sendOperationalState = () => {
+    if (closed) return;
+    try {
+      res.write(`event: operations\ndata: ${JSON.stringify(getOperationalState())}\n\n`);
+    } catch {
+      // Headers SSE já enviados: fecha apenas este fluxo e deixa EventSource reconectar.
+      // Não envia detalhes internos nem tenta responder JSON sobre um stream aberto.
+      cleanup();
+      res.end();
+    }
+  };
+  unsubscribe = subscribe(event => {
+    if (closed) return;
     if (matchesFilters(event, filters)) send(event);
     // A rajada de um tick pode conter chegada + início/fim: publica o estado final coerente.
     if (!snapshotPending) {
@@ -103,15 +123,9 @@ router.get("/stream", (req, res) => {
       queueMicrotask(() => { snapshotPending = false; sendOperationalState(); });
     }
   });
-  const operationalHeartbeat = setInterval(sendOperationalState, 1000);
-  const heartbeat = setInterval(() => res.write(": heartbeat\n\n"), HEARTBEAT_MS);
-
-  res.on("close", () => {
-    closed = true;
-    clearInterval(operationalHeartbeat);
-    clearInterval(heartbeat);
-    unsubscribe();
-  });
+  operationalHeartbeat = setInterval(sendOperationalState, 1000);
+  heartbeat = setInterval(() => res.write(": heartbeat\n\n"), HEARTBEAT_MS);
+  sendOperationalState();
 });
 
 module.exports = router;

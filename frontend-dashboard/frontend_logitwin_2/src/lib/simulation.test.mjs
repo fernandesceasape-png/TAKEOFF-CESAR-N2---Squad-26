@@ -34,6 +34,18 @@ const event = (eventType, overrides = {}) => ({
   ...overrides,
 });
 
+test('replay crítico antes da primeira consulta não cria avisos antigos; evento ao vivo continua visível', () => {
+  const initial = simulation.initialSimulationState();
+  const critical = event('queue.surge');
+  const replayed = simulation.applySimulationEvent(initial, critical, false);
+  assert.equal(replayed.notices.length, 0);
+  assert.equal(replayed.lastSequence, 0);
+  assert.equal(simulation.hydrateSimulation(replayed, snapshot).notices.length, 0);
+  const live = simulation.applySimulationEvent(initial, critical, true);
+  assert.equal(live.gates[0].queueSize, 8);
+  assert.equal(live.notices.length, 1);
+});
+
 test("um pico de fila atualiza a doca e produz um aviso sem recarregar dados", () => {
   const initial = simulation.hydrateSimulation?.(simulation.initialSimulationState?.(), snapshot);
   const updated = simulation.applySimulationEvent?.(initial, event("queue.surge"));

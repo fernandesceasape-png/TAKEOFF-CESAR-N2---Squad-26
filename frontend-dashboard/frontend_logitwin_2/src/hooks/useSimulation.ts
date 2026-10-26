@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { applySimulationEvent, hydrateSimulation, initialSimulationState } from '@/lib/simulation';
-import { acceptOperationalSnapshot, isOperationalSnapshot, operationalHealth } from '@/lib/operational';
+import { createOperationalReconciler, isOperationalSnapshot, operationalHealth } from '@/lib/operational';
 import type { ConnectionState, OperationalSnapshot } from '@/types/operational';
 import type { AlertLatencySample, SimulationConfig, SimulationEvent, SimulationNotice } from '@/types/simulation';
 
@@ -13,7 +13,7 @@ export function useSimulation() {
   const [state, setState] = useState(initialSimulationState);
   const [config, setConfig] = useState<SimulationConfig | null>(null);
   const [operations, setOperations] = useState<OperationalSnapshot | null>(null);
-  const latestOperations = useRef<OperationalSnapshot | null>(null);
+  const reconciler = useRef(createOperationalReconciler());
   const [receivedAt, setReceivedAt] = useState(0);
   const [streamReceivedAt, setStreamReceivedAt] = useState(0);
   const [clock, setClock] = useState(0);
@@ -32,13 +32,11 @@ export function useSimulation() {
     let disconnectTimer: ReturnType<typeof setTimeout> | undefined;
     const stream = new EventSource(`${API_URL}/events/stream?replay=20`);
 
-    function receiveSnapshot(input: unknown) {
+    function receiveSnapshot(input: unknown, requestGeneration?: number) {
       if (!isOperationalSnapshot(input)) throw new Error('Resposta operacional inválida');
-      const previous = latestOperations.current;
-      const accepted = acceptOperationalSnapshot(previous, input);
-      if (accepted !== input) return;
-      const changedSession = previous !== null && previous.sessionId !== input.sessionId;
-      latestOperations.current = input;
+      const accepted = reconciler.current.receiveSnapshot(input, requestGeneration);
+      if (!accepted) return;
+      const { changedSession } = accepted;
       setOperations(input);
       setReceivedAt(Date.now());
       setConfig(input.config);
@@ -52,6 +50,7 @@ export function useSimulation() {
       if (!active || syncing) return;
       syncing = true;
       const controller = new AbortController();
+      const generation = reconciler.current.generation;
       request = controller;
       const timeout = setTimeout(() => controller.abort(), 4000);
       try {
@@ -59,7 +58,7 @@ export function useSimulation() {
         if (!response.ok) throw new Error('Consulta operacional indisponível');
         const snapshot: unknown = await response.json();
         if (!active) return;
-        receiveSnapshot(snapshot);
+        receiveSnapshot(snapshot, generation);
         setQueryError(null);
       } catch {
         if (active) setQueryError('Falha ao consultar o estado operacional. Exibindo o último estado recebido.');
@@ -98,14 +97,16 @@ export function useSimulation() {
         }
         // A telemetria genérica P3 não altera o simulador nem gera alertas operacionais.
         if (event.scenario !== 'normal' && event.scenario !== 'stress') return;
-        if (event.eventType === 'simulation.reset') pendingAlerts.current.clear();
         const emittedAt = Date.parse(event.emittedAt);
+        const live = emittedAt >= streamOpenedAt;
+        if (!reconciler.current.observeEvent(event, live)) return;
+        if (event.eventType === 'simulation.reset') pendingAlerts.current.clear();
         if (emittedAt >= streamOpenedAt && document.visibilityState === 'visible'
           && (event.eventType === 'gate.unavailable' || event.eventType === 'queue.surge' || event.riskLevel === 'high')) {
           pendingAlerts.current.set(event.eventId, { emittedAt, receivedAt: Date.now() });
           if (pendingAlerts.current.size > MAX_PENDING_ALERTS) pendingAlerts.current.delete(pendingAlerts.current.keys().next().value!);
         }
-        setState(previous => applySimulationEvent(previous, event, emittedAt >= streamOpenedAt));
+        setState(previous => applySimulationEvent(previous, event, live));
       } catch {
         setStreamError('Evento inválido recebido. O último estado consolidado foi preservado.');
       }

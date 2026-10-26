@@ -64,8 +64,11 @@ O exemplo acima representa a estrutura do frame; o corpo real é o objeto descri
 - Envio inicial, após rajadas de eventos e a cada segundo, inclusive durante pausa.
 - O snapshot é **global**, mesmo quando o consumidor usa filtros `gateId`/`eventType` no stream. Esses filtros continuam limitando apenas os eventos individuais.
 - Mensagens `operations` não possuem `id`; não mudam o cursor `Last-Event-ID`. O replay continua pertencendo aos eventos individuais, limitado ao buffer vivo. O snapshot inicial permite recuperar o estado atual mesmo além da janela de replay.
-- Frontend rejeita snapshots com horário anterior ou revisão menor na mesma sessão. Reset troca a sessão e substitui os contadores.
-- Um snapshot que chega antes do evento ao vivo não elimina seu aviso crítico; a notificação é deduplicada sem retroceder o estado das docas. Replay anterior à conexão não entra na medição de latência.
+- Frontend rejeita snapshots com horário anterior, revisão menor ou sequência inferior ao último evento SSE observado na mesma sessão. O cursor é atualizado de forma síncrona, antes das atualizações React: REST atrasado não sobrescreve uma doca já atualizada pelo SSE.
+- Reset troca a sessão e substitui os contadores. Consultas REST iniciadas antes da mudança/reset são descartadas; uma nova sessão pode começar com uma sequência menor.
+- Um snapshot que chega antes do evento ao vivo não elimina seu aviso crítico; a notificação é deduplicada sem retroceder o estado das docas. Replay histórico recebido antes do primeiro snapshot é ignorado para não criar avisos antigos; eventos ao vivo continuam sendo processados. Replay anterior à conexão não entra na medição de latência.
+- O cliente valida os campos do contrato antes de atualizar a interface, incluindo configuração, telemetria sem mapeamento, indicadores e pedidos. Respostas malformadas preservam os últimos dados válidos e exibem aviso.
+- Falha ao gerar/serializar um snapshot SSE encerra apenas aquela conexão, removendo timers e assinatura. Não publica detalhes internos; o navegador tenta reconectar. A mesma proteção vale no envio inicial, após eventos e no envio periódico.
 - REST no carregamento/reconexão e a cada 5 segundos reconcilia o estado; timeout de 4 segundos. A via principal de atualização é o SSE.
 
 ## Saúde e recuperação
@@ -75,6 +78,7 @@ O exemplo acima representa a estrutura do frame; o corpo real é o objeto descri
 - `stale`: sem tick por pelo menos `max(10000, 3 × frequencyMs)` milissegundos enquanto ativo.
 - `error`: falha capturada no processamento do simulador.
 - No navegador, interrupção/reconexão do SSE, resposta inválida e falha da consulta têm avisos próprios. Ausência de snapshot válido ou de sinal **do SSE** por 6 segundos também indica atraso, mesmo com REST funcionando.
+- Durante a tentativa automática, cabeçalho e bloco consolidado indicam **Reconectando**. Após 10 segundos sem recuperar a conexão, indicam interrupção; os últimos dados permanecem visíveis nos dois casos.
 - Últimos dados permanecem visíveis com aviso de possível desatualização. EventSource tenta reconectar automaticamente após queda; o botão **Reconectar e consultar novamente** reinicia fluxo e consulta, inclusive para fluxo silenciosamente travado.
 - Recuperação válida remove o aviso. Reinício do servidor cria outra sessão; não mistura contadores antigos com novos.
 

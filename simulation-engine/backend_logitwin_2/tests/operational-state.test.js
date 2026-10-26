@@ -2,10 +2,11 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const simulation = require('../services/simulationService');
 
-test('snapshot operacional acompanha fila, carregamento, liberação e reset sem inventar veículos', async t => {
+test('snapshot operacional acompanha fila, carregamento, liberação e reset sem inventar veículos', t => {
   assert.equal(typeof simulation.getOperationalBasis, 'function');
   const { getOperationalState } = require('../services/operationalStateService');
   t.after(() => simulation.stopSimulation());
+  t.mock.timers.enable({ apis: ['setTimeout'] });
   simulation.updateConfig({ running: false, arrivalProbability: 0, tickMinutes: 60, frequencyMs: 250 });
   simulation.resetSimulation();
   const empty = getOperationalState();
@@ -26,12 +27,13 @@ test('snapshot operacional acompanha fila, carregamento, liberação e reset sem
   assert.ok(byGate.deliveries.every(d => d.gateId === 'GATE_02'));
   assert.throws(() => getOperationalState({ gateId: 'INVALID' }), /Filtro/);
   simulation.updateConfig({ running: true });
-  await new Promise(resolve => setTimeout(resolve, 300));
+  t.mock.timers.tick(250);
   const loading = getOperationalState();
   assert.equal(loading.summary.loading, 1);
   assert.equal(loading.summary.queued, 1);
   assert.equal(loading.source.status, 'healthy');
-  await new Promise(resolve => setTimeout(resolve, 550));
+  t.mock.timers.tick(250);
+  t.mock.timers.tick(250);
   simulation.updateConfig({ running: false });
   const finished = getOperationalState();
   assert.equal(finished.summary.inYard, 0);
@@ -88,22 +90,10 @@ test('SSE inclui estado coerente e reconexão preserva o estado sem contar a fil
   const controller = new AbortController(); t.after(() => controller.abort());
   const response = await fetch(`${base}/events/stream?replay=0`, { signal: controller.signal });
   const reader = response.body.getReader();
-  let buffered = '';
-  async function until(predicate) {
-    while (true) {
-      const parts = buffered.split('\n\n'); buffered = parts.pop();
-      for (const frame of parts) {
-        const line = frame.split('\n').find(l => l.startsWith('data: '));
-        if (line && predicate(frame, JSON.parse(line.slice(6)))) return JSON.parse(line.slice(6));
-      }
-      const chunk = await reader.read();
-      assert.equal(chunk.done, false);
-      buffered += new TextDecoder().decode(chunk.value);
-    }
-  }
-  await until(frame => frame.startsWith('event: operations'));
+  const messages = readSseMessages(reader);
+  await until(messages, frame => frame.startsWith('event: operations'));
   simulation.triggerStress({ type: 'queue_surge', gateId: 'GATE_02', size: 3 });
-  const pushed = await until((frame, value) => frame.startsWith('event: operations') && value.summary.queued === 3);
+  const pushed = await until(messages, (frame, value) => frame.startsWith('event: operations') && value.summary.queued === 3);
   const queried = await (await fetch(`${base}/operations/state`)).json();
   assert.deepEqual(pushed.visits, queried.visits);
   assert.equal(queried.sessionId, before.sessionId);
@@ -119,10 +109,40 @@ test('SSE inclui estado coerente e reconexão preserva o estado sem contar a fil
   const reconnected = await fetch(`${base}/events/stream?replay=0`, {
     headers: { 'Last-Event-ID': String(before.sequence) }, signal: retry.signal,
   });
-  const retryReader = reconnected.body.getReader();
-  const text = new TextDecoder().decode((await retryReader.read()).value);
-  assert.match(text, /gate.arrival/);
-  assert.match(text, /event: operations/);
+  // Força fragmentação até dentro do JSON/UTF-8, sem pressupor um frame por chunk TCP.
+  const retryReader = reconnected.body.pipeThrough(new TransformStream({
+    transform(chunk, controller) {
+      for (let offset = 0; offset < chunk.length; offset += 7) controller.enqueue(chunk.slice(offset, offset + 7));
+    },
+  })).getReader();
+  const replayed = readSseMessages(retryReader);
+  await until(replayed, (_frame, value) => value.eventType === 'gate.arrival');
+  const recovered = await until(replayed, frame => frame.startsWith('event: operations'));
+  assert.equal(recovered.summary.inYard, 3);
   assert.equal((await (await fetch(`${base}/operations/state`)).json()).summary.inYard, 3);
   await retryReader.cancel(); retry.abort();
 });
+
+async function* readSseMessages(reader) {
+  const decoder = new TextDecoder();
+  let buffered = '';
+  while (true) {
+    const chunk = await reader.read();
+    assert.equal(chunk.done, false, 'SSE encerrado antes da mensagem esperada');
+    buffered += decoder.decode(chunk.value, { stream: true });
+    let end;
+    while ((end = buffered.indexOf('\n\n')) !== -1) {
+      const frame = buffered.slice(0, end);
+      buffered = buffered.slice(end + 2);
+      const line = frame.split('\n').find(l => l.startsWith('data: '));
+      if (line) yield { frame, value: JSON.parse(line.slice(6)) };
+    }
+  }
+}
+
+async function until(messages, predicate) {
+  while (true) {
+    const { value: message } = await messages.next();
+    if (predicate(message.frame, message.value)) return message.value;
+  }
+}

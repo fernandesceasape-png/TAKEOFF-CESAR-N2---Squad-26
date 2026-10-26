@@ -71,6 +71,8 @@ export function applySimulationEvent(
   event: SimulationEvent,
   live = false
 ): SimulationViewState {
+  // O replay inicial é histórico; o primeiro snapshot fornece as docas atuais.
+  if (!live && state.snapshotAt === null) return state;
   // REST pode ultrapassar o SSE: o estado da doca já chegou, mas o aviso ainda não.
   if (state.snapshotAt && Date.parse(event.emittedAt) <= Date.parse(state.snapshotAt)) {
     if (!live || event.sequence <= state.lastSequence || state.notices.some(n => n.id === event.eventId)) return state;

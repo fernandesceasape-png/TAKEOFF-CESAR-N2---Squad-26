@@ -15,6 +15,7 @@ const appearance: Record<CargoStatus, string> = {
 const healthLabels: Record<string, string> = {
   healthy: 'Fonte atualizada', paused: 'Simulação pausada', stale: 'Dados atrasados', error: 'Erro na fonte',
   disconnected: 'Fluxo interrompido — dados podem estar desatualizados', waiting: 'Aguardando estado operacional',
+  reconnecting: 'Reconectando — dados podem estar desatualizados',
 };
 function formatTime(value: string | null) {
   return value ? new Date(value).toLocaleString('pt-BR', { timeZoneName: 'short' }) : 'Nenhum evento nesta sessão';
@@ -25,7 +26,7 @@ export function OperationalOverview({ snapshot, health, queryError, streamError,
 }) {
   const [filters, setFilters] = useState({ gateId: '', unitId: '', status: '' });
   const selected = useMemo(() => snapshot ? selectOperational(snapshot, filters) : null, [snapshot, filters]);
-  const degraded = ['stale', 'error', 'disconnected'].includes(health) || !!queryError || !!streamError;
+  const degraded = ['stale', 'error', 'disconnected', 'reconnecting'].includes(health) || !!queryError || !!streamError;
   return (
     <div className="border-b border-slate-200 p-4 sm:p-5" aria-label="Estado operacional consolidado">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -34,7 +35,8 @@ export function OperationalOverview({ snapshot, health, queryError, streamError,
           <p className="text-xs text-slate-600">SAP simulado · dados locais · estado da sessão atual</p>
         </div>
         <p role="status" className={`rounded-lg px-3 py-2 text-sm font-semibold ${degraded ? 'bg-red-50 text-red-800' : health === 'healthy' ? 'bg-emerald-50 text-emerald-800' : 'bg-amber-50 text-amber-900'}`}>
-          {queryError ? 'Falha na consulta operacional' : streamError ? 'Erro no fluxo de dados' : healthLabels[health]}
+          {health === 'reconnecting' || health === 'disconnected' ? healthLabels[health]
+            : queryError ? 'Falha na consulta operacional' : streamError ? 'Erro no fluxo de dados' : healthLabels[health]}
         </p>
       </div>
       {(degraded || snapshot?.source.unmappedTelemetry) && (
@@ -42,7 +44,7 @@ export function OperationalOverview({ snapshot, health, queryError, streamError,
           {queryError && <p>{queryError}</p>}
           {streamError && <p>{streamError}</p>}
           {snapshot?.source.error && <p>{snapshot.source.error}</p>}
-          {['stale', 'disconnected'].includes(health) && <p>O último estado continua visível. Os indicadores não confirmam a situação atual enquanto a fonte não se recuperar.</p>}
+          {['stale', 'disconnected', 'reconnecting'].includes(health) && <p>O último estado continua visível. Os indicadores não confirmam a situação atual enquanto a fonte não se recuperar.</p>}
           {snapshot?.source.unmappedTelemetry && <p>Há telemetria externa registrada sem mapeamento operacional. O estado abaixo representa o simulador; esse registro não movimentou cargas ou docas.</p>}
           {degraded && <button type="button" onClick={retry} className="mt-2 font-semibold underline">Reconectar e consultar novamente</button>}
         </div>
