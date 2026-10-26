@@ -27,7 +27,7 @@ O **LogiTwin** é uma plataforma de Gêmeo Digital Preditivo projetada para simu
 ## ⚙️ Pré-requisitos e Instalação
 
 ### Pré-requisitos
-- **Node.js** >= 18.17 (testado com v24.14.0)
+- **Node.js** 24.22.1 ou superior (LTS 24; testado com v24.22.1)
 - npm (incluso na instalação do Node)
 
 ### Instalação
@@ -67,7 +67,7 @@ cd frontend-dashboard/frontend_logitwin_2
 node src/lib/simulation.test.mjs
 ```
 
-Cobre o processamento de eventos, o cálculo de risco e o resumo de latência dos alertas. O teste importa `simulation.ts` diretamente, então exige um Node recente (testado com v24.14.0). O aviso `MODULE_TYPELESS_PACKAGE_JSON` pode ser ignorado.
+Cobre o processamento de eventos, o cálculo de risco e o resumo de latência dos alertas. O teste importa `simulation.ts` diretamente, então exige um Node recente (testado com v24.22.1). O aviso `MODULE_TYPELESS_PACKAGE_JSON` pode ser ignorado.
 
 ### Variáveis de ambiente
 
@@ -89,6 +89,15 @@ cp frontend-dashboard/frontend_logitwin_2/.env.example frontend-dashboard/fronte
 > Variáveis com prefixo `NEXT_PUBLIC_` são embutidas no build: ao alterá-las, reinicie o `npm run dev`.
 
 ---
+
+### Antes de publicar em domínio público
+
+- Node.js 24.22.1+ (versão do `.nvmrc`).
+- Next.js 16.4.3+; a versão 14 está EOL e não recebe correções.
+- `npm audit --omit=dev` sem vulnerabilidades críticas/altas não tratadas.
+- Backend atrás de proxy/HTTPS, sem expor a porta 3001 diretamente.
+
+> O frontend ainda usa Next 14.2.35; o upgrade para 16.4.3 é um bloqueio para publicação pública.
 
 ## 🌿 Contribuição
 
