@@ -175,4 +175,5 @@ Cada inconsistência vira uma ficha com tipo, gravidade, entidade, origem, impac
 - Origens: auditoria da fonte na subida, telemetria recusada, telemetria duplicada e evento interno inválido.
 - O mesmo problema não duplica: atualiza `lastDetectedAt` e `occurrences`. O reset da simulação não apaga as fichas.
 - Só grava em disco na subida real (`npm start`); os testes usam arquivos temporários.
-- `GET /data-quality` (P2) não muda. A consulta `GET /data-issues` com filtros é o item 2 do card.
+- `GET /data-quality` (P2) não muda.
+- `GET /data-issues`: consulta com filtros `from`, `to`, `type`, `severity`, `table`, `recordId`, `origin` e `limit`. Exibida no painel "Inconsistências de dados" do dashboard.

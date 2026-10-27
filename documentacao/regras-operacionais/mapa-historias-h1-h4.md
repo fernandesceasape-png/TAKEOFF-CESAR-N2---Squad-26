@@ -10,7 +10,7 @@ H1 a H4 são as Histórias 1 a 4 do backlog (entrega 2.0). Este mapa reaproveita
 | H1 | Monitoramento logístico em tempo real | Mariana (coordenadora) | Eventos, SSE e dashboard implementados (S02/S03) |
 | H2 | Alertas antecipados de risco de SLA | Leandro (operador) e Mariana | Risco atual implementado; previsão com antecedência pendente |
 | H3 | Recomendação de ações operacionais | Leandro | Sugestão de container existe (`/containers/suggestions`); redirecionamento de doca pendente |
-| H4 | Inconsistências nos dados do SAP | Rafael (analista SAP/AMS) | Registro implementado (P5, item 1); consulta, painel e resolução pendentes |
+| H4 | Inconsistências nos dados do SAP | Rafael (analista SAP/AMS) | Registro, consulta (`GET /data-issues`) e painel implementados (P5, itens 1 e 2); resolução pendente |
 
 Termos conforme o [glossário](glossario-sap-ams.md) e SLAs conforme a [definição dos SLAs](sla-definicoes.md).
 

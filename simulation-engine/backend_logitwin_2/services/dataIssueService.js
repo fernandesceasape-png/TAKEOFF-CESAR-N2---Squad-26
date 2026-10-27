@@ -2,7 +2,7 @@ const fs = require('fs');
 const path = require('path');
 const { createHash } = require('node:crypto');
 const { writeJsonAtomic } = require('./storageService');
-const { isObject, isText } = require('../validation/primitives');
+const { CONTRACT_VERSION, isObject, isText, isTimestamp } = require('../validation/primitives');
 
 // P5 / H4: registro rastreável das inconsistências. Complementa a auditoria da P2
 // (GET /data-quality), que é recalculada a cada consulta e não guarda histórico.
@@ -181,6 +181,90 @@ function listDataIssues() {
     .map(copyIssue);
 }
 
+const SEVERITIES = ['high', 'medium', 'low'];
+const QUERY_LIMITS = Object.freeze({ min: 1, max: 200, fallback: 100 });
+// Tipo e tabela são validados pelo formato, não por uma lista fixa: um tipo bem formado
+// sem fichas no momento devolve lista vazia, sem depender de manter a lista de códigos da P2.
+const QUERY_RULES = Object.freeze({
+  from: { check: isTimestamp, message: 'from deve ser um timestamp ISO UTC com milissegundos' },
+  to: { check: isTimestamp, message: 'to deve ser um timestamp ISO UTC com milissegundos' },
+  type: { check: v => /^[A-Z][A-Z_]{0,63}$/.test(v), message: 'type deve ser um código como OVER_CAPACITY' },
+  severity: { check: v => SEVERITIES.includes(v), message: `severity deve ser um de: ${SEVERITIES.join(', ')}` },
+  table: { check: v => /^[a-z][a-z_]{0,63}$/.test(v), message: 'table deve ser um nome de tabela como vekp_units' },
+  recordId: { check: v => v.length <= MAX_EXTERNAL_ID_LENGTH, message: `recordId deve ter até ${MAX_EXTERNAL_ID_LENGTH} caracteres` },
+  origin: { check: v => Object.values(ORIGIN_KINDS).includes(v), message: `origin deve ser um de: ${Object.values(ORIGIN_KINDS).join(', ')}` },
+  limit: { check: v => /^\d+$/.test(v) && Number(v) >= QUERY_LIMITS.min && Number(v) <= QUERY_LIMITS.max,
+    message: `limit deve ser um inteiro entre ${QUERY_LIMITS.min} e ${QUERY_LIMITS.max}` },
+});
+
+function badRequest(details) {
+  const error = new Error('Filtro de inconsistências inválido');
+  error.status = 400;
+  error.details = details;
+  return error;
+}
+
+// Mesmo rigor da P4: parâmetro desconhecido, vazio, repetido ou fora da regra retorna 400.
+function parseQuery(query) {
+  const errors = [];
+  const filters = {};
+  for (const [key, value] of Object.entries(query)) {
+    const rule = Object.hasOwn(QUERY_RULES, key) ? QUERY_RULES[key] : null;
+    if (!rule) errors.push(`parâmetro não suportado: ${key}`);
+    else if (typeof value !== 'string' || !value.trim()) errors.push(`${key} deve ter um único valor não vazio`);
+    else if (!rule.check(value)) errors.push(rule.message);
+    else filters[key] = value;
+  }
+  if (filters.from && filters.to && filters.from > filters.to) errors.push('from deve ser anterior ou igual a to');
+  if (errors.length > 0) throw badRequest(errors);
+  return { ...filters, limit: filters.limit ? Number(filters.limit) : QUERY_LIMITS.fallback };
+}
+
+// "Ativo no período": começou antes do fim e ainda foi visto depois do início.
+function matchesQuery(issue, filters) {
+  return (!filters.from || issue.lastDetectedAt >= filters.from)
+    && (!filters.to || issue.firstDetectedAt <= filters.to)
+    && (!filters.type || issue.type === filters.type)
+    && (!filters.severity || issue.severity === filters.severity)
+    && (!filters.table || issue.entity.table === filters.table)
+    && (!filters.recordId || issue.entity.recordId === filters.recordId)
+    && (!filters.origin || issue.origin.kind === filters.origin);
+}
+
+// O fingerprint é detalhe interno da deduplicação; não faz parte do contrato público.
+function publicIssue(issue) {
+  const { fingerprint, ...rest } = copyIssue(issue);
+  return rest;
+}
+
+const distinct = values => [...new Set(values)].sort();
+
+function queryDataIssues(query = {}) {
+  const filters = parseQuery(query);
+  const all = [...registry.issues.values()];
+  const matched = all.filter(issue => matchesQuery(issue, filters)).sort((a, b) =>
+    b.lastDetectedAt.localeCompare(a.lastDetectedAt)
+    || SEVERITIES.indexOf(a.severity) - SEVERITIES.indexOf(b.severity)
+    || a.issueId.localeCompare(b.issueId));
+
+  return {
+    contractVersion: CONTRACT_VERSION,
+    generatedAt: new Date().toISOString(),
+    total: all.length,
+    matched: matched.length,
+    count: Math.min(matched.length, filters.limit),
+    summary: Object.fromEntries(SEVERITIES.map(level => [level, matched.filter(i => i.severity === level).length])),
+    // Opções vêm de todas as fichas, não do recorte, para o filtro poder ser trocado mesmo sem resultado.
+    options: {
+      types: distinct(all.map(i => i.type)),
+      severities: [...SEVERITIES],
+      tables: distinct(all.map(i => i.entity.table)),
+      origins: distinct(all.map(i => i.origin.kind)),
+    },
+    value: matched.slice(0, filters.limit).map(publicIssue),
+  };
+}
+
 module.exports = {
   ORIGIN_KINDS,
   initDataIssueRegistry,
@@ -190,5 +274,6 @@ module.exports = {
   registerDuplicateTelemetry,
   registerInvalidEvent,
   listDataIssues,
+  queryDataIssues,
   severityFor,
 };
