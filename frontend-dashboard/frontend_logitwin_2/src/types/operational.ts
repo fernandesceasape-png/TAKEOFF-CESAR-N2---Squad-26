@@ -14,6 +14,7 @@ export interface OperationalSnapshot {
     kind: 'simulated'; label: string; status: 'healthy' | 'paused' | 'stale' | 'error';
     lastTickAt: string; staleAfterMs: number; error: string | null;
     unmappedTelemetry: { eventId: string; occurredAt: string; receivedAt: string } | null;
+    failures?: Array<{ kind: 'validation' | 'persistence' | 'simulation'; message: string; count: number; lastAt: string }>;
   };
   config: SimulationConfig & { running: boolean; frequencyMs: number };
   options: { gateIds: string[]; unitIds: string[]; statuses: CargoStatus[] };

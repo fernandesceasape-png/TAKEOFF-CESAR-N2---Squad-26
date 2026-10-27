@@ -77,9 +77,6 @@ router.get("/stream", (req, res) => {
     Connection: "keep-alive",
   });
   res.flushHeaders();
-  res.write(`retry: ${RETRY_MS}\n\n`);
-
-  const send = event => res.write(`id: ${event.sequence}\ndata: ${JSON.stringify(event)}\n\n`);
 
   let missed = [];
   if (Number.isInteger(lastEventId) && lastEventId >= 0) {
@@ -87,7 +84,6 @@ router.get("/stream", (req, res) => {
   } else if (replay > 0) {
     missed = listEvents({ limit: replay, ...filters }).value;
   }
-  missed.forEach(send);
 
   let closed = false;
   let snapshotPending = false;
@@ -103,20 +99,26 @@ router.get("/stream", (req, res) => {
   };
   res.on('close', cleanup);
   res.on('error', cleanup);
-  const sendOperationalState = () => {
-    if (closed) return;
+  const writeFrame = buildFrame => {
+    if (closed) return false;
     try {
-      res.write(`event: operations\ndata: ${JSON.stringify(getOperationalState())}\n\n`);
+      res.write(buildFrame());
+      return true;
     } catch {
       // Headers SSE já enviados: fecha apenas este fluxo e deixa EventSource reconectar.
       // Não envia detalhes internos nem tenta responder JSON sobre um stream aberto.
       cleanup();
-      res.end();
+      try { res.end(); } catch { res.destroy(); }
+      return false;
     }
   };
+  const send = event => writeFrame(() => `id: ${event.sequence}\ndata: ${JSON.stringify(event)}\n\n`);
+  const sendOperationalState = () => writeFrame(() => `event: operations\ndata: ${JSON.stringify(getOperationalState())}\n\n`);
+  if (!writeFrame(() => `retry: ${RETRY_MS}\n\n`)) return;
+  for (const event of missed) if (!send(event)) return;
   unsubscribe = subscribe(event => {
     if (closed) return;
-    if (matchesFilters(event, filters)) send(event);
+    if (matchesFilters(event, filters) && !send(event)) return;
     // A rajada de um tick pode conter chegada + início/fim: publica o estado final coerente.
     if (!snapshotPending) {
       snapshotPending = true;
@@ -124,7 +126,7 @@ router.get("/stream", (req, res) => {
     }
   });
   operationalHeartbeat = setInterval(sendOperationalState, 1000);
-  heartbeat = setInterval(() => res.write(": heartbeat\n\n"), HEARTBEAT_MS);
+  heartbeat = setInterval(() => writeFrame(() => ": heartbeat\n\n"), HEARTBEAT_MS);
   sendOperationalState();
 });
 

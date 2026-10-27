@@ -55,6 +55,17 @@ test('conciliador ignora replay inicial sem bloquear evento ao vivo nem snapshot
   assert.equal(fresh.receiveSnapshot(snapshot()), null);
   assert.ok(fresh.receiveSnapshot(snapshot({ sequence: 20 })));
 });
+test('snapshot da nova sessão não retrocede evento recebido depois do reset', () => {
+  const sync = lib.createOperationalReconciler();
+  sync.receiveSnapshot(snapshot());
+  const emittedAt = '2026-10-24T12:01:00.000Z';
+  sync.observeEvent({ sequence: 1, eventType: 'simulation.reset', emittedAt }, true);
+  sync.observeEvent({ sequence: 2, eventType: 'gate.arrival', emittedAt }, true);
+  const delayed = snapshot({ sessionId: 'b', sequence: 1, revision: 1, generatedAt: emittedAt });
+  assert.equal(sync.receiveSnapshot(delayed), null);
+  assert.equal(sync.receiveSnapshot({ ...delayed, sequence: 2, revision: 2 })?.changedSession, true);
+});
+
 test('snapshot atrasado não sobrescreve estado novo; reset troca sessão; duplicata não soma', () => {
   assert.equal(typeof lib.acceptOperationalSnapshot, 'function');
   const current = snapshot();
@@ -137,5 +148,16 @@ test('validação cobre configuração, telemetria, contagens e pedidos antes de
     const parent = keys.reduce((obj, segment) => obj[segment], value);
     parent[key] = invalid;
     assert.equal(lib.isOperationalSnapshot(value), false, path);
+  }
+});
+
+test('histórico de falhas é opcional para compatibilidade, mas validado quando presente', () => {
+  const value = fullSnapshot();
+  const failure = { kind: 'validation', count: 1, message: 'Telemetria rejeitada', lastAt: value.generatedAt };
+  value.source.failures = [failure];
+  assert.equal(lib.isOperationalSnapshot(value), true);
+  for (const invalid of [null, {}, [null], [failure, failure], [{ ...failure, count: 0 }],
+    [{ ...failure, count: '1' }], [{ ...failure, kind: 'qualquer' }], [{ ...failure, lastAt: 'inválido' }]]) {
+    assert.equal(lib.isOperationalSnapshot({ ...value, source: { ...value.source, failures: invalid } }), false);
   }
 });

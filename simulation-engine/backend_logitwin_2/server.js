@@ -12,7 +12,7 @@ const sapSyncRoute    = require("./routes/sapSync");
 const containersRoute = require("./routes/containers");
 const eventsRoute     = require("./routes/events");
 const simulationRoute = require("./routes/simulation");
-const { startSimulation } = require("./services/simulationService");
+const { startSimulation, recordSourceFailure } = require("./services/simulationService");
 
 app.get("/", (req, res) => {
   res.json({
@@ -56,6 +56,10 @@ app.use((req, res) => {
 // middleware de erro: precisa dos 4 parâmetros para o Express reconhecê-lo
 app.use((err, req, res, next) => {
   const status = err.status ?? 500;
+  if (err.type === 'entity.parse.failed' && req.method === 'POST'
+    && /^\/events(?:\/telemetry)?\/?$/i.test(req.path)) {
+    recordSourceFailure('validation');
+  }
   if (status >= 500) console.error("[server] erro interno:", err);
 
   let message = err.message;

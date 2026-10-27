@@ -50,7 +50,7 @@ function consolidateState(basis, filters = {}, now = Date.now()) {
     lastEventAt: basis.lastEventAt, lastEmittedAt: basis.lastEmittedAt,
     source: { kind: 'simulated', label: 'SAP simulado · motor local', status,
       lastTickAt: basis.lastTickAt, staleAfterMs, error: basis.error,
-      unmappedTelemetry: basis.unmappedTelemetry },
+      unmappedTelemetry: basis.unmappedTelemetry, failures: basis.failures ?? [] },
     config, options: { gateIds, unitIds: units, statuses: STATUSES },
     summary: { orders: orders.length, deliveries: deliveries.length, containers: containers.length,
       queued: selectedVisits.filter(v => v.status === 'queued').length,

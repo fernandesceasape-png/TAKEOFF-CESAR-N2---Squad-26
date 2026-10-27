@@ -34,7 +34,8 @@ export function createOperationalReconciler() {
     receiveSnapshot(next: OperationalSnapshot, requestGeneration = generation) {
       // Uma consulta iniciada antes de reset/reinício não pode ressuscitar a sessão antiga.
       if (requestGeneration !== generation) return null;
-      if (resetAt && (next.sessionId === current?.sessionId || Date.parse(next.generatedAt) < Date.parse(resetAt))) return null;
+      if (resetAt && (next.sessionId === current?.sessionId || Date.parse(next.generatedAt) < Date.parse(resetAt)
+        || next.sequence < latestSequence)) return null;
       if (acceptOperationalSnapshot(current, next, latestSequence) !== next) return null;
       const changedSession = current !== null && current.sessionId !== next.sessionId;
       if (changedSession) generation += 1;
@@ -81,6 +82,10 @@ export function isOperationalSnapshot(value: unknown): value is OperationalSnaps
     && !!s.source && s.source.kind === 'simulated' && ['healthy', 'paused', 'stale', 'error'].includes(s.source.status)
     && date(s.source.lastTickAt) && (s.source.error === null || text(s.source.error))
     && text(s.source.label) && positive(s.source.staleAfterMs)
+    && (s.source.failures === undefined || (Array.isArray(s.source.failures) && s.source.failures.length <= 3
+      && new Set(s.source.failures.map(f => f?.kind)).size === s.source.failures.length
+      && s.source.failures.every(f => f && ['validation', 'persistence', 'simulation'].includes(f.kind)
+        && text(f.message) && count(f.count) && f.count > 0 && date(f.lastAt))))
     && (s.source.unmappedTelemetry === null || (!!s.source.unmappedTelemetry
       && text(s.source.unmappedTelemetry.eventId) && date(s.source.unmappedTelemetry.occurredAt)
       && date(s.source.unmappedTelemetry.receivedAt)))

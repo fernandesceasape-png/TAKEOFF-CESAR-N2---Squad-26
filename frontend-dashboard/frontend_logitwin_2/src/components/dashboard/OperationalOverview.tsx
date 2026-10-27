@@ -49,6 +49,17 @@ export function OperationalOverview({ snapshot, health, queryError, streamError,
           {degraded && <button type="button" onClick={retry} className="mt-2 font-semibold underline">Reconectar e consultar novamente</button>}
         </div>
       )}
+      {!!snapshot?.source.failures?.length && (
+        <div role="status" className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+          <p className="font-semibold">Falhas registradas nesta sessão</p>
+          <ul className="mt-1 space-y-1">
+            {snapshot.source.failures.map(failure => <li key={failure.kind}>
+              {failure.message} Ocorrências: {failure.count}. Última: {formatTime(failure.lastAt)}
+            </li>)}
+          </ul>
+          <p className="mt-2 text-xs">Este histórico permanece após a recuperação. A situação atual da fonte aparece acima. Reiniciar a simulação ou o servidor limpa este histórico.</p>
+        </div>
+      )}
       {snapshot && selected ? <>
         <dl className="mt-3 grid gap-2 text-xs text-slate-600 md:grid-cols-3">
           <div><dt className="font-semibold">Horário do último evento operacional</dt><dd>{formatTime(snapshot.lastEventAt)}</dd></div>
