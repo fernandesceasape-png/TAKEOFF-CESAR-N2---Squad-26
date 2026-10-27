@@ -7,6 +7,7 @@
 ---
 
 ## 📌 Visão Geral do Produto
+
 O **LogiTwin** é uma plataforma de Gêmeo Digital Preditivo projetada para simulação, monitoramento e análise de eventos logísticos em tempo real, com foco em previsibilidade e integração de processos.
 
 ---
@@ -19,20 +20,26 @@ O **LogiTwin** é uma plataforma de Gêmeo Digital Preditivo projetada para simu
 ├── simulation-engine/
 │   └── backend_logitwin_2/    # Engine de Simulação e API Backend (Node.js)
 ├── data-samples/              # Amostras de dados e cenários logísticos
-└── documentacao/              # Documentação técnica e arquitetura
+├── documentacao/              # Documentação técnica e arquitetura
+├── CONTRIBUTING.md            # Fluxo de branches, commits e Pull Requests
+└── TESTING.md                 # Comandos e resultados esperados dos testes
 ```
 
 ---
 
-## ⚙️ Pré-requisitos e Instalação
+<a id="pre-requisitos"></a>
 
-### Pré-requisitos
-- **Node.js** 24.22.1 ou superior (LTS 24; testado com v24.22.1)
-- npm (incluso na instalação do Node)
+## ⚙️ Pré-requisitos
 
-### Instalação
+- **Node.js 24.22.1 ou superior da série 24** (ver [.nvmrc](.nvmrc))
+- npm, incluído na instalação do Node
+- Git
 
-Clone o repositório e instale as dependências de cada parte do projeto separadamente:
+---
+
+## 📦 Instalação
+
+Instale as dependências de cada parte separadamente:
 
 ```bash
 # Backend
@@ -44,61 +51,58 @@ cd frontend-dashboard/frontend_logitwin_2
 npm install
 ```
 
-### Executando o projeto
+---
 
-**Backend** (porta `3001` por padrão):
-```bash
-cd simulation-engine/backend_logitwin_2
-npm run dev
-```
+## 🔐 Variáveis de ambiente
 
-**Frontend** (porta `3000`):
-```bash
-cd frontend-dashboard/frontend_logitwin_2
-npm run dev
-```
+O frontend utiliza duas variáveis opcionais:
 
-Com os dois rodando, acesse o dashboard em `http://localhost:3000`.
-
-### Testes (frontend)
-
-```bash
-cd frontend-dashboard/frontend_logitwin_2
-node src/lib/simulation.test.mjs
-```
-
-Cobre o processamento de eventos, o cálculo de risco e o resumo de latência dos alertas. O teste importa `simulation.ts` diretamente, então exige um Node recente (testado com v24.22.1). O aviso `MODULE_TYPELESS_PACKAGE_JSON` pode ser ignorado.
-
-### Variáveis de ambiente
-
-O frontend utiliza duas variáveis de ambiente, ambas opcionais:
-
-| Variável | Descrição | Padrão (se não definida) |
+| Variável | Descrição | Padrão |
 |---|---|---|
 | `BACKEND_URL` | URL base do backend Express | `http://localhost:3001` |
-| `NEXT_PUBLIC_SIMULATION_API_URL` | URL do backend acessada direto pelo navegador (SSE e snapshot) | `http://localhost:3001` |
+| `NEXT_PUBLIC_SIMULATION_API_URL` | URL do backend acessada pelo navegador (SSE e snapshot) | `http://localhost:3001` |
 
-Crie um arquivo `.env` em `frontend-dashboard/frontend_logitwin_2/` baseado no `.env.example`:
+Se precisar alterar os valores, crie o `.env` a partir do exemplo:
 
 ```bash
 cp frontend-dashboard/frontend_logitwin_2/.env.example frontend-dashboard/frontend_logitwin_2/.env
 ```
 
-> Como já existe um valor padrão no código, esse passo só é necessário se o backend rodar em um endereço diferente do localhost:3001.
-
-> Variáveis com prefixo `NEXT_PUBLIC_` são embutidas no build: ao alterá-las, reinicie o `npm run dev`.
+> Os valores padrão já funcionam; o `.env` só é necessário se o backend rodar em outro endereço. Variáveis `NEXT_PUBLIC_` são incorporadas no build: reinicie o npm run dev após alterá-las.
 
 ---
 
-### Antes de publicar em domínio público
+## ▶️ Executando o projeto
 
-- Node.js 24.22.1+ (versão do `.nvmrc`).
-- Next.js 16.4.3+; a versão 14 está EOL e não recebe correções.
-- `npm audit --omit=dev` sem vulnerabilidades críticas/altas não tratadas.
-- Backend atrás de proxy/HTTPS, sem expor a porta 3001 diretamente.
+**Backend** — porta `3001`:
 
-> O frontend ainda usa Next 14.2.35; o upgrade para 16.4.3 é um bloqueio para publicação pública.
+```bash
+cd simulation-engine/backend_logitwin_2
+npm start
+```
 
-## 🌿 Contribuição
+**Frontend** — porta `3000`:
 
-Convenções de branches e commits e o passo a passo de Pull Request estão no [CONTRIBUTING.md](./CONTRIBUTING.md).
+```bash
+cd frontend-dashboard/frontend_logitwin_2
+npm run dev
+```
+
+Com os dois processos rodando, acesse `http://localhost:3000`.
+
+---
+
+## 🚀 Antes de publicar em domínio público
+
+- Node.js na última versão de segurança da série (ver [Pré-requisitos](#pre-requisitos)).
+- Next.js 16.4.3 ou superior. Hoje o frontend usa a 14.2.35 (EOL), que é um bloqueio para publicação pública.
+- `npm audit --omit=dev` sem vulnerabilidades críticas ou altas não tratadas.
+- Backend atrás de proxy/HTTPS, sem expor a porta `3001` diretamente.
+
+---
+
+## 🤝 Contribuição
+
+- Fluxo de branches, commits e PR: [CONTRIBUTING.md](./CONTRIBUTING.md).
+
+- Comandos de teste: [TESTING.md](./TESTING.md).

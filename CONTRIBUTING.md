@@ -37,29 +37,7 @@ Edite os arquivos do projeto normalmente no seu editor (VS Code, etc.).
 
 ## 4. Teste localmente antes de commitar
 
-Esse passo é **obrigatório** — PRs só são aprovados depois que a squad confirma que o código testado não quebra a `principal` (veja [README.md](./README.md) para instruções completas de instalação e execução).
-
-```bash
-# Terminal 1 — Backend
-cd simulation-engine/backend_logitwin_2
-npm install
-npm start
-
-# Terminal 2 — Frontend
-cd frontend-dashboard/frontend_logitwin_2
-npm install
-npm run dev
-```
-
-Confirme que tudo sobe sem erro em `http://localhost:3000`.
-
-Se a mudança mexeu no frontend, rode também (não precisa dos servidores no ar):
-
-```bash
-cd frontend-dashboard/frontend_logitwin_2
-npm run type-check                    # sem saída = sem erros
-node src/lib/simulation.test.mjs      # testes da lógica do painel
-```
+Rode as verificações do [TESTING.md](./TESTING.md) para a área alterada (com o backend parado) e, por fim, suba o projeto como no [README.md](./README.md) e confirme que localhost:3000 abre sem erro.
 
 ## 5. Adicione os arquivos alterados
 
@@ -69,7 +47,7 @@ git add <arquivo1> <arquivo2>
 
 > Prefira listar os arquivos explicitamente em vez de `git add .`, para não adicionar por engano algo que deveria ser ignorado (ex: `.env` com valores reais).
 
-Se o Git recusar um arquivo dizendo que ele está sendo ignorado (`The following paths are ignored by one of your .gitignore files`), confira se o `.gitignore` não está bloqueando algo que deveria ser versionado (como um `.env.example`) — nesse caso, é preciso adicionar uma exceção com `!` no `.gitignore`.
+Se o Git recusar um arquivo por causa do `.gitignore`, confira se a regra não bloqueia algo que deve ser versionado (ex.: `.env.example`) e use uma exceção com `!`.
 
 ## 6. Commite seguindo o padrão Conventional Commits
 
@@ -88,7 +66,7 @@ git commit -m ":books: docs: adição de pré-requisitos e instalação no READM
 | `style:` | Ajustes de interface, textos e formatação, sem mudar regra de negócio |
 | `refactor:` | Refatoração sem mudar regra de negócio |
 
-Estes são os tipos mais usados, mas a lista não é exaustiva: o padrão Conventional Commits admite outros (`test`, `perf`, `build`, etc.). O escopo entre parênteses é sempre opcional. Lista completa de tipos e emojis: [iuricode/padroes-de-commits](https://github.com/iuricode/padroes-de-commits)
+A lista não é exaustiva (também valem test, perf, build). O escopo é opcional. Tipos e emojis: [iuricode/padroes-de-commits](https://github.com/iuricode/padroes-de-commits)
 
 ## 7. Envie a branch para o GitHub
 
@@ -109,12 +87,8 @@ Regras do repositório:
 
 1. **O autor da branch nunca aprova/mergeia o próprio PR** — peça para outro membro da squad revisar e clicar em *Approve*.
 2. O PR só é aprovado depois que a squad confirma que o código foi testado localmente e não quebra a `principal`.
-3. Para mudanças estruturais pesadas (arquitetura, contratos de API/schema, dependências grandes), marque o instrutor/mentor no PR para um double check antes do merge.
+3. Para mudanças estruturais pesadas (arquitetura, contratos de API/schema, dependências grandes), marque o Tarcísio (dono do repositório) no PR
 
 ## 10. Merge
 
 Após a aprovação, o PR pode ser mesclado na `principal`. A squad tem autonomia para revisar e mesclar PRs entre si no dia a dia.
-
----
-
-Dúvidas sobre instalação e execução do projeto? Veja o [README.md](./README.md).
