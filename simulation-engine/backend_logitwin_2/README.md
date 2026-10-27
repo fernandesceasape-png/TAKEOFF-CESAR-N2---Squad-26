@@ -107,6 +107,14 @@ Entregas já vinculadas na fonte não voltam automaticamente a pendentes quando 
 
 **Notas para o dashboard (P2):** `bestMatch` agora só contém candidato que comporta a carga; caso contrário é `null`. Use `status`, `reason` e `issues` para distinguir dado inválido de falta de capacidade. O painel atualizado mostra esses motivos. Eventos continuam no SSE com os campos anteriores e ganham `contractVersion`.
 
+## Estado operacional — P4
+
+`GET /operations/state` consolida pedidos, cargas, contêineres, visitas no pátio, filas e docas. Aceita filtros de doca, unidade e situação. O SSE existente acrescenta o evento nomeado `operations` com snapshots globais e sinal periódico; eventos anteriores e replay continuam disponíveis.
+
+Consulte o [contrato e roteiro de verificação da P4](../../documentacao/api-contracts/operational-state-v1.md) para campos, filtros, saúde, recuperação e limites. Veículos não estão identificados na fonte; a conexão SAP é simulada. Telemetria genérica da P3 não movimenta filas sem um mapeamento operacional explícito.
+
+O painel mantém um histórico resumido de rejeições de ingestão, falhas de persistência e falhas do motor em `source.failures`, mesmo após a recuperação. Ele é limitado a uma entrada por categoria e limpo no reset/reinício. A derivação de veículos permanece como ressalva de aceite a confirmar com equipe/cliente; não equivale à contagem de visitas.
+
 ## Ingestão de telemetria e histórico persistido — P3
 
 `POST /events/telemetry` recebe um evento externo, valida, processa e persiste o resultado. O `eventId` é a chave de idempotência: o mesmo evento não altera o estado duas vezes.
@@ -131,15 +139,17 @@ Entregas já vinculadas na fonte não voltam automaticamente a pendentes quando 
 
 ### Respostas
 
-- `201`: evento novo aceito.
+- `201`: evento novo persistido e publicado no buffer vivo/SSE.
 - `200`: `eventId` já existe; retorna o evento existente e não persiste de novo.
 - `400`: payload inválido, com `{ error, details }`.
+- `503`: falha de leitura/formato/escrita do armazenamento; evento novo não é publicado. A resposta mantém a mensagem genérica de erro do servidor; `source.failures` informa a categoria pública. Corrija a causa e repita o mesmo `eventId`.
 
 ### Armazenamento — decisão da P3
 
 - **Agora:** JSON local em `data/telemetry_events.json`, usado como fixture e histórico de desenvolvimento/testes.
 - **Evolução:** PostgreSQL, conforme o desenho técnico; não é dependência desta entrega.
 - O JSON é ordenado por `timestamps.occurredAt` (o `occurredAt` do evento).
+- Escrita em temporário com substituição do arquivo somente após sucesso. Erros são propagados à ingestão, sem confirmar sucesso ou sobrescrever histórico corrompido. O armazenamento continua local e síncrono, previsto para uma instância de desenvolvimento, sem garantia de concorrência entre processos.
 - O JSON **não** é carregado em `state.events` no start nem no reset. Ele serve para idempotência e como histórico persistido para consulta manual/offline.
 
 ### Horários e ordenação

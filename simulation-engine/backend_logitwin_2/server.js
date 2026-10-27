@@ -12,7 +12,7 @@ const sapSyncRoute    = require("./routes/sapSync");
 const containersRoute = require("./routes/containers");
 const eventsRoute     = require("./routes/events");
 const simulationRoute = require("./routes/simulation");
-const { startSimulation } = require("./services/simulationService");
+const { startSimulation, recordSourceFailure } = require("./services/simulationService");
 
 app.get("/", (req, res) => {
   res.json({
@@ -20,6 +20,7 @@ app.get("/", (req, res) => {
     status: "online",
     endpoints: [
       { method: "GET", path: "/orders",                 description: "Pedidos enriquecidos (VBAK + LIPS + VEKP)" },
+      { method: "GET", path: "/operations/state",       description: "Estado operacional consolidado e saúde da fonte simulada" },
       { method: "GET", path: "/data-quality",           description: "Auditoria de inconsistências e operações bloqueadas" },
       { method: "GET", path: "/sap/status",             description: "Status da sincronização S/4HANA" },
       { method: "GET", path: "/containers/suggestions", description: "Sugestão inteligente de alocação de contentores" },
@@ -36,6 +37,7 @@ app.get("/", (req, res) => {
 });
 
 app.use("/orders",     ordersRoute);
+app.use('/operations', require('./routes/operations'));
 app.use('/data-quality', require('./routes/dataQuality'));
 app.use("/sap",        sapSyncRoute);
 app.use("/containers", containersRoute);
@@ -54,6 +56,10 @@ app.use((req, res) => {
 // middleware de erro: precisa dos 4 parâmetros para o Express reconhecê-lo
 app.use((err, req, res, next) => {
   const status = err.status ?? 500;
+  if (err.type === 'entity.parse.failed' && req.method === 'POST'
+    && /^\/events(?:\/telemetry)?\/?$/i.test(req.path)) {
+    recordSourceFailure('validation');
+  }
   if (status >= 500) console.error("[server] erro interno:", err);
 
   let message = err.message;

@@ -25,6 +25,7 @@ Termos conforme o [glossário](glossario-sap-ams.md) e SLAs conforme a [definiç
 - `GET /events` e `GET /events/stream` (SSE) com os eventos
 - `GET /simulation/gates` com fila, espera, risco e status de cada gate
 - Dashboard atualizado sem recarregar a página
+- Consolidação P4: `GET /operations/state` e mensagem SSE `operations`, com filtros, horários separados e saúde da fonte. Ver [contrato, regras e limites](../api-contracts/operational-state-v1.md).
 
 **Falhas**
 - Evento duplicado, fora de ordem ou com campo obrigatório ausente
@@ -35,7 +36,7 @@ Termos conforme o [glossário](glossario-sap-ams.md) e SLAs conforme a [definiç
 1. Dado o backend rodando, quando um evento é emitido, então o dashboard atualiza sem recarregar a página; no caso de evento crítico, o alerta aparece em menos de 2 s (ver [requisitos de tempo](requisitos-tempo.md)).
 2. Dado o stream caiu, quando o navegador reconecta, então os eventos perdidos são reenviados a partir do `Last-Event-ID`.
 3. Dado o backend fora do ar, quando o dashboard tenta atualizar, então mostra o indicador de dados desatualizados ou indisponíveis.
-4. Dado um evento com `eventId` já recebido, quando chega de novo, então não é contado duas vezes (pendente: depende da ingestão de eventos).
+4. Dado um evento com `eventId` já recebido, quando chega de novo, então não é contado duas vezes (ingestão idempotente da P3; snapshots da P4 substituem o estado, sem incrementar contadores por replay).
 
 ## H2 — Alertas antecipados de risco de SLA
 

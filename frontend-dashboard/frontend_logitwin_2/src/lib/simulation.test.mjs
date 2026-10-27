@@ -34,6 +34,18 @@ const event = (eventType, overrides = {}) => ({
   ...overrides,
 });
 
+test('replay crítico antes da primeira consulta não cria avisos antigos; evento ao vivo continua visível', () => {
+  const initial = simulation.initialSimulationState();
+  const critical = event('queue.surge');
+  const replayed = simulation.applySimulationEvent(initial, critical, false);
+  assert.equal(replayed.notices.length, 0);
+  assert.equal(replayed.lastSequence, 0);
+  assert.equal(simulation.hydrateSimulation(replayed, snapshot).notices.length, 0);
+  const live = simulation.applySimulationEvent(initial, critical, true);
+  assert.equal(live.gates[0].queueSize, 8);
+  assert.equal(live.notices.length, 1);
+});
+
 test("um pico de fila atualiza a doca e produz um aviso sem recarregar dados", () => {
   const initial = simulation.hydrateSimulation?.(simulation.initialSimulationState?.(), snapshot);
   const updated = simulation.applySimulationEvent?.(initial, event("queue.surge"));
@@ -41,6 +53,22 @@ test("um pico de fila atualiza a doca e produz um aviso sem recarregar dados", (
   assert.equal(updated?.gates[0].queueSize, 8);
   assert.equal(updated?.gates[0].riskLevel, "high");
   assert.match(updated?.notices[0].text ?? "", /fila|gargalo/i);
+});
+
+test('snapshot adiantado preserva aviso crítico ao vivo sem retroceder docas ou duplicar aviso', () => {
+  const current = simulation.hydrateSimulation(simulation.initialSimulationState(), {
+    ...snapshot, generatedAt: '2026-10-07T12:00:02.000Z',
+    gates: [{ ...snapshot.gates[0], queueSize: 9 }],
+  });
+  const critical = event('queue.surge');
+  const updated = simulation.applySimulationEvent(current, critical, true);
+  assert.equal(updated.notices.length, 1);
+  assert.equal(updated.gates[0].queueSize, 9);
+  const reconciled = simulation.hydrateSimulation(updated, {
+    ...snapshot, generatedAt: '2026-10-07T12:00:03.000Z',
+  });
+  assert.equal(simulation.applySimulationEvent(reconciled, critical, true).notices.length, 1);
+  assert.equal(simulation.applySimulationEvent(current, critical).notices.length, 0);
 });
 
 test("indisponibilidade e restauração mudam o estado da doca", () => {

@@ -1,199 +1,145 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
-import {
-  applySimulationEvent,
-  hydrateSimulation,
-  initialSimulationState,
-} from "@/lib/simulation";
-import type {
-  AlertLatencySample,
-  SimulationConfig,
-  SimulationEvent,
-  SimulationNotice,
-  SimulationSnapshot,
-} from "@/types/simulation";
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { applySimulationEvent, hydrateSimulation, initialSimulationState } from '@/lib/simulation';
+import { createOperationalReconciler, isOperationalSnapshot, operationalHealth } from '@/lib/operational';
+import type { ConnectionState, OperationalSnapshot } from '@/types/operational';
+import type { AlertLatencySample, SimulationConfig, SimulationEvent, SimulationNotice } from '@/types/simulation';
 
-const API_URL = (process.env.NEXT_PUBLIC_SIMULATION_API_URL || "http://localhost:3001").replace(/\/$/, "");
-const SNAPSHOT_INTERVAL_MS = 5_000;
-const MAX_LATENCY_SAMPLES = 50;
+const API_URL = (process.env.NEXT_PUBLIC_SIMULATION_API_URL || 'http://localhost:3001').replace(/\/$/, '');
 const MAX_PENDING_ALERTS = 200;
-const DISCONNECT_AFTER_MS = 10_000;
-
-interface PendingAlert {
-  emittedAt: number;
-  receivedAt: number;
-}
-
-// Eventos que podem virar aviso crítico (ver noticeForEvent em lib/simulation)
-function mayRaiseCriticalAlert(event: SimulationEvent) {
-  return event.eventType === "gate.unavailable"
-    || event.eventType === "queue.surge"
-    || event.riskLevel === "high";
-}
 
 export function useSimulation() {
   const [state, setState] = useState(initialSimulationState);
   const [config, setConfig] = useState<SimulationConfig | null>(null);
-  const [connection, setConnection] = useState<"connecting" | "connected" | "reconnecting" | "disconnected">("connecting");
+  const [operations, setOperations] = useState<OperationalSnapshot | null>(null);
+  const reconciler = useRef(createOperationalReconciler());
+  const [receivedAt, setReceivedAt] = useState(0);
+  const [streamReceivedAt, setStreamReceivedAt] = useState(0);
+  const [clock, setClock] = useState(0);
+  const [queryError, setQueryError] = useState<string | null>(null);
+  const [streamError, setStreamError] = useState<string | null>(null);
+  const [connection, setConnection] = useState<ConnectionState>('connecting');
   const [alertLatencies, setAlertLatencies] = useState<AlertLatencySample[]>([]);
-  // Eventos ao vivo aguardando o alerta aparecer na tela, por eventId
-  const pendingAlerts = useRef(new Map<string, PendingAlert>());
+  const pendingAlerts = useRef(new Map<string, { emittedAt: number; receivedAt: number }>());
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let active = true;
-    let stream: EventSource | null = null;
     let syncing = false;
-    let needsResync = false;
-    let queuedEvents: SimulationEvent[] = [];
-    let initialSyncFailed = false;
-    let hasOpened = false;
+    let request: AbortController | null = null;
     let streamOpenedAt = Infinity;
-
     let disconnectTimer: ReturnType<typeof setTimeout> | undefined;
+    const stream = new EventSource(`${API_URL}/events/stream?replay=20`);
 
-    function clearDisconnectTimer() {
-      clearTimeout(disconnectTimer);
-      disconnectTimer = undefined;
-    }
-
-    // Depois de disparar, o timer continua "armado" de propósito: evita reagendar a cada tentativa falha.
-    function scheduleDisconnect() {
-      if (disconnectTimer) return;
-      disconnectTimer = setTimeout(() => {
-        if (active) setConnection("disconnected");
-      }, DISCONNECT_AFTER_MS);
+    function receiveSnapshot(input: unknown, requestGeneration?: number) {
+      if (!isOperationalSnapshot(input)) throw new Error('Resposta operacional inválida');
+      const accepted = reconciler.current.receiveSnapshot(input, requestGeneration);
+      if (!accepted) return;
+      const { changedSession } = accepted;
+      setOperations(input);
+      setReceivedAt(Date.now());
+      setConfig(input.config);
+      if (changedSession) { pendingAlerts.current.clear(); setAlertLatencies([]); }
+      setState(current => hydrateSimulation(changedSession ? initialSimulationState() : current, {
+        generatedAt: input.generatedAt, running: input.config.running, tick: input.tick, gates: input.gates,
+      }));
     }
 
     async function syncSnapshot() {
-      if (syncing) return;
+      if (!active || syncing) return;
       syncing = true;
+      const controller = new AbortController();
+      const generation = reconciler.current.generation;
+      request = controller;
+      const timeout = setTimeout(() => controller.abort(), 4000);
       try {
-        const [gatesResponse, configResponse] = await Promise.all([
-          fetch(`${API_URL}/simulation/gates`, { cache: "no-store" }),
-          fetch(`${API_URL}/simulation/config`, { cache: "no-store" }),
-        ]);
-        if (!gatesResponse.ok || !configResponse.ok) throw new Error("Backend da simulação indisponível");
-
-        const [snapshot, nextConfig] = await Promise.all([
-          gatesResponse.json() as Promise<SimulationSnapshot>,
-          configResponse.json() as Promise<SimulationConfig>,
-        ]);
+        const response = await fetch(`${API_URL}/operations/state`, { cache: 'no-store', signal: controller.signal });
+        if (!response.ok) throw new Error('Consulta operacional indisponível');
+        const snapshot: unknown = await response.json();
         if (!active) return;
-
-        setConfig(nextConfig);
-        const pending = queuedEvents;
-        queuedEvents = [];
-        setState((previous) => pending.reduce(
-          applySimulationEvent,
-          hydrateSimulation(previous, snapshot)
-        ));
-        initialSyncFailed = false;
+        receiveSnapshot(snapshot, generation);
+        setQueryError(null);
       } catch {
-        if (!active) return;
-        const pending = queuedEvents;
-        queuedEvents = [];
-        setState((previous) => pending.reduce(applySimulationEvent, previous));
-        initialSyncFailed = true;
+        if (active) setQueryError('Falha ao consultar o estado operacional. Exibindo o último estado recebido.');
       } finally {
+        clearTimeout(timeout);
         syncing = false;
-        if (active && needsResync) {
-          needsResync = false;
-          void syncSnapshot();
-        }
+        request = null;
       }
     }
 
-    function trackAlertLatency(event: SimulationEvent) {
-      const pending = pendingAlerts.current;
-      if (event.eventType === "simulation.reset") pending.clear();
-
-      const receivedAt = Date.now();
-      const emittedAt = Date.parse(event.emittedAt);
-      // Replay do SSE (emitido antes de conectar) e aba em segundo plano distorcem a medição.
-      if (emittedAt < streamOpenedAt || document.visibilityState !== "visible") return;
-      if (!mayRaiseCriticalAlert(event)) return;
-
-      pending.set(event.eventId, { emittedAt, receivedAt });
-      if (pending.size > MAX_PENDING_ALERTS) pending.delete(pending.keys().next().value!);
-    }
-
-    function openStream() {
+    stream.addEventListener('operations', event => {
       if (!active) return;
-      stream = new EventSource(`${API_URL}/events/stream?replay=20`);
-      stream.onopen = () => {
-        if (!active) return;
-        streamOpenedAt = Date.now();
-        clearDisconnectTimer();
-        setConnection("connected");
-        if (hasOpened || initialSyncFailed) void syncSnapshot();
-        hasOpened = true;
-      };
-      stream.onmessage = ({ data }) => {
-        if (!active) return;
-        let event: SimulationEvent;
-        try {
-          event = JSON.parse(data) as SimulationEvent;
-        } catch {
-          return;
+      try {
+        receiveSnapshot(JSON.parse((event as MessageEvent<string>).data));
+        setStreamReceivedAt(Date.now());
+        setStreamError(null);
+      } catch {
+        setStreamError('Estado recebido com formato inválido. Aguardando recuperação da fonte.');
+      }
+    });
+    stream.onopen = () => {
+      if (!active) return;
+      streamOpenedAt = Date.now();
+      clearTimeout(disconnectTimer);
+      disconnectTimer = undefined;
+      setConnection('connected');
+      void syncSnapshot();
+    };
+    stream.onmessage = ({ data }) => {
+      if (!active) return;
+      try {
+        const event = JSON.parse(data) as SimulationEvent;
+        if (!event || typeof event.eventId !== 'string' || !Number.isSafeInteger(event.sequence)
+          || typeof event.eventType !== 'string' || !Number.isFinite(Date.parse(event.emittedAt))) {
+          throw new Error('Evento inválido');
         }
-        trackAlertLatency(event);
-        if (syncing) queuedEvents.push(event);
-        else setState((previous) => applySimulationEvent(previous, event));
-
-        if (event.eventType === "simulation.reset") {
-          if (syncing) needsResync = true;
-          else void syncSnapshot();
+        // A telemetria genérica P3 não altera o simulador nem gera alertas operacionais.
+        if (event.scenario !== 'normal' && event.scenario !== 'stress') return;
+        const emittedAt = Date.parse(event.emittedAt);
+        const live = emittedAt >= streamOpenedAt;
+        if (!reconciler.current.observeEvent(event, live)) return;
+        if (event.eventType === 'simulation.reset') pendingAlerts.current.clear();
+        if (emittedAt >= streamOpenedAt && document.visibilityState === 'visible'
+          && (event.eventType === 'gate.unavailable' || event.eventType === 'queue.surge' || event.riskLevel === 'high')) {
+          pendingAlerts.current.set(event.eventId, { emittedAt, receivedAt: Date.now() });
+          if (pendingAlerts.current.size > MAX_PENDING_ALERTS) pendingAlerts.current.delete(pendingAlerts.current.keys().next().value!);
         }
-      };
-      stream.onerror = () => {
-        if (!active) return;
-        // O navegador desistiu de vez: não vai mais tentar sozinho.
-        if (stream?.readyState === EventSource.CLOSED) {
-          clearDisconnectTimer();
-          setConnection("disconnected");
-          return;
-        }
-        // Sem esse "prev", cada tentativa falha (a cada 3 s) tiraria o estado vermelho.
-        setConnection((prev) =>
-          prev === "disconnected" ? prev : "reconnecting",
-        );
-        scheduleDisconnect();
-      };
-    }
-
-    // O replay do SSE cobre eventos publicados entre o snapshot inicial e a abertura do stream.
-    void syncSnapshot().then(openStream);
-    const interval = setInterval(() => { void syncSnapshot(); }, SNAPSHOT_INTERVAL_MS);
-
+        setState(previous => applySimulationEvent(previous, event, live));
+      } catch {
+        setStreamError('Evento inválido recebido. O último estado consolidado foi preservado.');
+      }
+    };
+    stream.onerror = () => {
+      if (!active) return;
+      if (stream.readyState === EventSource.CLOSED) {
+        clearTimeout(disconnectTimer);
+        setConnection('disconnected');
+      } else {
+        setConnection(previous => previous === 'disconnected' ? previous : 'reconnecting');
+        if (!disconnectTimer) disconnectTimer = setTimeout(() => { if (active) setConnection('disconnected'); }, 10000);
+      }
+    };
+    void syncSnapshot();
+    const polling = setInterval(() => { void syncSnapshot(); }, 5000);
+    const ticking = setInterval(() => setClock(Date.now()), 1000);
     return () => {
-      active = false;
-      clearInterval(interval);
-      stream?.close();
-      clearDisconnectTimer();
+      active = false; request?.abort(); stream.close();
+      clearInterval(polling); clearInterval(ticking); clearTimeout(disconnectTimer);
     };
   }, [attempt]);
 
-  const retry = useCallback(() => {
-    setConnection("connecting");
-    setAttempt((value) => value + 1); // reexecuta o efeito: fecha o stream antigo e abre um novo
-  }, []);
-
-  // Chamado pelo painel depois que o aviso crítico foi pintado na tela.
+  const retry = useCallback(() => { setConnection('connecting'); setAttempt(value => value + 1); }, []);
   const reportAlertVisible = useCallback((notice: SimulationNotice) => {
     const pending = pendingAlerts.current.get(notice.id);
     if (!pending) return;
     pendingAlerts.current.delete(notice.id);
-
-    const sample: AlertLatencySample = {
-      eventId: notice.id,
-      transportMs: pending.receivedAt - pending.emittedAt,
-      visibleMs: Date.now() - pending.emittedAt,
-    };
+    const sample = { eventId: notice.id, transportMs: pending.receivedAt - pending.emittedAt, visibleMs: Date.now() - pending.emittedAt };
     console.info(`[latência] ${sample.eventId} alerta visível em ${sample.visibleMs} ms (transporte ${sample.transportMs} ms)`);
-    setAlertLatencies((previous) => [...previous, sample].slice(-MAX_LATENCY_SAMPLES));
+    setAlertLatencies(previous => [...previous, sample].slice(-50));
   }, []);
-
-  return { ...state, config, connection, alertLatencies, reportAlertVisible, retry };
+  const health = operationalHealth(operations, connection, receivedAt, clock, streamReceivedAt);
+  return { ...state, config, connection, operations, health, queryError, streamError, receivedAt,
+    alertLatencies, reportAlertVisible, retry };
 }

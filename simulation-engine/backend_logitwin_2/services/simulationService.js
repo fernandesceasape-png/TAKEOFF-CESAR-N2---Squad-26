@@ -3,7 +3,8 @@ const { calculateHandlingTicks } = require('./handlingTimeService');
 const { validateEvent } = require('../validation/events');
 const { CONTRACT_VERSION, isTimestamp } = require('../validation/primitives');
 const { DEFAULT_SLA, classifyRisk } = require("./riskService");
-const { loadPersistedEvents, persistEvent, saveAllEvents } = require("./storageService");
+const { loadPersistedEvents, persistEvent } = require("./storageService");
+const { randomUUID } = require('node:crypto');
 
 
 const MAX_BUFFERED_EVENTS = 2000;
@@ -74,6 +75,15 @@ function createRandom(seed) {
 
 function createState(seed) {
   return {
+    sessionId: randomUUID(),
+    revision: 0,
+    lastEventAt: null,
+    lastEmittedAt: null,
+    lastTickAt: new Date().toISOString(),
+    error: null,
+    failures: {},
+    completedDeliveryIds: new Set(),
+    unmappedTelemetry: null,
     tick: 0,
     tickAt: new Date(),
     sequence: 0,
@@ -113,16 +123,16 @@ function pickCargoFields(cargo) {
   };
 }
 
-function emit(eventType, gate, { visit = null, scenario = "normal", details = null, customId = null, customOccurredAt = null, payloadInput = null } = {}) {
-  state.sequence += 1;
+function emit(eventType, gate, { visit = null, scenario = "normal", details = null, customId = null, customOccurredAt = null, payloadInput = null, beforePublish = null } = {}) {
+  const sequence = state.sequence + 1;
   const risk = gate ? classifyRisk(measureGate(gate), currentSla()) : null;
   const now = new Date().toISOString();
   const occurredAt = customOccurredAt || state.tickAt.toISOString();
 
   const event = {
     contractVersion: CONTRACT_VERSION,
-    eventId: customId || `EVT-${String(state.sequence).padStart(6, "0")}`,
-    sequence: state.sequence,
+    eventId: customId || `EVT-${String(sequence).padStart(6, "0")}`,
+    sequence,
     eventType,
 
     // Campos planos exigidos pelo validador do P2
@@ -167,6 +177,17 @@ function emit(eventType, gate, { visit = null, scenario = "normal", details = nu
     if (violations.length) throw new Error(`Evento inválido: ${JSON.stringify(violations)}`);
   }
 
+  // Telemetria só entra na memória/SSE após a confirmação da persistência.
+  if (beforePublish) beforePublish(event);
+  state.sequence = sequence;
+  state.revision += 1;
+  if (scenario === 'telemetry') {
+    // A ingestão P3 guarda eventos genéricos, sem visita/carga suficiente para mover a operação.
+    state.unmappedTelemetry = { eventId: event.eventId, occurredAt, receivedAt: now };
+  } else {
+    state.lastEventAt = occurredAt;
+    state.lastEmittedAt = now;
+  }
   state.events.push(event);
   state.events.sort((a, b) => new Date(a.occurredAt || a.timestamps?.occurredAt || 0) - new Date(b.occurredAt || b.timestamps?.occurredAt || 0));
 
@@ -186,6 +207,37 @@ function emit(eventType, gate, { visit = null, scenario = "normal", details = nu
 }
 
 function ingestTelemetryEvent(payload) {
+  try {
+    return ingestValidatedTelemetry(payload);
+  } catch (error) {
+    if (error.status === 400) recordSourceFailure('validation');
+    throw error;
+  }
+}
+
+function recordSourceFailure(kind) {
+  const messages = {
+    validation: 'Telemetria rejeitada: dados de entrada inválidos.',
+    persistence: 'Falha no armazenamento da telemetria; a ingestão não foi confirmada.',
+    simulation: 'Falha no processamento do simulador; houve estado possivelmente incompleto.',
+  };
+  if (!Object.hasOwn(messages, kind)) return;
+  // Um registro por categoria, sem payload, caminhos ou detalhes internos. Retenção na sessão.
+  state.failures[kind] = { kind, message: messages[kind],
+    count: Math.min((state.failures[kind]?.count ?? 0) + 1, Number.MAX_SAFE_INTEGER),
+    lastAt: new Date().toISOString() };
+  state.revision += 1;
+}
+
+function accessTelemetryStorage(operation) {
+  try { return operation(); } catch (error) {
+    recordSourceFailure('persistence');
+    console.error('[storage] falha na ingestão:', error);
+    throw httpError(503, 'Armazenamento de telemetria indisponível');
+  }
+}
+
+function ingestValidatedTelemetry(payload) {
   if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
     throw httpError(400, "Payload inválido", ["O corpo da requisição deve ser um objeto JSON"]);
   }
@@ -205,19 +257,19 @@ function ingestTelemetryEvent(payload) {
     errors.push(`gateId é obrigatório e deve ser um de: ${GATE_IDS.join(", ")}`);
   }
 
+  if (errors.length > 0) {
+    throw httpError(400, "Dados de telemetria inválidos", errors);
+  }
+
   // Idempotência robusta: verifica se o eventId já existe na memória ou no armazenamento persistido
   if (eventId) {
     const existing =
       state.events.find(e => e.eventId === eventId) ||
-      loadPersistedEvents().find(e => e.eventId === eventId);
+      accessTelemetryStorage(loadPersistedEvents).find(e => e.eventId === eventId);
 
     if (existing) {
       return { event: existing, duplicated: true };
     }
-  }
-
-  if (errors.length > 0) {
-    throw httpError(400, "Dados de telemetria inválidos", errors);
   }
 
   const gate = state.gates.get(gateId);
@@ -226,10 +278,8 @@ function ingestTelemetryEvent(payload) {
     payloadInput: details || payload,
     customId: eventId || null,
     customOccurredAt: occurredAt || new Date().toISOString(),
+    beforePublish: event => accessTelemetryStorage(() => persistEvent(event)),
   });
-
-  // Persiste e atualiza a fixture JSON mantendo a ordem correta
-  persistEvent(event);
 
   return { event, duplicated: false };
 }
@@ -266,6 +316,7 @@ function startLoading(gate) {
 function finishLoading(gate) {
   const { visit } = gate.loading;
   gate.loading = null;
+  state.completedDeliveryIds.add(visit.cargo.deliveryId);
   emit(EVENT_TYPES.LOADING_FINISHED, gate, { visit, scenario: visit.scenario });
 }
 
@@ -298,17 +349,22 @@ function generateArrival() {
 
 function runTick() {
   state.tick += 1;
+  state.revision += 1;
   state.tickAt = new Date();
 
   restoreGates();
   generateArrival();
   state.gates.forEach(advanceGate);
+  state.lastTickAt = new Date().toISOString();
+  state.error = null;
 }
 
 function runTickSafely() {
   try {
     runTick();
   } catch (error) {
+    state.error = 'Falha no processamento do simulador; o estado pode estar incompleto.';
+    recordSourceFailure('simulation');
     console.error("[simulation] falha no tick:", error);
   }
 }
@@ -394,6 +450,8 @@ function updateConfig(patch) {
   if (errors.length > 0) throw httpError(400, "Configuração inválida", errors);
 
   Object.assign(config, patch);
+  state.revision += 1;
+  if (patch.running === true) state.lastTickAt = new Date().toISOString();
   schedule();
   return getConfig();
 }
@@ -515,6 +573,28 @@ function getGatesSnapshot() {
   };
 }
 
+function getOperationalBasis() {
+  const visits = [];
+  for (const gate of state.gates.values()) {
+    const describeVisit = (visit, status) => ({
+      visitId: visit.visitId, ...visit.cargo, status,
+      waitMinutes: status === 'queued'
+        ? (state.tick - visit.arrivedAtTick) * config.tickMinutes : visit.waitMinutes,
+    });
+    visits.push(...gate.queue.map(visit => describeVisit(visit, 'queued')));
+    if (gate.loading) visits.push(describeVisit(gate.loading.visit, 'loading'));
+  }
+  return {
+    ...getGatesSnapshot(), sessionId: state.sessionId, revision: state.revision,
+    sequence: state.sequence, lastEventAt: state.lastEventAt, lastEmittedAt: state.lastEmittedAt,
+    lastTickAt: state.lastTickAt, error: state.error, config: getConfig(),
+    unmappedTelemetry: state.unmappedTelemetry && { ...state.unmappedTelemetry },
+    failures: Object.values(state.failures).map(failure => ({ ...failure })),
+    catalog: CARGO_CATALOG.map(cargo => ({ ...cargo })), visits,
+    completedDeliveryIds: [...state.completedDeliveryIds],
+  };
+}
+
 module.exports = {
   EVENT_TYPES,
   GATE_IDS,
@@ -527,7 +607,9 @@ module.exports = {
   matchesFilters,
   listEvents,
   ingestTelemetryEvent,
+  recordSourceFailure,
   triggerStress,
   resetSimulation,
   getGatesSnapshot,
+  getOperationalBasis,
 };

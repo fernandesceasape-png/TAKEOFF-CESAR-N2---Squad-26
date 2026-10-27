@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useSimulation } from "@/hooks/useSimulation";
+import { OperationalOverview } from './OperationalOverview';
 import {
   ALERT_LATENCY_TARGET_MS,
   RISK_THRESHOLDS,
@@ -40,7 +41,8 @@ const riskAppearance: Record<RiskLevel, { label: string; badge: string; border: 
 };
 
 export function SimulationPanel() {
-  const { gates, notices, config, connection, retry, alertLatencies, reportAlertVisible } = useSimulation();
+  const { gates, notices, config, connection, retry, alertLatencies, reportAlertVisible,
+    operations, health, queryError, streamError } = useSimulation();
   const criticalCount = gates.filter((gate) => gate.riskLevel === "high").length;
   const unavailableCount = gates.filter((gate) => gate.status === "unavailable").length;
 
@@ -97,11 +99,13 @@ export function SimulationPanel() {
         </p>
       )}
 
+      <OperationalOverview snapshot={operations} health={health} queryError={queryError} streamError={streamError} retry={retry} />
+
       <div className="grid gap-6 p-4 sm:p-5 xl:grid-cols-[minmax(0,1fr)_320px]">
         <div className="min-w-0">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <div className="relative flex items-center gap-2">
-                <h3 className="text-sm font-semibold text-slate-800">Situação do pátio</h3>
+                <h3 className="text-sm font-semibold text-slate-800">Docas — visão geral</h3>
                 <RiskInfo config={config} />
               </div>
             {gates.length > 0 && (

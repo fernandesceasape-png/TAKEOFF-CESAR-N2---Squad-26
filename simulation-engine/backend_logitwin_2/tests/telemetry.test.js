@@ -160,3 +160,69 @@ test('duplicata depois do reset retorna 200 e não duplica no arquivo', async ()
   assert.equal(second.status, 200);
   assert.equal(loadPersistedEvents().length, 1);
 });
+
+test('rejeição de telemetria fica visível após ingestão válida e só limpa no reset', async () => {
+  assert.equal((await postTelemetry(payload({ gateId: 'GATE_99' }))).status, 400);
+  assert.equal((await postTelemetry(payload())).status, 201);
+  const snapshot = await (await fetch(`${base}/operations/state`)).json();
+  assert.equal(snapshot.source.failures[0].kind, 'validation');
+  assert.equal(snapshot.source.failures[0].count, 1);
+  assert.ok(Date.parse(snapshot.source.failures[0].lastAt));
+  simulation.resetSimulation();
+  assert.deepEqual((await (await fetch(`${base}/operations/state`)).json()).source.failures, []);
+});
+
+test('JSON malformado na ingestão também deixa aviso sem expor o conteúdo', async () => {
+  const response = await fetch(`${base}/events/telemetry`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{"segredo":',
+  });
+  assert.equal(response.status, 400);
+  const snapshot = await (await fetch(`${base}/operations/state`)).json();
+  assert.equal(snapshot.source.failures[0].kind, 'validation');
+  assert.doesNotMatch(JSON.stringify(snapshot.source.failures), /segredo/);
+});
+
+test('falha de gravação não publica evento nem confirma sucesso; retentativa persiste uma vez', async t => {
+  const original = fs.writeFileSync;
+  const before = simulation.getOperationalBasis().sequence;
+  const received = [];
+  const unsubscribe = simulation.subscribe(event => received.push(event));
+  t.after(unsubscribe);
+  const write = t.mock.method(fs, 'writeFileSync', (file, ...args) => {
+    if (String(file).startsWith(STORAGE_PATH)) throw new Error('caminho privado / senha');
+    return original(file, ...args);
+  });
+  const failed = await postTelemetry(payload());
+  assert.equal(failed.status, 503);
+  assert.doesNotMatch(JSON.stringify(failed.body), /privado|senha/);
+  assert.equal(received.length, 0);
+  assert.equal(simulation.getOperationalBasis().sequence, before);
+  assert.equal(fs.readFileSync(STORAGE_PATH, 'utf8'), '[]');
+  write.mock.restore();
+  assert.equal((await postTelemetry(payload())).status, 201);
+  assert.equal((await postTelemetry(payload())).status, 200);
+  assert.equal(received.length, 1);
+  assert.equal(loadPersistedEvents().length, 1);
+  const snapshot = await (await fetch(`${base}/operations/state`)).json();
+  assert.equal(snapshot.source.failures[0].kind, 'persistence');
+  assert.doesNotMatch(JSON.stringify(snapshot.source.failures), /privado|senha/);
+});
+
+test('arquivo corrompido impede ingestão sem sobrescrever histórico', async () => {
+  fs.writeFileSync(STORAGE_PATH, '{incompleto', 'utf8');
+  assert.equal((await postTelemetry(payload())).status, 503);
+  assert.equal(fs.readFileSync(STORAGE_PATH, 'utf8'), '{incompleto');
+  assert.equal(simulation.getOperationalBasis().unmappedTelemetry, null);
+});
+
+test('falha ao substituir arquivo preserva eventos anteriores e remove temporário', async t => {
+  assert.equal((await postTelemetry(payload({ eventId: 'EVT-SAVED' }))).status, 201);
+  const original = fs.readFileSync(STORAGE_PATH, 'utf8');
+  const rename = t.mock.method(fs, 'renameSync', () => { throw new Error('disco indisponível'); });
+  assert.equal((await postTelemetry(payload({ eventId: 'EVT-RETRY' }))).status, 503);
+  assert.equal(fs.readFileSync(STORAGE_PATH, 'utf8'), original);
+  assert.equal(fs.readdirSync(path.dirname(STORAGE_PATH)).filter(name => name.endsWith('.tmp')).length, 0);
+  rename.mock.restore();
+  assert.equal((await postTelemetry(payload({ eventId: 'EVT-RETRY' }))).status, 201);
+  assert.equal(loadPersistedEvents().length, 2);
+});
