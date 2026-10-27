@@ -24,6 +24,8 @@ frontend-dashboard/frontend_logitwin_2/build/
 # BACKEND NODE
 # =========================
 simulation-engine/backend_logitwin_2/node_modules/
+# Registro de inconsistências (P5): gerado a cada execução, não é fixture
+simulation-engine/backend_logitwin_2/data/data_issues.json
 
 # =========================
 # BUILD / COVERAGE

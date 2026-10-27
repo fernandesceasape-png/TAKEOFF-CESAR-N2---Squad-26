@@ -46,6 +46,7 @@ Arquivos:
 - `server.js`: registra as rotas, o middleware de erro (`{ error, details? }`) e chama `startSimulation()` ao subir
 - `services/storageService.js`: leitura, ordenação e gravação de `data/telemetry_events.json`
 - `data/telemetry_events.json`: fixture e histórico persistido; não é o estado vivo da simulação
+- `services/dataIssueService.js`: registro das inconsistências (P5), gravado em `data/data_issues.json`
 
 ## Endpoints
 
@@ -166,3 +167,12 @@ O evento gerado mantém os campos planos do contrato P2 e adiciona os blocos `ti
 - `GET /events` retorna apenas o buffer vivo (`state.events`).
 - `POST /simulation/reset` limpa esse buffer, mas não apaga `telemetry_events.json`.
 - O JSON é o histórico persistido; não existe endpoint separado de replay/histórico nesta entrega.
+
+## Registro de inconsistências — P5
+
+Cada inconsistência vira uma ficha com tipo, gravidade, entidade, origem, impacto e datas, gravada em `data/data_issues.json` (ignorado no git). Contrato: [data-issues-v1.md](../../documentacao/api-contracts/data-issues-v1.md).
+
+- Origens: auditoria da fonte na subida, telemetria recusada, telemetria duplicada e evento interno inválido.
+- O mesmo problema não duplica: atualiza `lastDetectedAt` e `occurrences`. O reset da simulação não apaga as fichas.
+- Só grava em disco na subida real (`npm start`); os testes usam arquivos temporários.
+- `GET /data-quality` (P2) não muda. A consulta `GET /data-issues` com filtros é o item 2 do card.
