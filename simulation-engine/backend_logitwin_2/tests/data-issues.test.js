@@ -148,6 +148,20 @@ test('registro corrompido não é sobrescrito e a gravação fica desativada', t
   assert.equal(issues.listDataIssues().length, 1);
 });
 
+test('JSON válido com ficha incompleta não derruba a consulta', t => {
+  const filePath = freshRegistry(t);
+  const content = '[{"fingerprint":"x"}]';
+  fs.writeFileSync(filePath, content, 'utf8');
+  const log = t.mock.method(console, 'error', () => {});
+
+  issues.initDataIssueRegistry({ filePath });
+
+  assert.doesNotThrow(() => issues.queryDataIssues({}));
+  assert.equal(issues.queryDataIssues({}).total, 0);
+  assert.equal(fs.readFileSync(filePath, 'utf8'), content);
+  assert.ok(log.mock.callCount() >= 1);
+});
+
 test('API: telemetria recusada, JSON quebrado e duplicata viram fichas sem guardar o payload', { timeout: 10000 }, async t => {
   const realBefore = fs.existsSync(REAL_REGISTRY) ? fs.readFileSync(REAL_REGISTRY, 'utf8') : null;
   const app = require('../server');

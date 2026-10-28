@@ -23,6 +23,7 @@ const OPERATION_LABELS = Object.freeze({
 });
 
 const MAX_EXTERNAL_ID_LENGTH = 128;
+const SEVERITIES = ['high', 'medium', 'low'];
 
 const registry = { filePath: null, persist: false, issues: new Map() };
 
@@ -61,10 +62,43 @@ function persist() {
   }
 }
 
+function isStringArray(value) {
+  return Array.isArray(value) && value.every(isText);
+}
+
+// Uma ficha carregada do disco também precisa cumprir o contrato. JSON válido
+// com campo faltando não pode chegar ao queryDataIssues e derrubar a consulta.
+function isStoredIssue(issue) {
+  return isObject(issue)
+    && isText(issue.issueId)
+    && isText(issue.fingerprint)
+    && isText(issue.type)
+    && SEVERITIES.includes(issue.severity)
+    && isObject(issue.entity)
+    && isText(issue.entity.table)
+    && (issue.entity.recordId === null || typeof issue.entity.recordId === 'string')
+    && (issue.entity.index === null || Number.isInteger(issue.entity.index))
+    && (issue.entity.field === null || typeof issue.entity.field === 'string')
+    && isObject(issue.origin)
+    && Object.values(ORIGIN_KINDS).includes(issue.origin.kind)
+    && isText(issue.origin.source)
+    && (issue.origin.eventId === null || typeof issue.origin.eventId === 'string')
+    && isText(issue.reason)
+    && (issue.details === null || isStringArray(issue.details))
+    && isObject(issue.impact)
+    && isStringArray(issue.impact.blockedOperations)
+    && isText(issue.impact.description)
+    && isTimestamp(issue.firstDetectedAt)
+    && isTimestamp(issue.lastDetectedAt)
+    && Number.isInteger(issue.occurrences)
+    && issue.occurrences >= 1
+    && issue.status === 'open';
+}
+
 function loadIssues(filePath) {
   if (!fs.existsSync(filePath)) return [];
   const stored = JSON.parse(fs.readFileSync(filePath, 'utf8'));
-  if (!Array.isArray(stored) || stored.some(issue => !isObject(issue) || !isText(issue.fingerprint))) {
+  if (!Array.isArray(stored) || stored.some(issue => !isStoredIssue(issue))) {
     throw new Error('Registro de inconsistências inválido');
   }
   return stored;
@@ -181,7 +215,6 @@ function listDataIssues() {
     .map(copyIssue);
 }
 
-const SEVERITIES = ['high', 'medium', 'low'];
 const QUERY_LIMITS = Object.freeze({ min: 1, max: 200, fallback: 100 });
 // Tipo e tabela são validados pelo formato, não por uma lista fixa: um tipo bem formado
 // sem fichas no momento devolve lista vazia, sem depender de manter a lista de códigos da P2.
