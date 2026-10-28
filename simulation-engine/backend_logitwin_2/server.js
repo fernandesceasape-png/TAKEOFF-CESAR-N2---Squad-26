@@ -25,6 +25,7 @@ app.get("/", (req, res) => {
       { method: "GET", path: "/operations/state",       description: "Estado operacional consolidado e saúde da fonte simulada" },
       { method: "GET", path: "/data-quality",           description: "Auditoria de inconsistências e operações bloqueadas" },
       { method: "GET", path: "/data-issues",            description: "Registro de inconsistências com filtros (análise SAP/AMS)" },
+      { method: "POST", path: "/data-issues/:issueId/actions", description: "Registrar análise, resolução ou reabertura com histórico" },
       { method: "GET", path: "/sap/status",             description: "Status da sincronização S/4HANA" },
       { method: "GET", path: "/containers/suggestions", description: "Sugestão inteligente de alocação de contentores" },
       { method: "GET", path: "/events",                 description: "Eventos recentes da simulação (polling com cursor)" },

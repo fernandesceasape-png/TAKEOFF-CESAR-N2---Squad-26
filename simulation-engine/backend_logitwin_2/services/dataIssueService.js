@@ -3,6 +3,7 @@ const path = require('path');
 const { createHash } = require('node:crypto');
 const { writeJsonAtomic } = require('./storageService');
 const { CONTRACT_VERSION, isObject, isText, isTimestamp } = require('../validation/primitives');
+const { STATUSES, validateIssueAction, validWorkflow } = require('../validation/issueActions');
 
 // P5 / H4: registro rastreável das inconsistências. Complementa a auditoria da P2
 // (GET /data-quality), que é recalculada a cada consulta e não guarda histórico.
@@ -25,7 +26,7 @@ const OPERATION_LABELS = Object.freeze({
 const MAX_EXTERNAL_ID_LENGTH = 128;
 const SEVERITIES = ['high', 'medium', 'low'];
 
-const registry = { filePath: null, persist: false, issues: new Map() };
+const registry = { filePath: null, persist: false, degraded: false, issues: new Map() };
 
 // Gravidade derivada do impacto: tira a regra do achismo e acompanha a P2 se o bloqueio mudar.
 function severityFor(blockedOperations) {
@@ -56,9 +57,11 @@ function persist() {
   if (!registry.persist) return;
   try {
     writeJsonAtomic(registry.filePath, [...registry.issues.values()]);
+    registry.degraded = false;
   } catch (error) {
     // Registrar a inconsistência não pode derrubar a simulação nem a ingestão.
     console.error('[data-issues] falha ao gravar o registro:', error.message);
+    registry.degraded = true;
   }
 }
 
@@ -92,7 +95,7 @@ function isStoredIssue(issue) {
     && isTimestamp(issue.lastDetectedAt)
     && Number.isInteger(issue.occurrences)
     && issue.occurrences >= 1
-    && issue.status === 'open';
+    && validWorkflow(issue);
 }
 
 function loadIssues(filePath) {
@@ -101,7 +104,9 @@ function loadIssues(filePath) {
   if (!Array.isArray(stored) || stored.some(issue => !isStoredIssue(issue))) {
     throw new Error('Registro de inconsistências inválido');
   }
-  return stored;
+  if (new Set(stored.map(issue => issue.issueId)).size !== stored.length
+    || new Set(stored.map(issue => issue.fingerprint)).size !== stored.length) throw new Error('Fichas duplicadas no registro');
+  return stored.map(issue => ({ ...issue, version: issue.version ?? 1, history: issue.history ?? [] }));
 }
 
 // Chamado na subida real do servidor. Sem isso o registro funciona só em memória,
@@ -109,12 +114,14 @@ function loadIssues(filePath) {
 function initDataIssueRegistry({ filePath = process.env.DATA_ISSUES_PATH || DEFAULT_PATH } = {}) {
   registry.filePath = filePath;
   registry.issues = new Map();
+  registry.degraded = false;
   try {
     for (const issue of loadIssues(filePath)) registry.issues.set(issue.fingerprint, issue);
     registry.persist = true;
   } catch (error) {
     // Arquivo corrompido: não sobrescreve o histórico; segue só em memória até alguém corrigir.
     registry.persist = false;
+    registry.degraded = true;
     console.error('[data-issues] registro não carregado; gravação desativada:', error.message);
   }
 }
@@ -127,6 +134,12 @@ function registerIssue({ type, origin, entity, reason, blockedOperations = [], d
   const existing = registry.issues.get(fingerprint);
 
   if (existing) {
+    if (existing.status === 'resolved') {
+      existing.history.push({ action: 'reopen', author: 'Sistema', at: now,
+        analysis: 'Inconsistência detectada novamente na fonte.', fromStatus: 'resolved', toStatus: 'open' });
+      existing.status = 'open';
+    }
+    existing.version += 1;
     existing.lastDetectedAt = now;
     existing.occurrences = Math.min(existing.occurrences + 1, Number.MAX_SAFE_INTEGER);
     persist();
@@ -148,6 +161,8 @@ function registerIssue({ type, origin, entity, reason, blockedOperations = [], d
     lastDetectedAt: now,
     occurrences: 1,
     status: 'open',
+    version: 1,
+    history: [],
   };
   registry.issues.set(fingerprint, issue);
   persist();
@@ -219,6 +234,7 @@ const QUERY_LIMITS = Object.freeze({ min: 1, max: 200, fallback: 100 });
 // Tipo e tabela são validados pelo formato, não por uma lista fixa: um tipo bem formado
 // sem fichas no momento devolve lista vazia, sem depender de manter a lista de códigos da P2.
 const QUERY_RULES = Object.freeze({
+  status: { check: v => STATUSES.includes(v), message: 'status deve ser open, analyzed ou resolved' },
   from: { check: isTimestamp, message: 'from deve ser um timestamp ISO UTC com milissegundos' },
   to: { check: isTimestamp, message: 'to deve ser um timestamp ISO UTC com milissegundos' },
   type: { check: v => /^[A-Z][A-Z_]{0,63}$/.test(v), message: 'type deve ser um código como OVER_CAPACITY' },
@@ -255,7 +271,8 @@ function parseQuery(query) {
 
 // "Ativo no período": começou antes do fim e ainda foi visto depois do início.
 function matchesQuery(issue, filters) {
-  return (!filters.from || issue.lastDetectedAt >= filters.from)
+  return (!filters.status || issue.status === filters.status)
+    && (!filters.from || issue.lastDetectedAt >= filters.from)
     && (!filters.to || issue.firstDetectedAt <= filters.to)
     && (!filters.type || issue.type === filters.type)
     && (!filters.severity || issue.severity === filters.severity)
@@ -282,6 +299,8 @@ function queryDataIssues(query = {}) {
 
   return {
     contractVersion: CONTRACT_VERSION,
+    registry: { status: registry.degraded ? 'degraded' : registry.persist ? 'persistent' : 'memory',
+      writable: registry.persist },
     generatedAt: new Date().toISOString(),
     total: all.length,
     matched: matched.length,
@@ -298,7 +317,45 @@ function queryDataIssues(query = {}) {
   };
 }
 
+function workflowError(status, message, details) {
+  return Object.assign(new Error(message), { status, ...(details && { details }) });
+}
+
+// Ação humana só é confirmada depois de gravar. O histórico nunca altera a fonte
+// nem serve como autorização para ignorar o validador operacional.
+function recordIssueAction(issueId, body) {
+  const errors = validateIssueAction(body);
+  if (errors.length) throw workflowError(400, 'Ação de inconsistência inválida', errors);
+  const current = [...registry.issues.values()].find(issue => issue.issueId === issueId);
+  if (!current) throw workflowError(404, 'Ficha não encontrada.');
+  if (current.version !== body.expectedVersion) throw workflowError(409, 'A ficha mudou. Atualize e confira o histórico antes de salvar novamente.');
+  if ((body.action === 'reopen' && current.status === 'open')
+    || (body.action !== 'reopen' && current.status === 'resolved')) throw workflowError(409, 'Transição inválida para o status atual da ficha.');
+  if (!registry.persist) throw workflowError(503, 'Registro indisponível para gravação.');
+  const next = copyIssue(current);
+  next.status = { analyze: 'analyzed', resolve: 'resolved', reopen: 'open' }[body.action];
+  next.version += 1;
+  const entry = { action: body.action, at: new Date().toISOString(), author: body.author.trim(),
+    analysis: body.analysis.trim(), fromStatus: current.status, toStatus: next.status };
+  if (body.action === 'resolve') {
+    entry.resolution = body.resolution.trim();
+    entry.sourceCorrection = { reference: body.sourceCorrection.reference.trim(), description: body.sourceCorrection.description.trim() };
+  }
+  next.history.push(entry);
+  const values = [...registry.issues.values()].map(issue => issue === current ? next : issue);
+  try { writeJsonAtomic(registry.filePath, values); }
+  catch (error) {
+    registry.degraded = true;
+    console.error('[data-issues] ação não gravada:', error.message);
+    throw workflowError(503, 'Não foi possível gravar a ação.');
+  }
+  registry.issues.set(current.fingerprint, next);
+  registry.degraded = false;
+  return publicIssue(next);
+}
+
 module.exports = {
+  recordIssueAction,
   ORIGIN_KINDS,
   initDataIssueRegistry,
   registerIssue,

@@ -3,6 +3,8 @@
 import { Fragment, useEffect, useState } from "react";
 import { clsx } from "clsx";
 import { useDataIssues } from "@/hooks/useDataIssues";
+import { DataIssueWorkflow } from "./DataIssueWorkflow";
+import { STATUS_LABELS } from "@/lib/issueWorkflow";
 import {
   EMPTY_DATA_ISSUE_FILTERS, ORIGIN_LABELS, SEVERITY_LABELS,
   entityLabel, formatRecifeDateTime, hasActiveFilters, tableLabel, typeLabel,
@@ -17,12 +19,12 @@ const SEVERITY_STYLES: Record<IssueSeverity, { card: string; badge: string; dot:
 const SEVERITIES: IssueSeverity[] = ["high", "medium", "low"];
 const RECORD_ID_DEBOUNCE_MS = 400;
 
-// Painel da persona Rafael (analista SAP/AMS): somente leitura nesta etapa.
-// Análise e resolução das fichas entram no item 3 do card P5.
+// Persona Rafael: consulta, análise e resolução com histórico preservado.
 export function DataIssuesPanel() {
   const [filters, setFilters] = useState<DataIssueFilters>(EMPTY_DATA_ISSUE_FILTERS);
   const [recordIdDraft, setRecordIdDraft] = useState("");
   const [expanded, setExpanded] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const { data, loading, error, refetch } = useDataIssues(filters);
 
   // Digitar o identificador não dispara uma consulta por tecla.
@@ -52,6 +54,10 @@ export function DataIssuesPanel() {
           </button>
         </div>
       </header>
+      {notice && <p role="status" className="mt-3 text-xs text-green-800">{notice}</p>}
+      {data && data.registry.status !== "persistent" && <p role="alert" className="mt-3 rounded-lg bg-amber-50 p-3 text-xs text-amber-900">
+        {data.registry.status === "degraded" ? "O histórico não está totalmente disponível ou houve falha ao gravar. As fichas exibidas podem estar incompletas; não representam ausência de problemas." : "Registro somente em memória: as detecções não estão sendo gravadas e as ações estão desabilitadas."}
+      </p>}
 
       {/* Resumo por gravidade: clicar filtra por aquela gravidade */}
       <div className="mt-4 grid grid-cols-3 gap-2">
@@ -71,6 +77,8 @@ export function DataIssuesPanel() {
 
       {/* Filtros (H4 cenário 2: período, tipo, gravidade, entidade) */}
       <div className="mt-4 flex flex-wrap items-end gap-3">
+        <SelectFilter label="Status" value={filters.status ?? ""} onChange={value => setFilter("status", value)}
+          options={Object.entries(STATUS_LABELS)} />
         <FilterField label="De">
           <input type="date" aria-label="Período: data inicial" value={filters.fromDay}
             onChange={event => setFilter("fromDay", event.target.value)} className={inputClass} />
@@ -97,20 +105,19 @@ export function DataIssuesPanel() {
       </div>
 
       <div className="mt-4">
+        {error && <div role="alert" className="mb-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-800">
+          <p className="font-semibold">Não foi possível consultar as inconsistências.</p>
+          <p className="mt-1">{error}</p>
+          {data && <p className="mt-1">Última consulta válida: {formatRecifeDateTime(data.generatedAt)}. A exibição foi preservada, mas está desatualizada. Ações ficam indisponíveis até recuperar a consulta.</p>}
+          <button type="button" onClick={refetch} className="mt-2 font-semibold underline">Tentar de novo</button>
+        </div>}
         {loading && !data && !error ? (
           <p className="flex items-center gap-2 text-sm text-slate-400">
             <span className="w-2 h-2 rounded-full bg-slate-300 animate-pulse" /> Consultando inconsistências…
           </p>
-        ) : error ? (
-          // Erro nunca é apresentado como "nenhuma inconsistência".
-          <div role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-800">
-            <p className="font-semibold">Não foi possível consultar as inconsistências.</p>
-            <p className="mt-1">{error}</p>
-            <button type="button" onClick={refetch} className="mt-2 font-semibold underline">Tentar de novo</button>
-          </div>
-        ) : !data ? null : data.total === 0 ? (
+        ) : !data || (error && data.total === 0) ? null : data.total === 0 ? (
           <p className="rounded-xl border border-green-200 bg-green-50 p-4 text-sm text-green-800">
-            Nenhuma inconsistência registrada até agora.
+            {data.registry.status === "degraded" ? "Não foi possível recuperar o histórico completo de inconsistências." : "Nenhuma inconsistência registrada até agora."}
           </p>
         ) : data.matched === 0 ? (
           <p className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-600">
@@ -130,6 +137,7 @@ export function DataIssuesPanel() {
                   <tr className="border-b border-slate-200">
                     <th className="py-2 pr-3 font-semibold">Gravidade</th>
                     <th className="py-2 pr-3 font-semibold">Tipo</th>
+                    <th className="py-2 pr-3 font-semibold">Status</th>
                     <th className="py-2 pr-3 font-semibold">Entidade</th>
                     <th className="py-2 pr-3 font-semibold">Origem</th>
                     <th className="py-2 pr-3 font-semibold">Última detecção</th>
@@ -140,6 +148,7 @@ export function DataIssuesPanel() {
                 <tbody>
                   {data.value.map(issue => (
                     <IssueRow key={issue.issueId} issue={issue} open={expanded === issue.issueId}
+                      writable={data.registry.writable && !error} onSaved={() => { setNotice("Ação gravada. Consulte o histórico ou filtre por status para acompanhar a ficha."); refetch(); }}
                       onToggle={() => setExpanded(current => current === issue.issueId ? null : issue.issueId)} />
                   ))}
                 </tbody>
@@ -152,7 +161,7 @@ export function DataIssuesPanel() {
   );
 }
 
-function IssueRow({ issue, open, onToggle }: { issue: DataIssue; open: boolean; onToggle: () => void }) {
+function IssueRow({ issue, open, onToggle, writable, onSaved }: { issue: DataIssue; open: boolean; onToggle: () => void; writable: boolean; onSaved: () => void }) {
   const style = SEVERITY_STYLES[issue.severity];
   const detailsId = `issue-details-${issue.issueId}`;
   return (
@@ -167,6 +176,7 @@ function IssueRow({ issue, open, onToggle }: { issue: DataIssue; open: boolean; 
           <span className="block text-slate-900">{typeLabel(issue.type)}</span>
           <code className="text-[11px] text-slate-400">{issue.type}</code>
         </td>
+        <td className="py-2 pr-3 text-slate-700">{STATUS_LABELS[issue.status]}</td>
         <td className="py-2 pr-3">
           <span className="block text-slate-900">{entityLabel(issue)}</span>
           <span className="text-xs text-slate-500">{tableLabel(issue.entity.table)}</span>
@@ -181,7 +191,7 @@ function IssueRow({ issue, open, onToggle }: { issue: DataIssue; open: boolean; 
       </tr>
       {open && (
         <tr id={detailsId} className="border-b border-slate-100 bg-slate-50">
-          <td colSpan={7} className="px-3 py-3">
+          <td colSpan={8} className="px-3 py-3">
             <dl className="grid gap-x-6 gap-y-2 text-xs text-slate-700 md:grid-cols-2">
               <Detail term="Motivo">{issue.reason}</Detail>
               <Detail term="Impacto">{issue.impact.description}</Detail>
@@ -196,6 +206,7 @@ function IssueRow({ issue, open, onToggle }: { issue: DataIssue; open: boolean; 
                 </Detail>
               )}
             </dl>
+            <DataIssueWorkflow issue={issue} writable={writable} onSaved={onSaved} />
           </td>
         </tr>
       )}

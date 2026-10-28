@@ -2,7 +2,7 @@
 
 **Versão: 1.0.0.** Item 1 do card P5: registrar entidade, evento de origem, tipo, gravidade, data e impacto de cada inconsistência. Persona: Rafael, analista SAP/AMS ([glossário](../regras-operacionais/glossario-sap-ams.md)). História: H4 do [mapa H1–H4](../regras-operacionais/mapa-historias-h1-h4.md).
 
-> Status: **registro (item 1) e consulta com painel (item 2) implementados**. Análise/resolução (item 3) pendente. A regra de gravidade da seção 4 é proposta da P5 e precisa ser validada com o squad e o instrutor.
+> Status: **itens 1–5 implementados e cobertos por testes**: registro, consulta, tratamento com histórico e verificação dos bloqueios. A regra de gravidade da seção 4 permanece proposta da P5, sujeita à validação do squad e do instrutor.
 
 ## 1. Relação com a P2
 
@@ -33,7 +33,9 @@ A P5 **registra** cada inconsistência numa ficha persistente, com identificador
   "firstDetectedAt": "2026-10-27T21:55:25.120Z",
   "lastDetectedAt": "2026-10-27T21:55:31.480Z",
   "occurrences": 2,
-  "status": "open"
+  "status": "open",
+  "version": 2,
+  "history": []
 }
 ```
 
@@ -50,7 +52,9 @@ A P5 **registra** cada inconsistência numa ficha persistente, com identificador
 | `impact` | objeto | `blockedOperations` (`orders`, `simulation`, `recommendation`, `telemetry`) e `description` legível |
 | `firstDetectedAt` / `lastDetectedAt` | ISO 8601 UTC com ms | Primeira e última detecção. Exibição em `America/Recife` ([SLAs](../regras-operacionais/sla-definicoes.md)) |
 | `occurrences` | inteiro ≥ 1 | Quantas vezes o mesmo problema foi detectado |
-| `status` | `open` | Nesta versão toda ficha nasce e permanece `open`. O item 3 acrescenta análise e resolução |
+| `status` | `open`, `analyzed`, `resolved` | Situação do tratamento; não é autorização para ignorar validação |
+| `version` | inteiro ≥ 1 | Incrementado a cada detecção e ação; impede sobrescrever uma ficha desatualizada |
+| `history` | array | Ações em ordem de gravação, com autoria declarada, horário do servidor e transição de status |
 
 ## 3. Origens
 
@@ -77,6 +81,8 @@ Derivada do impacto, para acompanhar a P2 se o bloqueio de um código mudar. Tr�
 
 O mesmo problema detectado de novo não cria outra ficha: atualiza `lastDetectedAt` e soma 1 em `occurrences`. A auditoria roda a cada subida, então `occurrences` conta também as subidas em que o problema continuava na fonte.
 
+Uma nova detecção de ficha **resolvida** a reabre automaticamente. Uma entrada `reopen`, de autoria `Sistema`, preserva o histórico anterior e explica a recorrência. A análise ainda em andamento (`analyzed`) é mantida. O fingerprint inclui o índice da linha: reordenar a fonte pode gerar outra ficha; não há reconciliação por identidade global entre arquivos diferentes.
+
 | Origem | Fingerprint |
 |---|---|
 | `source_audit` | tipo, fonte, tabela, `recordId`, `index`, campo e operações bloqueadas. As operações separam a ambiguidade que a P2 registra uma vez para `orders` e outra para `recommendation` |
@@ -90,8 +96,11 @@ O mesmo problema detectado de novo não cria outra ficha: atualiza `lastDetected
 - Gerado em execução e ignorado no git; não é fixture.
 - O registro grava em disco só depois de `initDataIssueRegistry()`, chamado na subida real (`npm start`). Testes que carregam o `server.js` não alteram o arquivo real.
 - `POST /simulation/reset` **não** apaga as fichas: o histórico é mantido.
-- Falha ao gravar não derruba a simulação nem a ingestão: a ficha fica em memória e o erro vai para o log.
-- Arquivo ilegível ou com formato inválido na subida não é sobrescrito: a gravação é desativada e o erro vai para o log.
+- Falha ao gravar uma **detecção automática** não derruba a simulação nem a ingestão: a ficha fica em memória e o registro sinaliza `degraded` na consulta/painel.
+- Uma **ação humana** só altera a memória e retorna sucesso depois da gravação atômica. Falha de escrita retorna `503`; não confirma análise/resolução.
+- Arquivo ilegível ou com formato inválido na subida não é sobrescrito: a gravação é desativada, o erro vai para o log e o painel avisa que o histórico pode estar incompleto. Recuperar o arquivo e reiniciar para reativar.
+- Fichas antigas `open`, sem `version`/`history`, são migradas para versão 1 e histórico vazio. Não se fabricam ações passadas. Históricos inválidos ou fichas duplicadas impedem a carga do arquivo.
+- Persistência local em arquivo para **um processo de backend**. Não oferece transação entre múltiplos servidores nem autenticação de analistas.
 
 ## 7. Consulta: `GET /data-issues`
 
@@ -109,6 +118,7 @@ Opcionais, combinados por **E**. Parâmetro desconhecido, vazio, repetido ou for
 | `table` | Nome em minúsculas, como `vekp_units` | `entity.table` |
 | `recordId` | Texto exato, até 128 caracteres | `entity.recordId` |
 | `origin` | Um dos `origin.kind` da seção 3 | `origin.kind` |
+| `status` | `open`, `analyzed`, `resolved` | Situação atual do tratamento; omitido consulta todas |
 | `limit` | Inteiro de 1 a 200; padrão 100 | Tamanho da lista |
 
 `type` e `table` são validados pelo formato, não por uma lista fixa: um código bem formado sem fichas no momento devolve lista vazia.
@@ -120,6 +130,7 @@ Opcionais, combinados por **E**. Parâmetro desconhecido, vazio, repetido ou for
 ```json
 {
   "contractVersion": "1.0.0",
+  "registry": { "status": "persistent", "writable": true },
   "generatedAt": "2026-10-27T22:09:30.000Z",
   "total": 6,
   "matched": 1,
@@ -137,6 +148,7 @@ Opcionais, combinados por **E**. Parâmetro desconhecido, vazio, repetido ou for
 
 | Campo | Significado |
 |---|---|
+| `registry` | `persistent`, `memory` ou `degraded`; `writable` indica se ações podem tentar gravar. `degraded` não significa fonte sem problemas. Uma falha transitória pode permitir nova tentativa; arquivo corrompido desabilita escrita |
 | `total` | Fichas registradas, sem filtro |
 | `matched` | Fichas que atendem aos filtros |
 | `count` | Fichas devolvidas em `value` (`matched` cortado por `limit`) |
@@ -149,8 +161,59 @@ Opcionais, combinados por **E**. Parâmetro desconhecido, vazio, repetido ou for
 Seção "Inconsistências de dados" no fim do dashboard, para a persona Rafael (analista SAP/AMS). O frontend usa o proxy `/api/data-issues`, como os outros painéis de dados SAP, e atualiza a cada 60 s.
 
 - Cartões por gravidade; clicar num cartão filtra por ela.
-- Filtros de período (dias de Recife), tipo, gravidade, tabela, registro e origem, com "Limpar filtros".
+- Filtros de período (dias de Recife), tipo, gravidade, tabela, registro, origem e status, com "Limpar filtros".
 - Tabela com uma linha por ficha e detalhes expansíveis: motivo, impacto, primeira detecção, fonte e evento de origem, identificador da ficha e erros de validação.
 - Horários sempre em `America/Recife`, independentemente do fuso do navegador.
 - Estados distintos para "nenhuma inconsistência registrada", "nenhuma com estes filtros" e "não foi possível consultar". Erro nunca aparece como lista vazia.
-- Somente leitura: analisar e resolver uma ficha é o item 3.
+- Em **Detalhes**, consultar o histórico e registrar análise, resolução ou reabertura. A resolução exige responsável, análise, resolução e referência/descrição da correção na fonte.
+- Formulário preservado ao falhar; versão desatualizada solicita atualizar e conferir o histórico. Não há reenvio automático de ações.
+
+## 9. Tratamento: `POST /data-issues/:issueId/actions`
+
+Registra evidência do tratamento feito pelo analista. **Não escreve no SAP nem altera `data/data.json`.** A autoria é informada pelo analista, não identidade autenticada. Uso no ambiente local confiável; acesso compartilhado em produção requer autenticação, autorização e armazenamento apropriado.
+
+Exemplo de resolução (substituir a versão pela devolvida na consulta):
+
+```json
+{
+  "action": "resolve",
+  "expectedVersion": 2,
+  "author": "Analista responsável",
+  "analysis": "Conferido o peso da carga na fonte de origem.",
+  "resolution": "Valor corrigido na fonte e conferido pelo responsável.",
+  "sourceCorrection": {
+    "reference": "CHG-123 / revisão da fonte",
+    "description": "Descrição da alteração efetivamente aplicada na fonte."
+  }
+}
+```
+
+| Ação | Transição | Campos |
+|---|---|---|
+| `analyze` | aberta/analisada → analisada | `expectedVersion`, `author`, `analysis` |
+| `resolve` | aberta/analisada → resolvida | campos acima + `resolution`, `sourceCorrection.reference`, `sourceCorrection.description` |
+| `reopen` | analisada/resolvida → aberta | `expectedVersion`, `author`, `analysis` (motivo) |
+
+Limites: responsável 120 caracteres; análise/resolução/descrição 2000; referência 300. Texto vazio, campos inesperados e tipos inválidos são recusados. Horário e status final são definidos pelo servidor. Os campos da ficha original não podem ser editados por esta rota.
+
+Retorna `200` com a ficha pública atualizada (sem fingerprint), `400` para entrada inválida, `404` para ficha inexistente, `409` para versão/transição incompatível e `503` se não conseguiu gravar. Todas as respostas usam `no-store`. O frontend aplica timeout de 5 s no proxy e 8 s no formulário. Se houver timeout, **consultar o histórico antes de tentar novamente**, pois a gravação pode ter terminado.
+
+Requisições de páginas externas são rejeitadas: proxy exige a mesma origem; backend permite navegador local em `http://localhost:3000` ou `http://127.0.0.1:3000`. Clientes locais sem `Origin` continuam permitidos; isso não equivale a autenticação.
+
+## 10. Bloqueios e cenários de aceite
+
+O status da ficha é administrativo. **Resolver não remove quarentena**: catálogo da simulação e sugestões passam pelo validador da P2 independentemente do histórico. A fonte é carregada ao iniciar o processo; depois de corrigir o arquivo de origem, reiniciar o backend para recarregar e auditar. Se o problema persistir, a ficha é reaberta. Se desaparecer, apenas uma ação humana registrada fecha a ficha.
+
+| Cenário | Resultado verificado |
+|---|---|
+| Peso ausente/nulo, unidade vazia, entrega sem pedido, pedido com doca inválida | Ficha rastreável; entrega excluída do catálogo que alimenta o risco; nenhuma sugestão viável |
+| ID repetido com pesos divergentes | Todas as ocorrências em quarentena, sem escolher arbitrariamente uma delas |
+| Dois contêineres utilizáveis para a mesma entrega | Recomendação bloqueada; identidade do contêiner fica `null` na simulação |
+| Peso da carga acima da capacidade útil ou local desconhecido | Contêiner fora dos candidatos; não há capacidade padrão nem coordenada (0,0) inventada |
+| Fonte sem estrutura obrigatória ou medidas de risco ausentes/inválidas | Erro/indisponibilidade; não se produz risco normal a partir de valor inválido |
+| Resolução sem corrigir fonte | O bloqueio continua; nova auditoria reabre a ficha |
+| Gravação falha, versão antiga, histórico corrompido | Sem confirmação falsa e sem sobrescrever histórico |
+
+Os bloqueios são **por operação**: localização e capacidade do contêiner não invalidam por si o peso válido da entrega usado para simular descarga. Mantêm-se a fórmula validada pelo cliente e a comparação `capacidade útil - brgew` (peso bruto da carga, sem tara do contêiner). Não se inventa igualdade entre `lfimg` e `brgew`, nem se implementa o motor preditivo da P7 nesta entrega.
+
+Testes: `tests/data-issue-workflow.test.js`, `tests/p5-quarantine.test.js`, `tests/data-issues.test.js` e `src/lib/issueWorkflow.test.mjs`. Procedimento completo em [TESTING.md](../../TESTING.md).

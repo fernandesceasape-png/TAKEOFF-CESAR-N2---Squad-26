@@ -6,6 +6,7 @@
  */
 
 import { NextResponse, type NextRequest } from "next/server";
+import { isDataIssuesResponse } from "@/lib/issueWorkflow";
 
 const BACKEND_URL = process.env.BACKEND_URL ?? "http://localhost:3001";
 const BACKEND_TIMEOUT_MS = 5_000;
@@ -45,14 +46,7 @@ export async function GET(request: NextRequest) {
       return errorResponse(LOAD_ERROR, 502);
     }
 
-    const hasExpectedShape = body
-      && Array.isArray(body.value)
-      && body.summary
-      && typeof body.summary === "object"
-      && body.options
-      && typeof body.options === "object";
-
-    if (!hasExpectedShape) {
+    if (!isDataIssuesResponse(body)) {
       console.error("[API /data-issues] resposta do backend fora do contrato");
       return errorResponse(LOAD_ERROR, 502);
     }

@@ -176,4 +176,9 @@ Cada inconsistência vira uma ficha com tipo, gravidade, entidade, origem, impac
 - O mesmo problema não duplica: atualiza `lastDetectedAt` e `occurrences`. O reset da simulação não apaga as fichas.
 - Só grava em disco na subida real (`npm start`); os testes usam arquivos temporários.
 - `GET /data-quality` (P2) não muda.
-- `GET /data-issues`: consulta com filtros `from`, `to`, `type`, `severity`, `table`, `recordId`, `origin` e `limit`. Exibida no painel "Inconsistências de dados" do dashboard.
+- `GET /data-issues`: consulta com filtros `from`, `to`, `type`, `severity`, `table`, `recordId`, `origin`, `status` e `limit`. Exibida no painel "Inconsistências de dados" do dashboard.
+- Em **Detalhes**, registrar análise ou resolução, responsável e referência/descrição da correção na fonte. Fichas resolvidas continuam acessíveis pelo filtro de status e podem ser reabertas.
+- `POST /data-issues/:issueId/actions`: registra `analyze`, `resolve` ou `reopen`, com `expectedVersion`. Versão antiga/transição inválida retorna `409`; erro de gravação retorna `503` sem confirmar a ação.
+- O histórico é administrativo: não altera SAP/dump nem libera dados em quarentena. Corrigir a fonte e reiniciar para recarregar/auditar; se o problema persistir, a ficha resolvida reabre automaticamente.
+- `registry.status` informa persistência normal, somente memória ou falha. Arquivo corrompido é preservado e bloqueia ações até recuperação. Identidade do responsável é declarada, sem autenticação neste MVP local; não publicar a API de escrita como serviço aberto.
+- Testes de aceite: `tests/data-issue-workflow.test.js` (histórico, persistência e concorrência) e `tests/p5-quarantine.test.js` (consumidores reais de risco/recomendação com dados ausentes, duplicados, referências inválidas e contradições).

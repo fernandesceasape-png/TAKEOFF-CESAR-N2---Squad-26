@@ -29,7 +29,7 @@ export function buildDataIssuesQuery(filters: DataIssueFilters): { query: string
   if (from && to && from.from > to.to) return { query: "", error: "A data inicial deve ser anterior ou igual à final." };
   if (from) params.set("from", from.from);
   if (to) params.set("to", to.to);
-  for (const key of ["type", "severity", "table", "origin"] as const) if (filters[key]) params.set(key, filters[key]);
+  for (const key of ["type", "severity", "table", "origin", "status"] as const) if (filters[key]) params.set(key, filters[key]);
   const recordId = filters.recordId.trim();
   if (recordId) params.set("recordId", recordId);
   return { query: params.toString(), error: null };

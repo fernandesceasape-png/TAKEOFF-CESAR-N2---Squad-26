@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback, useRef } from "react";
 import { buildDataIssuesQuery } from "@/lib/dataIssues";
+import { isDataIssuesResponse } from "@/lib/issueWorkflow";
 import type { DataIssueFilters, DataIssuesResponse } from "@/types/dataIssues";
 
 const POLLING_INTERVAL_MS = 60_000;
@@ -67,14 +68,8 @@ export function useDataIssues(filters: DataIssueFilters): UseDataIssuesReturn {
         throw new Error(friendlyMessage(serverMessage));
       }
 
-      const hasExpectedShape = body
-        && Array.isArray(body.value)
-        && body.summary
-        && typeof body.summary === "object"
-        && body.options
-        && typeof body.options === "object";
-
-      if (!hasExpectedShape) throw new Error(LOAD_ERROR);
+      if (!isDataIssuesResponse(body)) throw new Error(LOAD_ERROR);
+      if (controller.signal.aborted || controllerRef.current !== controller) return;
 
       setData(body as DataIssuesResponse);
       setError(null);
