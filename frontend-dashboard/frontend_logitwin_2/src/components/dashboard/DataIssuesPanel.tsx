@@ -148,6 +148,7 @@ export function DataIssuesPanel() {
                 <tbody>
                   {data.value.map(issue => (
                     <IssueRow key={issue.issueId} issue={issue} open={expanded === issue.issueId}
+                      onRefresh={refetch}
                       writable={data.registry.writable && !error} onSaved={() => { setNotice("Ação gravada. Consulte o histórico ou filtre por status para acompanhar a ficha."); refetch(); }}
                       onToggle={() => setExpanded(current => current === issue.issueId ? null : issue.issueId)} />
                   ))}
@@ -161,7 +162,7 @@ export function DataIssuesPanel() {
   );
 }
 
-function IssueRow({ issue, open, onToggle, writable, onSaved }: { issue: DataIssue; open: boolean; onToggle: () => void; writable: boolean; onSaved: () => void }) {
+function IssueRow({ issue, open, onToggle, writable, onSaved, onRefresh }: { issue: DataIssue; open: boolean; onToggle: () => void; writable: boolean; onSaved: () => void; onRefresh: () => void }) {
   const style = SEVERITY_STYLES[issue.severity];
   const detailsId = `issue-details-${issue.issueId}`;
   return (
@@ -206,7 +207,7 @@ function IssueRow({ issue, open, onToggle, writable, onSaved }: { issue: DataIss
                 </Detail>
               )}
             </dl>
-            <DataIssueWorkflow issue={issue} writable={writable} onSaved={onSaved} />
+            <DataIssueWorkflow issue={issue} writable={writable} onSaved={onSaved} onRefresh={onRefresh} />
           </td>
         </tr>
       )}

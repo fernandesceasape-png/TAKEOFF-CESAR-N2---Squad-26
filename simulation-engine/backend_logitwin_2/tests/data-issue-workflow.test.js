@@ -19,6 +19,17 @@ const resolution = version => ({ action: 'resolve', expectedVersion: version, au
   analysis: 'Emissor reenviava o mesmo evento.', resolution: 'Emissor corrigido e reenvio conferido.',
   sourceCorrection: { reference: 'CHG-TESTE-01', description: 'Ajustado o emissor na fonte de teste.' } });
 
+test('índice negativo persistido é recusado sem sobrescrever o histórico', t => {
+  const { filePath } = setup(t);
+  const stored = issues.listDataIssues(); stored[0].entity.index = -1;
+  const raw = JSON.stringify(stored); fs.writeFileSync(filePath, raw);
+  t.mock.method(console, 'error', () => {});
+  issues.initDataIssueRegistry({ filePath });
+  assert.equal(issues.queryDataIssues().registry.status, 'degraded');
+  assert.equal(issues.queryDataIssues().total, 0);
+  assert.equal(fs.readFileSync(filePath, 'utf8'), raw);
+});
+
 test('análise e resolução preservam autoria, correção e histórico após reinício', t => {
   const { filePath, issue } = setup(t);
   const analyzed = issues.recordIssueAction(issue.issueId, analysis(issue.version));

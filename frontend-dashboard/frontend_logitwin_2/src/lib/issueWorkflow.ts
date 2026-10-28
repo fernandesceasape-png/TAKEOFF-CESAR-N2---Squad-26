@@ -1,6 +1,9 @@
 import type { DataIssue, DataIssuesResponse, IssueStatus } from "../types/dataIssues";
 
 export const STATUS_LABELS: Record<IssueStatus, string> = { open: "Aberta", analyzed: "Analisada", resolved: "Resolvida" };
+export function availableIssueActions(status: IssueStatus): IssueActionDraft["action"][] {
+  return status === "resolved" ? ["reopen"] : status === "analyzed" ? ["analyze", "resolve", "reopen"] : ["analyze", "resolve"];
+}
 const object = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
 const text = (v: unknown): v is string => typeof v === "string" && v.trim().length > 0;
 const strings = (v: unknown): v is string[] => Array.isArray(v) && v.every(text);
@@ -68,4 +71,17 @@ export function issueActionError(statusCode: number): string {
 export function prepareIssueAction(draft: IssueActionDraft, base: Pick<DataIssue, "version" | "status">, latest: DataIssue) {
   if (base.version !== latest.version || base.status !== latest.status) return { body: null, error: "A ficha mudou durante a edição. Confira o histórico e revise a ação antes de continuar." };
   return buildIssueAction({ ...draft, action: base.status === "resolved" ? "reopen" : draft.action }, base.version);
+}
+
+// Só mensagens geradas pelo fluxo chegam ao operador; erros de rede/parser são genéricos.
+export async function submitIssueAction(issueId: string, payload: unknown, fetcher: typeof fetch = fetch) {
+  try {
+    const response = await fetcher(`/api/data-issues/${encodeURIComponent(issueId)}/actions`, {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload), signal: AbortSignal.timeout(8000),
+    });
+    if (!response.ok) return { issue: null, error: issueActionError(response.status), conflict: response.status === 409 };
+    const body: unknown = await response.json();
+    if (!isDataIssue(body)) return { issue: null, error: issueActionError(503), conflict: false };
+    return { issue: body, error: null, conflict: false };
+  } catch { return { issue: null, error: issueActionError(503), conflict: false }; }
 }

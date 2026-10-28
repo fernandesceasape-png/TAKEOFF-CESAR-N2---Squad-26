@@ -2,6 +2,25 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 const lib = await import('./issueWorkflow.ts');
 
+test('ações permitem reabrir analisada sem exigir resolução', () => {
+  assert.deepEqual(lib.availableIssueActions('open'), ['analyze', 'resolve']);
+  assert.deepEqual(lib.availableIssueActions('analyzed'), ['analyze', 'resolve', 'reopen']);
+  assert.deepEqual(lib.availableIssueActions('resolved'), ['reopen']);
+});
+test('resposta HTML ou vazia e exceção desconhecida nunca vazam texto técnico', async () => {
+  for (const fetcher of [async () => new Response('<html>erro</html>'), async () => new Response(''), async () => { throw new Error('detalhe técnico privado'); }]) {
+    const result = await lib.submitIssueAction('ISS-123456789012', {}, fetcher);
+    assert.equal(result.error, lib.issueActionError(503));
+    assert.equal(result.issue, null);
+  }
+});
+test('409 ativa conflito explícito sem confirmar ação', async () => {
+  const result = await lib.submitIssueAction('ISS-123456789012', {}, async () => new Response('{}', { status: 409 }));
+  assert.equal(result.conflict, true);
+  assert.equal(result.issue, null);
+  assert.equal(result.error, lib.issueActionError(409));
+});
+
 const issue = { issueId: 'ISS-123456789012', type: 'OVER_CAPACITY', severity: 'medium',
   entity: { table: 'vekp_units', recordId: 'C1', index: 0, field: 'brgew' },
   origin: { kind: 'source_audit', source: 'data/data.json', eventId: null }, reason: 'Capacidade excedida', details: null,

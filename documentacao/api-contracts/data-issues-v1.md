@@ -67,6 +67,8 @@ A P5 **registra** cada inconsistência numa ficha persistente, com identificador
 
 Um `eventId` externo só é guardado se for texto de até 128 caracteres; caso contrário fica `null`. Fonte com estrutura inválida continua impedindo a subida do backend (P2), antes de o registro ser gravado.
 
+Na telemetria, `eventId` mantém a semântica idempotente da P3: uma nova requisição com ID já recebido é ignorada, mesmo que o conteúdo seja diferente. A P5 registra `DUPLICATE_EVENT`, sem comparar payloads nem classificar essa divergência como contradição. A cobertura de contradições do item 5 refere-se às regras operacionais da seção 10; comparação de conteúdo de reenvios requer definição adicional de contrato.
+
 ## 4. Gravidade
 
 Derivada do impacto, para acompanhar a P2 se o bloqueio de um código mudar. Três níveis, como o risco ([decisão do mapa H1–H4](../regras-operacionais/mapa-historias-h1-h4.md#decisão)).

@@ -3,36 +3,38 @@
 import { useState } from "react";
 import type { DataIssue } from "@/types/dataIssues";
 import { formatRecifeDateTime } from "@/lib/dataIssues";
-import { prepareIssueAction, isDataIssue, issueActionError, STATUS_LABELS, type IssueActionDraft } from "@/lib/issueWorkflow";
+import { prepareIssueAction, submitIssueAction, availableIssueActions, STATUS_LABELS, type IssueActionDraft } from "@/lib/issueWorkflow";
 
 const emptyDraft: IssueActionDraft = { action: "analyze", author: "", analysis: "", resolution: "", reference: "", correction: "" };
 
-export function DataIssueWorkflow({ issue, writable, onSaved }: { issue: DataIssue; writable: boolean; onSaved: () => void }) {
+export function DataIssueWorkflow({ issue, writable, onSaved, onRefresh }: { issue: DataIssue; writable: boolean; onSaved: () => void; onRefresh: () => void }) {
   const [draft, setDraft] = useState(emptyDraft);
   const [base, setBase] = useState({ version: issue.version, status: issue.status });
   const [saving, setSaving] = useState(false);
+  const [conflict, setConflict] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const action = base.status === "resolved" ? "reopen" : draft.action;
-  const stale = base.version !== issue.version || base.status !== issue.status;
+  const changed = base.version !== issue.version || base.status !== issue.status;
+  const stale = conflict || changed;
   const update = (key: keyof IssueActionDraft, value: string) => setDraft(previous => ({ ...previous, [key]: value }));
   async function save(event: React.FormEvent) {
     event.preventDefault();
+    if (stale) return;
     const result = prepareIssueAction(draft, base, issue);
     if (result.error) { setError(result.error); return; }
     setSaving(true); setError(null);
     try {
-      const response = await fetch(`/api/data-issues/${encodeURIComponent(issue.issueId)}/actions`, {
-        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(result.body),
-        signal: AbortSignal.timeout(8000),
-      });
-      if (!response.ok) throw new Error(issueActionError(response.status));
-      const body: unknown = await response.json();
-      if (!isDataIssue(body)) throw new Error(issueActionError(502));
+      const response = await submitIssueAction(issue.issueId, result.body);
+      if (response.error || !response.issue) {
+        setError(response.error);
+        if (response.conflict) { setConflict(true); onRefresh(); }
+        return;
+      }
+      const body = response.issue;
       setBase({ version: body.version, status: body.status });
       setDraft({ ...emptyDraft, author: draft.author });
       onSaved();
-    } catch (err) { setError(err instanceof Error && err.name !== "TimeoutError" && !(err instanceof TypeError) ? err.message : issueActionError(503)); }
-    finally { setSaving(false); }
+    } finally { setSaving(false); }
   }
 
   return <div className="mt-4 border-t border-slate-200 pt-4">
@@ -49,16 +51,17 @@ export function DataIssueWorkflow({ issue, writable, onSaved }: { issue: DataIss
     {!writable && <p role="alert" className="mt-3 text-xs text-amber-800">O registro não está disponível para gravação. O histórico precisa ser recuperado antes de registrar ações.</p>}
     {stale && <div role="alert" className="mt-3 rounded-lg bg-amber-50 p-3 text-xs text-amber-900">
       A ficha mudou durante a edição. Confira o histórico antes de continuar. Seu rascunho foi preservado.
-      <button type="button" disabled={saving || !writable} className="ml-2 font-semibold underline" onClick={() => {
+      {conflict && !changed && <button type="button" onClick={onRefresh} className="ml-2 font-semibold underline">Atualizar ficha</button>}
+      <button type="button" disabled={saving || !writable || (conflict && !changed)} className="ml-2 font-semibold underline" onClick={() => {
         setBase({ version: issue.version, status: issue.status });
-        setDraft(previous => ({ ...previous, action: "analyze" })); setError(null);
+        setDraft(previous => ({ ...previous, action: "analyze" })); setError(null); setConflict(false);
       }}>Conferi o histórico; revisar ação</button>
     </div>}
     <form onSubmit={save} className="mt-3">
       <fieldset disabled={saving || !writable || stale} className="grid gap-3 disabled:opacity-60 sm:grid-cols-2">
         <label className="text-xs font-semibold">Ação
           <select value={action} onChange={e => update("action", e.target.value)} className={fieldClass}>
-            {base.status === "resolved" ? <option value="reopen">Reabrir</option> : <><option value="analyze">Registrar análise</option><option value="resolve">Registrar resolução</option></>}
+            {availableIssueActions(base.status).map(value => <option key={value} value={value}>{({ analyze: "Registrar análise", resolve: "Registrar resolução", reopen: "Reabrir" })[value]}</option>)}
           </select>
         </label>
         <label className="text-xs font-semibold">Responsável (informado pelo analista)

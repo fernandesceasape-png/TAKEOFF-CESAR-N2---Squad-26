@@ -80,7 +80,7 @@ function isStoredIssue(issue) {
     && isObject(issue.entity)
     && isText(issue.entity.table)
     && (issue.entity.recordId === null || typeof issue.entity.recordId === 'string')
-    && (issue.entity.index === null || Number.isInteger(issue.entity.index))
+    && (issue.entity.index === null || (Number.isSafeInteger(issue.entity.index) && issue.entity.index >= 0))
     && (issue.entity.field === null || typeof issue.entity.field === 'string')
     && isObject(issue.origin)
     && Object.values(ORIGIN_KINDS).includes(issue.origin.kind)

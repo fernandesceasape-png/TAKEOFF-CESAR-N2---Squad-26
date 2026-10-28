@@ -38,6 +38,7 @@ export function useDataIssues(filters: DataIssueFilters): UseDataIssuesReturn {
   const fetchData = useCallback(async (silent = false) => {
     if (filterError) {
       controllerRef.current?.abort();
+      controllerRef.current = null;
       setError(filterError);
       setLoading(false);
       return;
@@ -74,6 +75,7 @@ export function useDataIssues(filters: DataIssueFilters): UseDataIssuesReturn {
       setData(body as DataIssuesResponse);
       setError(null);
     } catch (err) {
+      if (controllerRef.current !== controller) return;
       if (controller.signal.aborted && !timedOut) return;
 
       const message = timedOut
@@ -86,6 +88,7 @@ export function useDataIssues(filters: DataIssueFilters): UseDataIssuesReturn {
       console.error("[useDataIssues]", err);
     } finally {
       clearTimeout(timeout);
+      if (controllerRef.current !== controller) return;
       if ((!controller.signal.aborted || timedOut) && !silent) setLoading(false);
     }
   }, [query, filterError]);
@@ -96,6 +99,7 @@ export function useDataIssues(filters: DataIssueFilters): UseDataIssuesReturn {
     return () => {
       clearInterval(interval);
       controllerRef.current?.abort();
+      controllerRef.current = null;
     };
   }, [fetchData]);
 
