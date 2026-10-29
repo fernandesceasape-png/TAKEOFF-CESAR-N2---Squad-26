@@ -25,17 +25,21 @@ function loadPersistedEvents() {
   return events.sort((a, b) => new Date(a.timestamps?.occurredAt || 0) - new Date(b.timestamps?.occurredAt || 0));
 }
 
-function saveAllEvents(events) {
-  ensureStorage();
-  const temporaryPath = `${STORAGE_PATH}.${randomUUID()}.tmp`;
+// Substitui o arquivo só depois de concluir a gravação; falhas chegam ao chamador.
+function writeJsonAtomic(filePath, value) {
+  const temporaryPath = `${filePath}.${randomUUID()}.tmp`;
   try {
-    const sorted = [...events].sort((a, b) => new Date(a.timestamps?.occurredAt || 0) - new Date(b.timestamps?.occurredAt || 0));
-    // Substitui o histórico só depois de concluir a gravação; falhas chegam ao chamador.
-    fs.writeFileSync(temporaryPath, JSON.stringify(sorted, null, 2), { encoding: 'utf8', flag: 'wx' });
-    fs.renameSync(temporaryPath, STORAGE_PATH);
+    fs.writeFileSync(temporaryPath, JSON.stringify(value, null, 2), { encoding: 'utf8', flag: 'wx' });
+    fs.renameSync(temporaryPath, filePath);
   } finally {
     if (fs.existsSync(temporaryPath)) fs.unlinkSync(temporaryPath);
   }
+}
+
+function saveAllEvents(events) {
+  ensureStorage();
+  const sorted = [...events].sort((a, b) => new Date(a.timestamps?.occurredAt || 0) - new Date(b.timestamps?.occurredAt || 0));
+  writeJsonAtomic(STORAGE_PATH, sorted);
 }
 
 function persistEvent(event) {
@@ -56,4 +60,5 @@ module.exports = {
   loadPersistedEvents,
   persistEvent,
   saveAllEvents,
+  writeJsonAtomic,
 };

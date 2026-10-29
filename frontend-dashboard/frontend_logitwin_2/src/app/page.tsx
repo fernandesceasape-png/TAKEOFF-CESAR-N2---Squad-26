@@ -11,6 +11,7 @@ import { StatusBanner } from "@/components/ui/StatusBanner";
 import { OrderDetailModal } from "@/components/dashboard/OrderDetailModal";
 import { SapSyncPanel } from "@/components/dashboard/SapSyncPanel";
 import { ContainerSuggestionsPanel } from "@/components/dashboard/ContainerSuggestionsPanel";
+import { DataIssuesPanel } from "@/components/dashboard/DataIssuesPanel";
 import { BacklogExportButton } from "@/components/dashboard/BacklogExportButton";
 import { SimulationPanel } from "@/components/dashboard/SimulationPanel";
 import { useOrders } from "@/hooks/useOrders";
@@ -240,6 +241,11 @@ export default function DashboardPage() {
             </div>
           </>
         )}
+
+        {/* ── Qualidade de dados: análise SAP/AMS (P5 / H4) ─────────── */}
+        <div className="mt-6 animate-fade-in">
+          <DataIssuesPanel />
+        </div>
       </main>
 
       {/* ── Modal de detalhes ──────────────────────────────────────────── */}

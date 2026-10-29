@@ -4,6 +4,7 @@ const { validateEvent } = require('../validation/events');
 const { CONTRACT_VERSION, isTimestamp } = require('../validation/primitives');
 const { DEFAULT_SLA, classifyRisk } = require("./riskService");
 const { loadPersistedEvents, persistEvent } = require("./storageService");
+const { registerRejectedTelemetry, registerDuplicateTelemetry, registerInvalidEvent } = require('./dataIssueService');
 const { randomUUID } = require('node:crypto');
 
 
@@ -174,7 +175,10 @@ function emit(eventType, gate, { visit = null, scenario = "normal", details = nu
   // O validador do P2 não aceita scenario "telemetry"; valida só a simulação
   if (scenario !== "telemetry") {
     const violations = validateEvent(event);
-    if (violations.length) throw new Error(`Evento inválido: ${JSON.stringify(violations)}`);
+    if (violations.length) {
+      registerInvalidEvent(event, violations);
+      throw new Error(`Evento inválido: ${JSON.stringify(violations)}`);
+    }
   }
 
   // Telemetria só entra na memória/SSE após a confirmação da persistência.
@@ -210,7 +214,10 @@ function ingestTelemetryEvent(payload) {
   try {
     return ingestValidatedTelemetry(payload);
   } catch (error) {
-    if (error.status === 400) recordSourceFailure('validation');
+    if (error.status === 400) {
+      recordSourceFailure('validation');
+      registerRejectedTelemetry(payload, error.details);
+    }
     throw error;
   }
 }
@@ -268,6 +275,7 @@ function ingestValidatedTelemetry(payload) {
       accessTelemetryStorage(loadPersistedEvents).find(e => e.eventId === eventId);
 
     if (existing) {
+      registerDuplicateTelemetry(eventId);
       return { event: existing, duplicated: true };
     }
   }

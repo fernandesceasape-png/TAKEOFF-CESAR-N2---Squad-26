@@ -10,7 +10,7 @@ H1 a H4 são as Histórias 1 a 4 do backlog (entrega 2.0). Este mapa reaproveita
 | H1 | Monitoramento logístico em tempo real | Mariana (coordenadora) | Eventos, SSE e dashboard implementados (S02/S03) |
 | H2 | Alertas antecipados de risco de SLA | Leandro (operador) e Mariana | Risco atual implementado; previsão com antecedência pendente |
 | H3 | Recomendação de ações operacionais | Leandro | Sugestão de container existe (`/containers/suggestions`); redirecionamento de doca pendente |
-| H4 | Inconsistências nos dados do SAP | Rafael (analista SAP/AMS) | Pendente |
+| H4 | Inconsistências nos dados do SAP | Rafael (analista SAP/AMS) | P5: registro, consulta, análise/resolução com histórico e testes de bloqueio por operação implementados |
 
 Termos conforme o [glossário](glossario-sap-ams.md) e SLAs conforme a [definição dos SLAs](sla-definicoes.md).
 
@@ -92,6 +92,7 @@ Termos conforme o [glossário](glossario-sap-ams.md) e SLAs conforme a [definiç
 **Saídas**
 - Lista de inconsistências com tipo, gravidade, entidade afetada, origem e data/hora (`GET /data-issues`)
 - Status da inconsistência: aberta, analisada ou resolvida
+- Histórico com responsável declarado, análise, resolução e referência da correção na fonte (`POST /data-issues/:issueId/actions`). Resolver não altera a fonte nem dispensa validação; recorrência reabre a ficha.
 
 **Falhas**
 - Pedido sem container, entrega sem pedido, local desconhecido
@@ -100,7 +101,7 @@ Termos conforme o [glossário](glossario-sap-ams.md) e SLAs conforme a [definiç
 - Dado inválido chegando à previsão ou à recomendação
 
 **Cenários de aceite**
-1. Dado uma entrega cujo pedido não existe em `VBAK`, quando é processada, então gera inconsistência "entrega sem pedido" e fica fora da previsão e da recomendação. (Hoje o motor do S02 já descarta essas entregas, mas não registra a inconsistência.)
+1. Dado uma entrega cujo pedido não existe em `VBAK`, quando é processada, então gera inconsistência "entrega sem pedido" e fica fora da previsão e da recomendação. (A P2 descarta essas entregas e a P5 registra a ficha; ver [registro de inconsistências](../api-contracts/data-issues-v1.md).)
 2. Dado várias inconsistências, quando o analista filtra por período, tipo, gravidade ou entidade, então só as correspondentes aparecem.
 3. Dado uma inconsistência, quando o analista marca como resolvida, então ela sai da lista de abertas e o histórico é mantido.
 

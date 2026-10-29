@@ -46,6 +46,7 @@ Arquivos:
 - `server.js`: registra as rotas, o middleware de erro (`{ error, details? }`) e chama `startSimulation()` ao subir
 - `services/storageService.js`: leitura, ordenação e gravação de `data/telemetry_events.json`
 - `data/telemetry_events.json`: fixture e histórico persistido; não é o estado vivo da simulação
+- `services/dataIssueService.js`: registro das inconsistências (P5), gravado em `data/data_issues.json`
 
 ## Endpoints
 
@@ -166,3 +167,18 @@ O evento gerado mantém os campos planos do contrato P2 e adiciona os blocos `ti
 - `GET /events` retorna apenas o buffer vivo (`state.events`).
 - `POST /simulation/reset` limpa esse buffer, mas não apaga `telemetry_events.json`.
 - O JSON é o histórico persistido; não existe endpoint separado de replay/histórico nesta entrega.
+
+## Registro de inconsistências — P5
+
+Cada inconsistência vira uma ficha com tipo, gravidade, entidade, origem, impacto e datas, gravada em `data/data_issues.json` (ignorado no git). Contrato: [data-issues-v1.md](../../documentacao/api-contracts/data-issues-v1.md).
+
+- Origens: auditoria da fonte na subida, telemetria recusada, telemetria duplicada e evento interno inválido.
+- O mesmo problema não duplica: atualiza `lastDetectedAt` e `occurrences`. O reset da simulação não apaga as fichas.
+- Só grava em disco na subida real (`npm start`); os testes usam arquivos temporários.
+- `GET /data-quality` (P2) não muda.
+- `GET /data-issues`: consulta com filtros `from`, `to`, `type`, `severity`, `table`, `recordId`, `origin`, `status` e `limit`. Exibida no painel "Inconsistências de dados" do dashboard.
+- Em **Detalhes**, registrar análise ou resolução, responsável e referência/descrição da correção na fonte. Fichas resolvidas continuam acessíveis pelo filtro de status e podem ser reabertas.
+- `POST /data-issues/:issueId/actions`: registra `analyze`, `resolve` ou `reopen`, com `expectedVersion`. Versão antiga/transição inválida retorna `409`; erro de gravação retorna `503` sem confirmar a ação.
+- O histórico é administrativo: não altera SAP/dump nem libera dados em quarentena. Corrigir a fonte e reiniciar para recarregar/auditar; se o problema persistir, a ficha resolvida reabre automaticamente.
+- `registry.status` informa persistência normal, somente memória ou falha. Arquivo corrompido é preservado e bloqueia ações até recuperação. Identidade do responsável é declarada, sem autenticação neste MVP local; não publicar a API de escrita como serviço aberto.
+- Testes de aceite: `tests/data-issue-workflow.test.js` (histórico, persistência e concorrência) e `tests/p5-quarantine.test.js` (consumidores reais de risco/recomendação com dados ausentes, duplicados, referências inválidas e contradições).

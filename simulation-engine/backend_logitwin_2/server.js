@@ -13,6 +13,8 @@ const containersRoute = require("./routes/containers");
 const eventsRoute     = require("./routes/events");
 const simulationRoute = require("./routes/simulation");
 const { startSimulation, recordSourceFailure } = require("./services/simulationService");
+const { initDataIssueRegistry, registerAuditReport, registerRejectedTelemetry } = require('./services/dataIssueService');
+const { validateOperationalData } = require('./validation/operational');
 
 app.get("/", (req, res) => {
   res.json({
@@ -22,6 +24,8 @@ app.get("/", (req, res) => {
       { method: "GET", path: "/orders",                 description: "Pedidos enriquecidos (VBAK + LIPS + VEKP)" },
       { method: "GET", path: "/operations/state",       description: "Estado operacional consolidado e saúde da fonte simulada" },
       { method: "GET", path: "/data-quality",           description: "Auditoria de inconsistências e operações bloqueadas" },
+      { method: "GET", path: "/data-issues",            description: "Registro de inconsistências com filtros (análise SAP/AMS)" },
+      { method: "POST", path: "/data-issues/:issueId/actions", description: "Registrar análise, resolução ou reabertura com histórico" },
       { method: "GET", path: "/sap/status",             description: "Status da sincronização S/4HANA" },
       { method: "GET", path: "/containers/suggestions", description: "Sugestão inteligente de alocação de contentores" },
       { method: "GET", path: "/events",                 description: "Eventos recentes da simulação (polling com cursor)" },
@@ -39,6 +43,7 @@ app.get("/", (req, res) => {
 app.use("/orders",     ordersRoute);
 app.use('/operations', require('./routes/operations'));
 app.use('/data-quality', require('./routes/dataQuality'));
+app.use('/data-issues', require('./routes/dataIssues'));
 app.use("/sap",        sapSyncRoute);
 app.use("/containers", containersRoute);
 app.use("/events",     eventsRoute);
@@ -59,6 +64,7 @@ app.use((err, req, res, next) => {
   if (err.type === 'entity.parse.failed' && req.method === 'POST'
     && /^\/events(?:\/telemetry)?\/?$/i.test(req.path)) {
     recordSourceFailure('validation');
+    registerRejectedTelemetry(null, ['JSON inválido no corpo da requisição']);
   }
   if (status >= 500) console.error("[server] erro interno:", err);
 
@@ -70,6 +76,9 @@ app.use((err, req, res, next) => {
 });
 
 if (require.main === module) {
+  // P5: registra as inconsistências da fonte carregada antes de abrir a porta.
+  initDataIssueRegistry();
+  registerAuditReport(validateOperationalData(require('./data/data.json')));
   app.listen(3001, () => {
     console.log("Servidor rodando na porta 3001");
     startSimulation();
