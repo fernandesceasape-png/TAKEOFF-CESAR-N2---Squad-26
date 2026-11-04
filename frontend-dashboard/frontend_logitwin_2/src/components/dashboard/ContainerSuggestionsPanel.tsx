@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { clsx } from "clsx";
 import { useContainerSuggestions } from "@/hooks/useContainerSuggestions";
-import type { ContainerSuggestion, DataQualityIssue } from "@/types";
+import type { ContainerSuggestion, DataQualityIssue, RecommendationSuspension } from "@/types";
 
 export function ContainerSuggestionsPanel() {
   const { data, loading, error, refetch } = useContainerSuggestions();
@@ -87,6 +87,7 @@ export function ContainerSuggestionsPanel() {
         </div>
       </div>
 
+      <SuspensionNotice suspension={data.recommendationSuspension} />
       <QualityNotice issues={data.issues ?? []} />
       {/* Lista de sugestões */}
       <div className="max-h-96 overflow-y-auto divide-y divide-slate-100">
@@ -171,7 +172,7 @@ function SuggestionRow({ suggestion, expanded, onToggle }: SuggestionRowProps) {
           </div>
         ) : (
           <span className="text-[10px] text-amber-800 max-w-40 text-right">
-            {suggestion.status === 'blocked_invalid_data' ? 'Dados inválidos' : suggestion.status === 'no_capacity' ? 'Sem capacidade disponível' : 'Sem contêiner válido'}
+            {suggestion.status === 'blocked_invalid_data' ? 'Dados inválidos' : suggestion.status === 'suspended_extreme_scenario' ? 'Suspensa: decisão humana' : suggestion.status === 'no_capacity' ? 'Sem capacidade disponível' : 'Sem contêiner válido'}
           </span>
         )}
       </button>
@@ -213,6 +214,14 @@ function SuggestionRow({ suggestion, expanded, onToggle }: SuggestionRowProps) {
       )}
     </div>
   );
+}
+
+function SuspensionNotice({ suspension }: { suspension?: RecommendationSuspension }) {
+  if (!suspension?.active) return null;
+  return <div role="alert" className="bg-red-50 border-b border-red-200 px-5 py-3 text-xs text-red-900">
+    <p className="font-semibold">Cenário extremo: sugestões automáticas suspensas</p>
+    <p className="mt-1">A situação está fora do modelo. A decisão fica com a coordenação logística{suspension.episodeId ? ` (episódio ${suspension.episodeId})` : ''}.</p>
+  </div>;
 }
 
 function QualityNotice({ issues }: { issues: DataQualityIssue[] }) {
