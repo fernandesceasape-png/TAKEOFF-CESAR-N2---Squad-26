@@ -1,0 +1,19 @@
+{
+  "contractVersion": "1.0.0",
+  "parametersVersion": "p6-2026.11.0",
+  "stayLimitMinutes": 90,
+  "persistence": { "minMinutes": 10, "minTicks": 2 },
+  "confidence": {
+    "highThreshold": 0.75,
+    "minimumThreshold": 0.5,
+    "penalties": { "insufficientHistory": 0.3, "staleTelemetry": 0.3, "missingData": 0.2, "fallbackStrategy": 0.1 }
+  },
+  "minimumData": { "completedVisitsPerGate": 30, "queueSamplesPerGate": 30 },
+  "extreme": { "queueStdDevs": 3, "unavailableGates": 2, "telemetryLossMinutes": 15 },
+  "adapter": { "timeoutMs": 1500 },
+  "evaluation": {
+    "falsePositiveGraceMinutes": 15,
+    "falseNegativeMinLeadMinutes": 30,
+    "targets": { "maxFalsePositiveRate": 0.2, "maxFalseNegativeRate": 0.1, "minLeadMinutes": 30, "maxLeadMinutes": 45 }
+  }
+}

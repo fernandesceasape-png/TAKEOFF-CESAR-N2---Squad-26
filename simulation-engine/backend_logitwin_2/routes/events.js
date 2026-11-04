@@ -1,6 +1,7 @@
 const express = require("express");
 const router = express.Router();
 const { getOperationalState } = require('../services/operationalStateService');
+const { subscribeRiskNotifications } = require('../services/riskMonitorService');
 
 const {
   EVENT_TYPES,
@@ -90,12 +91,14 @@ router.get("/stream", (req, res) => {
   let operationalHeartbeat;
   let heartbeat;
   let unsubscribe = () => {};
+  let unsubscribeRisk = () => {};
   const cleanup = () => {
     if (closed) return;
     closed = true;
     clearInterval(operationalHeartbeat);
     clearInterval(heartbeat);
     unsubscribe();
+    unsubscribeRisk();
   };
   res.on('close', cleanup);
   res.on('error', cleanup);
@@ -124,6 +127,10 @@ router.get("/stream", (req, res) => {
       snapshotPending = true;
       queueMicrotask(() => { snapshotPending = false; sendOperationalState(); });
     }
+  });
+  // P6: alertas e cenários extremos chegam como evento nomeado, sem alterar o `id` do replay.
+  unsubscribeRisk = subscribeRiskNotifications(notification => {
+    writeFrame(() => `event: risk\ndata: ${JSON.stringify(notification)}\n\n`);
   });
   operationalHeartbeat = setInterval(sendOperationalState, 1000);
   heartbeat = setInterval(() => writeFrame(() => ": heartbeat\n\n"), HEARTBEAT_MS);

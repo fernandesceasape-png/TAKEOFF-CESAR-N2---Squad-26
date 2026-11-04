@@ -23,4 +23,4 @@ function freezeDeep(value) {
   return value;
 }
 const parameters = freezeDeep(validateParameters(require('../config/operationalParameters.json')));
-module.exports = { parameters, validateParameters };
+module.exports = { parameters, validateParameters, freezeDeep };

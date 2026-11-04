@@ -4,6 +4,14 @@ const data = require('../data/data.json');
 
 const STATUSES = ['not_arrived', 'queued', 'loading', 'completed'];
 
+// Saúde da fonte, compartilhada entre o estado operacional (P4) e a avaliação de risco (P6).
+function sourceHealth({ error, running, lastTickAt, frequencyMs }, now) {
+  const staleAfterMs = Math.max(10000, frequencyMs * 3);
+  const status = error ? 'error' : !running ? 'paused'
+    : now - Date.parse(lastTickAt) >= staleAfterMs ? 'stale' : 'healthy';
+  return { status, staleAfterMs };
+}
+
 function consolidateState(basis, filters = {}, now = Date.now()) {
   const { catalog, visits, config } = basis;
   const units = [...new Set(catalog.map(c => c.unitId))].sort();
@@ -41,9 +49,8 @@ function consolidateState(basis, filters = {}, now = Date.now()) {
     return { containerId: e.id, deliveryId: delivery.deliveryId, status: delivery.status,
       eligibleForRecommendation: canUse(e, 'recommendation') };
   });
-  const staleAfterMs = Math.max(10000, config.frequencyMs * 3);
-  const status = basis.error ? 'error' : !config.running ? 'paused'
-    : now - Date.parse(basis.lastTickAt) >= staleAfterMs ? 'stale' : 'healthy';
+  const { status, staleAfterMs } = sourceHealth({ error: basis.error, running: config.running,
+    lastTickAt: basis.lastTickAt, frequencyMs: config.frequencyMs }, now);
   return {
     contractVersion: '1.0.0', sessionId: basis.sessionId, revision: basis.revision,
     sequence: basis.sequence, tick: basis.tick, generatedAt: new Date(now).toISOString(),
@@ -64,4 +71,4 @@ function consolidateState(basis, filters = {}, now = Date.now()) {
 }
 
 function getOperationalState(filters) { return consolidateState(getOperationalBasis(), filters); }
-module.exports = { getOperationalState, consolidateState };
+module.exports = { getOperationalState, consolidateState, sourceHealth };

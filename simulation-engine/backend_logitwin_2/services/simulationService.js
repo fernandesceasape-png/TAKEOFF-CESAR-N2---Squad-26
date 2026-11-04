@@ -62,6 +62,7 @@ const state = createState(config.seed);
 let timer = null;
 let unsubscribeLog = null;
 const subscribers = new Set();
+const tickListeners = new Set();
 
 function createRandom(seed) {
   let value = seed >>> 0;
@@ -85,6 +86,7 @@ function createState(seed) {
     failures: {},
     completedDeliveryIds: new Set(),
     unmappedTelemetry: null,
+    finishedThisTick: [],
     tick: 0,
     tickAt: new Date(),
     sequence: 0,
@@ -96,7 +98,7 @@ function createState(seed) {
 }
 
 function createGate(gateId) {
-  return { gateId, available: true, unavailableUntilTick: null, queue: [], loading: null };
+  return { gateId, available: true, unavailableUntilTick: null, queue: [], loading: null, completedVisits: 0 };
 }
 
 function currentSla() {
@@ -325,6 +327,11 @@ function finishLoading(gate) {
   const { visit } = gate.loading;
   gate.loading = null;
   state.completedDeliveryIds.add(visit.cargo.deliveryId);
+  gate.completedVisits += 1;
+  state.finishedThisTick.push({
+    visitId: visit.visitId, gateId: gate.gateId, deliveryId: visit.cargo.deliveryId,
+    waitMinutes: visit.waitMinutes, stayMinutes: (state.tick - visit.arrivedAtTick) * config.tickMinutes,
+  });
   emit(EVENT_TYPES.LOADING_FINISHED, gate, { visit, scenario: visit.scenario });
 }
 
@@ -359,6 +366,7 @@ function runTick() {
   state.tick += 1;
   state.revision += 1;
   state.tickAt = new Date();
+  state.finishedThisTick = [];
 
   restoreGates();
   generateArrival();
@@ -374,7 +382,20 @@ function runTickSafely() {
     state.error = 'Falha no processamento do simulador; o estado pode estar incompleto.';
     recordSourceFailure('simulation');
     console.error("[simulation] falha no tick:", error);
+    return;
   }
+  notifyTick();
+}
+
+function notifyTick() {
+  const finished = state.finishedThisTick.map(visit => ({ ...visit }));
+  tickListeners.forEach(listener => {
+    try {
+      listener({ tick: state.tick, finished });
+    } catch (error) {
+      console.error("[simulation] ouvinte do tick falhou:", error.message);
+    }
+  });
 }
 
 function schedule() {
@@ -412,6 +433,11 @@ function stopSimulation() {
 function subscribe(listener) {
   subscribers.add(listener);
   return () => subscribers.delete(listener);
+}
+
+function onTick(listener) {
+  tickListeners.add(listener);
+  return () => tickListeners.delete(listener);
 }
 
 function httpError(status, message, details) {
@@ -603,12 +629,55 @@ function getOperationalBasis() {
   };
 }
 
+// Permanência projetada (SLA-2) da carga em operação e da próxima da fila: o tempo já
+// decorrido mais o que falta, pela fórmula de descarga. null se o peso não permitir o cálculo.
+function projectStayMinutes(gate) {
+  const elapsed = visit => (state.tick - visit.arrivedAtTick) * config.tickMinutes;
+  const remaining = gate.loading ? gate.loading.remainingTicks * config.tickMinutes : 0;
+  const projections = [];
+  if (gate.loading) projections.push(elapsed(gate.loading.visit) + remaining);
+  try {
+    if (gate.queue[0]) {
+      projections.push(elapsed(gate.queue[0]) + remaining + loadingTicksFor(gate.queue[0].cargo) * config.tickMinutes);
+    }
+  } catch {
+    return null;
+  }
+  return projections.length > 0 ? Math.max(...projections) : 0;
+}
+
+function getRiskInputs() {
+  return {
+    sessionId: state.sessionId,
+    tick: state.tick,
+    tickMinutes: config.tickMinutes,
+    running: config.running,
+    frequencyMs: config.frequencyMs,
+    error: state.error,
+    lastTickAt: state.lastTickAt,
+    sla: currentSla(),
+    gates: [...state.gates.values()].map(gate => ({
+      gateId: gate.gateId,
+      completedVisits: gate.completedVisits,
+      measures: { ...measureGate(gate), projectedStayMinutes: projectStayMinutes(gate) },
+      activeVisits: [
+        ...gate.queue.map(visit => ({ visit, status: 'queued' })),
+        ...(gate.loading ? [{ visit: gate.loading.visit, status: 'loading' }] : []),
+      ].map(({ visit, status }) => ({
+        visitId: visit.visitId, status,
+        stayMinutes: (state.tick - visit.arrivedAtTick) * config.tickMinutes,
+      })),
+    })),
+  };
+}
+
 module.exports = {
   EVENT_TYPES,
   GATE_IDS,
   startSimulation,
   stopSimulation,
   subscribe,
+  onTick,
   httpError,
   getConfig,
   updateConfig,
@@ -620,4 +689,5 @@ module.exports = {
   resetSimulation,
   getGatesSnapshot,
   getOperationalBasis,
+  getRiskInputs,
 };

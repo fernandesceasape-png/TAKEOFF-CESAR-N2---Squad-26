@@ -26,6 +26,8 @@ frontend-dashboard/frontend_logitwin_2/build/
 simulation-engine/backend_logitwin_2/node_modules/
 # Registro de inconsistências (P5): gerado a cada execução, não é fixture
 simulation-engine/backend_logitwin_2/data/data_issues.json
+# Registro de decisões de risco (P6): gerado a cada execução, não é fixture
+simulation-engine/backend_logitwin_2/data/risk_decisions.json
 
 # =========================
 # BUILD / COVERAGE

@@ -33,4 +33,4 @@ function toRiskLevel(ratio) {
   return "low";
 }
 
-module.exports = { DEFAULT_SLA, classifyRisk };
+module.exports = { DEFAULT_SLA, MEDIUM_RISK_RATIO, classifyRisk, toRiskLevel };
