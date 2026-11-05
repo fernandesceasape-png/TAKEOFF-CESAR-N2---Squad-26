@@ -116,6 +116,18 @@ Consulte o [contrato e roteiro de verificação da P4](../../documentacao/api-co
 
 O painel mantém um histórico resumido de rejeições de ingestão, falhas de persistência e falhas do motor em `source.failures`, mesmo após a recuperação. Ele é limitado a uma entrada por categoria e limpo no reset/reinício. A derivação de veículos permanece como ressalva de aceite a confirmar com equipe/cliente; não equivale à contagem de visitas.
 
+## Referência determinística e proteções — P6
+
+Calcula a referência de risco com SLA, permanência, fila, disponibilidade e telemetria, e aplica as proteções de `limites-alertas.md`. Contrato e decisões: [risk-reference-v1.md](../../documentacao/api-contracts/risk-reference-v1.md).
+
+- `GET /risk/state`: risco, confiança, alertas abertos e cenário extremo por gate.
+- `GET /risk/decisions` e `GET /risk/comparison`: entradas, resultados e desfechos; métricas por estratégia.
+- `POST /risk/extreme-episodes/:episodeId/decision`: registra a decisão humana.
+- SSE: evento nomeado `risk` para alertas e cenários extremos.
+- `config/riskParameters.json`: limites. Reinicie o backend após editar; valor inválido impede a subida.
+- `data/risk_decisions.json`: registro gravado só em `npm start` e ignorado no git.
+- `/simulation/gates` continua com a regra do S02; a permanência entra apenas em `/risk/state`.
+
 ## Ingestão de telemetria e histórico persistido — P3
 
 `POST /events/telemetry` recebe um evento externo, valida, processa e persiste o resultado. O `eventId` é a chave de idempotência: o mesmo evento não altera o estado duas vezes.

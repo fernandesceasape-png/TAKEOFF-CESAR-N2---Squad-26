@@ -3,7 +3,9 @@ const { parameters: { containerCapacityTon, warehouseGrid } } = require('./opera
 const { CONTRACT_VERSION, isText, isFiniteNumber } = require('../validation/primitives');
 const { validateOperationalData, canUse } = require('../validation/operational');
 
-function getContainerSuggestions(source = data) {
+const NO_SUSPENSION = Object.freeze({ active: false, causes: [], episodeId: null, humanDecision: null });
+
+function getContainerSuggestions(source = data, { suspension = NO_SUSPENSION } = {}) {
   const audit = validateOperationalData(source);
   const { lips_items: deliveries, vekp_units: containers } = audit.entries;
   // Quarentena impede novos candidatos, mas não desfaz uma associação da fonte.
@@ -15,7 +17,9 @@ function getContainerSuggestions(source = data) {
   const suggestions = audit.validSource ? pending.map(entry => {
     const item = entry.record ?? {};
     const blocked = !canUse(entry, 'recommendation');
-    const ranked = blocked ? [] : usableContainers.flatMap(({ record: container }) => {
+    // P6: em cenário extremo nenhuma sugestão automática é gerada; a decisão passa a ser humana.
+    const suspended = suspension.active && !blocked;
+    const ranked = blocked || suspended ? [] : usableContainers.flatMap(({ record: container }) => {
       const remaining = containerCapacityTon[container.vhilm] - container.brgew;
       if (remaining < item.lfimg) return [];
       const location = deliveryById.get(container.vbeln_delivery).lgort;
@@ -25,10 +29,11 @@ function getContainerSuggestions(source = data) {
         remainingCapacity: Number(remaining.toFixed(2)), distanceUnits: Number(distance.toFixed(1)),
         fits: true, score: Number(distance.toFixed(2)) }];
     }).sort((a, b) => a.score - b.score || a.containerId.localeCompare(b.containerId)).slice(0, 3);
-    const status = blocked ? 'blocked_invalid_data' : ranked.length ? 'recommended' :
+    const status = blocked ? 'blocked_invalid_data' : suspended ? 'suspended_extreme_scenario' : ranked.length ? 'recommended' :
       usableContainers.length ? 'no_capacity' : 'no_valid_containers';
     const reasons = {
       blocked_invalid_data: 'Dados da entrega precisam de correção antes do cálculo.',
+      suspended_extreme_scenario: 'Cenário extremo em andamento: sugestão suspensa até a decisão da coordenação.',
       no_capacity: 'Nenhum contêiner válido comporta o peso desta entrega.',
       no_valid_containers: 'Nenhum contêiner válido está disponível para o cálculo.',
       recommended: null,
@@ -44,6 +49,7 @@ function getContainerSuggestions(source = data) {
   return { contractVersion: CONTRACT_VERSION, generatedAt: new Date().toISOString(),
     status: audit.validSource ? 'available' : 'invalid_source',
     totalPendingDeliveries: pending.length, totalActiveContainers: containers.length,
-    totalEligibleContainers: usableContainers.length, issues: audit.issues, suggestions };
+    totalEligibleContainers: usableContainers.length, issues: audit.issues,
+    recommendationSuspension: suspension, suggestions };
 }
 module.exports = { getContainerSuggestions };

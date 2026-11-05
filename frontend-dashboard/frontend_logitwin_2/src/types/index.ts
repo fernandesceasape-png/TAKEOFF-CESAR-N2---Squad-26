@@ -110,7 +110,7 @@ export interface ContainerSuggestion {
   };
   candidates: ContainerCandidate[];
   bestMatch: ContainerCandidate | null;
-  status?: 'recommended' | 'blocked_invalid_data' | 'no_capacity' | 'no_valid_containers';
+  status?: 'recommended' | 'blocked_invalid_data' | 'suspended_extreme_scenario' | 'no_capacity' | 'no_valid_containers';
   reason?: string | null;
   issues?: DataQualityIssue[];
 }
@@ -126,6 +126,13 @@ export interface DataQualityIssue {
   blockedOperations: Array<'orders' | 'simulation' | 'recommendation'>;
 }
 
+export interface RecommendationSuspension {
+  active: boolean;
+  causes: Array<{ code: string }>;
+  episodeId: string | null;
+  humanDecision: 'pending' | 'recorded' | null;
+}
+
 export interface ContainerSuggestionsResponse {
   contractVersion?: string;
   status?: 'available' | 'invalid_source';
@@ -134,5 +141,6 @@ export interface ContainerSuggestionsResponse {
   totalActiveContainers: number;
   totalEligibleContainers?: number;
   issues?: DataQualityIssue[];
+  recommendationSuspension?: RecommendationSuspension;
   suggestions: ContainerSuggestion[];
 }

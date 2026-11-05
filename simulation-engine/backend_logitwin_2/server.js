@@ -15,6 +15,8 @@ const simulationRoute = require("./routes/simulation");
 const { startSimulation, recordSourceFailure } = require("./services/simulationService");
 const { initDataIssueRegistry, registerAuditReport, registerRejectedTelemetry } = require('./services/dataIssueService');
 const { validateOperationalData } = require('./validation/operational');
+const { initDecisionLog } = require('./services/riskDecisionLogService');
+const { startRiskMonitor } = require('./services/riskMonitorService');
 
 app.get("/", (req, res) => {
   res.json({
@@ -36,6 +38,10 @@ app.get("/", (req, res) => {
       { method: "POST", path: "/simulation/stress",     description: "Aciona pico de fila ou doca indisponível" },
       { method: "POST", path: "/simulation/reset",      description: "Reinicia a simulação a partir da seed" },
       { method: "POST", path: "/events/telemetry",      description: "Recebe evento de telemetria e persiste" },
+      { method: "GET", path: "/risk/state",             description: "Referência de risco, confiança, alertas e cenário extremo por gate" },
+      { method: "GET", path: "/risk/decisions",         description: "Registro de entradas, resultados e desfechos" },
+      { method: "GET", path: "/risk/comparison",        description: "Comparação entre estratégias e métricas de falso positivo/negativo" },
+      { method: "POST", path: "/risk/extreme-episodes/:episodeId/decision", description: "Registra a decisão humana sobre um cenário extremo" },
     ],
   });
 });
@@ -48,6 +54,7 @@ app.use("/sap",        sapSyncRoute);
 app.use("/containers", containersRoute);
 app.use("/events",     eventsRoute);
 app.use("/simulation", simulationRoute);
+app.use('/risk', require('./routes/risk'));
 
 app.use((req, res) => {
   res.status(404).json({
@@ -79,9 +86,11 @@ if (require.main === module) {
   // P5: registra as inconsistências da fonte carregada antes de abrir a porta.
   initDataIssueRegistry();
   registerAuditReport(validateOperationalData(require('./data/data.json')));
+  initDecisionLog();
   app.listen(3001, () => {
     console.log("Servidor rodando na porta 3001");
     startSimulation();
+    startRiskMonitor();
   });
 }
 module.exports = app;

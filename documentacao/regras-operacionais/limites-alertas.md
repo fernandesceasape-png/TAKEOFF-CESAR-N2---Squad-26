@@ -81,4 +81,4 @@ Como testar: dois `dock_down` em gates diferentes ao mesmo tempo, ou para a tele
 
 ## Calibração pendente
 
-Os valores acima são o padrão do MVP e devem ser configuráveis. Falta calibrá-los com uma rodada longa da simulação (seed fixa), medindo falsos positivos e negativos.
+Os valores acima são o padrão do MVP e ficam em `config/riskParameters.json` ([implementação da P6](../api-contracts/risk-reference-v1.md)). Falta calibrá-los com uma rodada longa da simulação (seed fixa), medindo falsos positivos e negativos.

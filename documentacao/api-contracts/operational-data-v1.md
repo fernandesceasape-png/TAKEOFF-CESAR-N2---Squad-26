@@ -134,6 +134,7 @@ Nos comandos de estresse, omitir `size`/`durationTicks` continua usando os defau
 | `status` | enum | `available` ou `invalid_source`; não significa ausência de inconsistências |
 | `totalEligibleContainers` | inteiro ≥ 0 | Contêineres aptos ao cálculo após validação |
 | `issues` | array | Inconsistências de toda a fonte, inclusive registros já alocados |
+| `recommendationSuspension` | objeto | P6: `active`, `causes`, `episodeId` e `humanDecision`; ver [referência de risco](risk-reference-v1.md) |
 
 Cada sugestão contém `delivery`, `candidates`, `bestMatch`, `status`, `reason` e `issues`. A identificação da origem é `delivery.sourceIndex`, índice da linha em LIPS. `delivery.id/orderId/material/location/weight/weightUnit` podem ser nulos quando o dado original está ausente ou tem tipo impróprio. Um número inválido negativo/zero pode ser exibido como evidência, mas não entra no cálculo.
 
@@ -143,6 +144,7 @@ Cada sugestão contém `delivery`, `candidates`, `bestMatch`, `status`, `reason`
 |---|---|---|
 | `recommended` | candidato válido | Há espaço suficiente e localização conhecida |
 | `blocked_invalid_data` | `null` | A carga/referência não permite recomendação |
+| `suspended_extreme_scenario` | `null` | Cenário extremo em andamento; a decisão é da coordenação (P6) |
 | `no_capacity` | `null` | Há contêiner válido, mas nenhum comporta a carga |
 | `no_valid_containers` | `null` | Não há contêiner apto para calcular |
 

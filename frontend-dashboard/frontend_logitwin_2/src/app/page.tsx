@@ -14,6 +14,7 @@ import { ContainerSuggestionsPanel } from "@/components/dashboard/ContainerSugge
 import { DataIssuesPanel } from "@/components/dashboard/DataIssuesPanel";
 import { BacklogExportButton } from "@/components/dashboard/BacklogExportButton";
 import { SimulationPanel } from "@/components/dashboard/SimulationPanel";
+import { RiskProtectionPanel } from "@/components/dashboard/RiskProtectionPanel";
 import { useOrders } from "@/hooks/useOrders";
 import type { Order } from "@/types";
 import { getPendingAlertLevel } from "@/lib/stats";
@@ -59,6 +60,9 @@ export default function DashboardPage() {
       <main className="flex-1 p-4 sm:p-6 max-w-screen-2xl mx-auto w-full">
 
         <SimulationPanel />
+
+        {/* ── Proteções da IA: risco, alertas e decisão humana (P6) ── */}
+        <RiskProtectionPanel />
 
         {/* ── Erro ─────────────────────────────────────────────────── */}
         {error && (
