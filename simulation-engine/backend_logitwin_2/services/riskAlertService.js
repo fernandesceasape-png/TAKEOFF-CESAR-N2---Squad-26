@@ -5,6 +5,17 @@ const { parameters } = require('./riskParametersService');
 const PREDICTIVE_CAUSES = Object.freeze(['wait', 'queue', 'stay']);
 const LEVEL_ORDER = Object.freeze({ low: 0, medium: 1, high: 2 });
 const MAX_CLOSED_ALERTS = 200;
+// Um estouro de permanência (SLA-2) só é desfecho do alerta de permanência.
+// Espera e fila pertencem ao SLA-1, então um estouro de qualquer um dos dois confirma os alertas do SLA-1.
+const BREACH_CAUSES = Object.freeze({
+  wait: Object.freeze(['wait', 'queue']),
+  queue: Object.freeze(['wait', 'queue']),
+  stay: Object.freeze(['stay']),
+});
+
+function alertCausesForBreach(kind) {
+  return BREACH_CAUSES[kind] ?? [];
+}
 
 function requiredTicks(tickMinutes, params = parameters) {
   return Math.max(params.persistence.minTicks, Math.ceil(params.persistence.minMinutes / tickMinutes));
@@ -119,4 +130,4 @@ function createAlertTracker({ params = parameters, onChange = () => {} } = {}) {
   };
 }
 
-module.exports = { PREDICTIVE_CAUSES, requiredTicks, createAlertTracker };
+module.exports = { PREDICTIVE_CAUSES, alertCausesForBreach, requiredTicks, createAlertTracker };

@@ -87,7 +87,7 @@ function queryRecords({ kind, gateId, sessionId, limit = 100 } = {}) {
 
 function getLogStatus() {
   return {
-    mode: log.persist ? 'persistent' : log.degraded ? 'degraded' : 'memory',
+    mode: log.degraded ? 'degraded' : log.persist ? 'persistent' : 'memory',
     degraded: log.degraded,
     records: log.records.length,
     maxRecords: MAX_RECORDS,

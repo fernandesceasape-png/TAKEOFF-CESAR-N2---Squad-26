@@ -3,7 +3,7 @@ const { sourceHealth } = require('./operationalStateService');
 const { parameters } = require('./riskParametersService');
 const { REFERENCE_STRATEGY, assessReference } = require('./riskReferenceService');
 const { createQueueStats, addQueueSample, describeQueueStats, queueThreshold, detectExtreme } = require('./riskGuardService');
-const { createAlertTracker } = require('./riskAlertService');
+const { createAlertTracker, alertCausesForBreach } = require('./riskAlertService');
 const { runStrategy, validateAdapter } = require('./riskAdapterService');
 const { appendRecord, getLogStatus } = require('./riskDecisionLogService');
 
@@ -108,9 +108,10 @@ function runShadow(record, input, assessment) {
   }).catch(error => console.error('[risk] estratégia em paralelo falhou:', error.message));
 }
 
-function relevantAlerts(gateId, tick, tickMinutes) {
+function relevantAlerts(gateId, tick, tickMinutes, causes = null) {
   const graceMinutes = parameters.evaluation.falsePositiveGraceMinutes;
-  return monitor.tracker.trackedAlerts().filter(alert => alert.gateId === gateId && alert.openedAtTick <= tick
+  return monitor.tracker.trackedAlerts().filter(alert => alert.gateId === gateId
+    && (!causes || causes.includes(alert.cause)) && alert.openedAtTick <= tick
     && (alert.closedAtTick === null || (tick - alert.closedAtTick) * tickMinutes <= graceMinutes));
 }
 
@@ -127,10 +128,16 @@ function recordBreach({ sla, kind, gateId, visitId, sessionId, tick, tickMinutes
   if (monitor.seenBreaches.has(key)) return;
   monitor.seenBreaches.add(key);
   const alerts = relevantAlerts(gateId, tick, tickMinutes);
-  for (const alert of alerts) {
+  const ownAlerts = alerts.filter(alert => alertCausesForBreach(kind).includes(alert.cause)
+    && alert.outcome !== 'false_positive');
+  for (const alert of ownAlerts) {
     if (alert.outcome === 'pending') settleAlert(alert, 'confirmed', sessionId, tick);
   }
-  const firstOpenedAt = alerts.length > 0 ? Math.min(...alerts.map(alert => alert.openedAtTick)) : null;
+  // Falso negativo do SLA-2 considera qualquer alerta do gate, não só o de permanência:
+  // a coordenação foi avisada com antecedência mesmo quando a causa principal era a fila.
+  // Um alerta já julgado falso positivo não serve como aviso para um estouro posterior.
+  const warningAlerts = alerts.filter(alert => alert.outcome !== 'false_positive');
+  const firstOpenedAt = warningAlerts.length > 0 ? Math.min(...warningAlerts.map(alert => alert.openedAtTick)) : null;
   const alertLeadMinutes = firstOpenedAt === null ? null : (tick - firstOpenedAt) * tickMinutes;
   appendRecord('breach', {
     sessionId, tick, gateId,

@@ -99,7 +99,8 @@ A retenção é de 2000 registros; `log.droppedRecords` informa o descarte. Arqu
 
 ## 7. Limites desta entrega
 
-- Sem alerta de antecedência dedicado de 30 a 45 min, reconhecimento de alertas ou tela própria: esses itens pertencem ao H2.
-- O painel mostra a suspensão nas sugestões, mas o alerta e a decisão humana estão disponíveis só pela API e pelo SSE.
+- Sem alerta de antecedência dedicado de 30 a 45 min nem reconhecimento de alertas: esses itens pertencem ao H2.
+- O painel de sugestões mostra a suspensão; o painel **Proteções da IA** mostra a referência por doca, os alertas abertos e o formulário de decisão humana. A decisão continua disponível também pela API e pelo SSE.
+- A decisão humana fica registrada, mas não libera as sugestões: a suspensão termina quando as condições do cenário extremo deixam de existir.
 - Decisão humana com identidade declarada, sem autenticação, como na P5.
 - Limites ainda sem calibração em rodada longa.

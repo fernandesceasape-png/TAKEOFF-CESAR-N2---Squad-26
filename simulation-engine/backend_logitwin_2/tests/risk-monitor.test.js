@@ -8,6 +8,7 @@ const simulation = require('../services/simulationService');
 const monitor = require('../services/riskMonitorService');
 const decisionLog = require('../services/riskDecisionLogService');
 const { assessReference } = require('../services/riskReferenceService');
+const { alertCausesForBreach } = require('../services/riskAlertService');
 const { parameters } = require('../services/riskParametersService');
 
 function freshRun(t, config = {}) {
@@ -283,6 +284,35 @@ test('estouro do SLA-2 com alerta prévio não conta como falso negativo', t => 
   assert.equal(comparison.strategies[0].strategyId, 'deterministic-reference');
 });
 
+test('cada estouro confirma o alerta do seu SLA, não o de outro SLA do mesmo gate', t => {
+  // Regra pura: espera/fila são SLA-1; permanência é SLA-2.
+  assert.deepEqual(alertCausesForBreach('wait'), ['wait', 'queue']);
+  assert.deepEqual(alertCausesForBreach('queue'), ['wait', 'queue']);
+  assert.deepEqual(alertCausesForBreach('stay'), ['stay']);
+
+  freshRun(t);
+  // Duas cargas: uma começa a operar, a outra fica na fila. A doca cai depois,
+  // então a espera e a permanência crescem sem uma fila acima do SLA.
+  simulation.triggerStress({ type: 'queue_surge', gateId: 'GATE_05', size: 2 });
+  ticks(t, 1);
+  simulation.triggerStress({ type: 'dock_down', gateId: 'GATE_05', durationTicks: 500 });
+  ticks(t, 25);
+
+  const opened = records('alert', { gateId: 'GATE_05' }).filter(r => r.result.event === 'opened');
+  assert.ok(opened.some(r => r.result.alert.cause === 'wait'));
+  assert.ok(opened.some(r => r.result.alert.cause === 'stay'));
+
+  const breaches = records('breach', { gateId: 'GATE_05' });
+  const outcomes = records('alert_outcome', { gateId: 'GATE_05' });
+  const waitOutcome = outcomes.find(r => r.result.cause === 'wait');
+  const stayOutcome = outcomes.find(r => r.result.cause === 'stay');
+  assert.equal(waitOutcome?.result.outcome, 'confirmed');
+  assert.equal(stayOutcome?.result.outcome, 'confirmed');
+  assert.equal(waitOutcome.tick, breaches.find(r => r.result.kind === 'wait').tick);
+  assert.equal(stayOutcome.tick, breaches.find(r => r.result.sla === 'SLA-2').tick);
+  assert.notEqual(waitOutcome.tick, stayOutcome.tick, 'a permanência não é desfecho do alerta de espera');
+});
+
 test('alerta sem estouro vira falso positivo depois que a tolerância expira', t => {
   // A espera sobe com a doca fora, a fila se resolve antes do SLA e nada estoura.
   freshRun(t);
@@ -385,6 +415,7 @@ test('falha ao gravar o registro não derruba quem registra', t => {
   decisionLog.initDecisionLog({ filePath: path.join(dir, 'inexistente', 'risk.json') });
   assert.doesNotThrow(() => decisionLog.appendRecord('visit_outcome', { sessionId: 's', result: {} }));
   assert.equal(decisionLog.getLogStatus().degraded, true);
+  assert.equal(decisionLog.getLogStatus().mode, 'degraded', 'falha de gravação não pode ser exibida como persistente');
 });
 
 test('registro tem limite de retenção e informa o descarte', () => {

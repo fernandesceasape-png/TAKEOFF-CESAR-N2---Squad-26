@@ -30,6 +30,17 @@ export function ContainerSuggestionsPanel() {
   }
 
   if (data.suggestions.length === 0) {
+    // A suspensão vale mesmo quando não há entrega pendente: sem isso, o painel
+    // mostraria "tudo alocado" e esconderia o cenário extremo.
+    if (data.recommendationSuspension?.active) {
+      return <div className="rounded-2xl border border-red-200 bg-white overflow-hidden">
+        <SuspensionNotice suspension={data.recommendationSuspension} />
+        <div className="p-5 text-xs text-red-900">
+          Não há sugestões enquanto o cenário extremo estiver ativo. A decisão é da coordenação logística.
+        </div>
+        <QualityNotice issues={data.issues ?? []} />
+      </div>;
+    }
     if (data.status === 'invalid_source' || (data.issues?.length ?? 0) > 0) {
       return <div className="rounded-2xl border border-amber-200 p-5 bg-amber-50">
         <p className="text-sm font-semibold text-amber-900">Dados precisam de revisão</p>
