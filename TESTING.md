@@ -28,7 +28,7 @@ Ele termina com código `1` por causa das inconsistências conhecidas dos dados 
 ```bash
 cd frontend-dashboard/frontend_logitwin_2
 npm run type-check
-node --test src/lib/*.test.mjs
+npm test
 npm run build
 ```
 
@@ -45,7 +45,7 @@ O ciclo é: **vermelho → verde → refatorar → rodar tudo**.
 | Área | Pasta | Nome do arquivo | Como roda |
 |---|---|---|---|
 | Backend | `simulation-engine/backend_logitwin_2/tests/` | `*.test.js` | `npm test` |
-| Frontend | `frontend-dashboard/frontend_logitwin_2/src/lib/` | `*.test.mjs` | `node --test src/lib/*.test.mjs` |
+| Frontend | `frontend-dashboard/frontend_logitwin_2/src/lib/` | `*.test.mjs` | `npm test` |
 
 **Backend:** JavaScript CommonJS (`require`) com `node:test` e `node:assert/strict`.
 **Frontend:** JavaScript ESM (`.mjs`) com `node:test`; o teste importa o módulo `.ts` de `src/lib`. O projeto não usa Jest nem Vitest.
@@ -75,7 +75,7 @@ Para saber se já existe: procure o nome da função, rota ou comportamento nos 
 
 Use fixture (`tests/fixtures/operational.js`) ou diretório temporário. Não edite `data/data.json` nem os arquivos de amostra para fazer o teste passar.
 
-Um detalhe importante: o `TESTING.md` atual manda rodar `node --test src/lib/*.test.mjs`. Então, se você criar um teste de frontend novo, ele **precisa** estar em `src/lib/` e terminar com `.test.mjs` para entrar na suíte. No backend, qualquer `tests/*.test.js` entra no `npm test`.
+Um detalhe importante: o `npm test` do frontend roda `node --test src/lib/*.test.mjs`.
 
 ## 💻 Sempre: confira se o sistema sobe
 
