@@ -4,7 +4,7 @@ Checklist rápido para validar a mudança antes do PR. Use Node 24.22.1. Instala
 
 Execute cada bloco a partir da raiz do repositório.
 
-## Backend alterado
+## ⚙️ Backend alterado
 
 Pare o backend e rode:
 
@@ -23,7 +23,7 @@ npm run audit:data
 
 Ele termina com código `1` por causa das inconsistências conhecidas dos dados de exemplo. Confira se são os cinco `OVER_CAPACITY` por fonte.
 
-## Frontend alterado
+## 🎨 Frontend alterado
 
 ```bash
 cd frontend-dashboard/frontend_logitwin_2
@@ -34,7 +34,50 @@ npm run build
 
 O `type-check` deve terminar sem erros, os testes com `fail 0` e o build com `Compiled successfully`.
 
-## Sempre: confira se o sistema sobe
+## 📝 Quer criar um teste novo?
+
+Escreva o teste antes da implementação e rode. Ele deve falhar **pelo motivo certo** (vermelho). Depois implemente o mínimo para passar (verde) e rode a suíte inteira. Se o teste já nasce verde, ele não está provando a mudança; se falha por erro de importação ou sintaxe, ainda não é o vermelho válido.
+
+O ciclo é: **vermelho → verde → refatorar → rodar tudo**.
+
+### Onde fica
+
+| Área | Pasta | Nome do arquivo | Como roda |
+|---|---|---|---|
+| Backend | `simulation-engine/backend_logitwin_2/tests/` | `*.test.js` | `npm test` |
+| Frontend | `frontend-dashboard/frontend_logitwin_2/src/lib/` | `*.test.mjs` | `node --test src/lib/*.test.mjs` |
+
+**Backend:** JavaScript CommonJS (`require`) com `node:test` e `node:assert/strict`.
+**Frontend:** JavaScript ESM (`.mjs`) com `node:test`; o teste importa o módulo `.ts` de `src/lib`. O projeto não usa Jest nem Vitest.
+
+Os testes de frontend atuais cobrem funções puras de `src/lib`, não renderizam componentes React. Para validar tela, a conferência ainda é manual.
+
+Para rodar só um arquivo:
+
+```bash
+node --test tests/risk-reference.test.js
+node --test src/lib/risk.test.mjs
+```
+
+### Devo: Alterar um arquivo existente ou novo?
+
+Comece pelo arquivo que **já importa o módulo que você vai mudar**. Se o comportamento novo é só mais um caso da mesma regra, adicione um `test()` nele. Crie um arquivo novo quando for um módulo, contrato ou fluxo novo, ou quando o arquivo atual ficar com responsabilidades demais.
+
+Mapa rápido:
+
+- **Backend geral:** `contracts.test.js` (contratos e validação), `http.test.js` (API/SSE), `startup.test.js` (inicialização).
+- **Backend por domínio:** `operational-*.test.js` (P4), `data-*.test.js` e `p5-quarantine.test.js` (dados/P5), `risk-*.test.js` (P6), `telemetry.test.js` e `reproducibility.test.js` (eventos/determinismo).
+- **Frontend:** `simulation.test.mjs` (docas/SLA), `operational.test.mjs` (P4), `dataIssues.test.mjs` e `issueWorkflow.test.mjs` (P5), `risk.test.mjs` (P6).
+
+Para saber se já existe: procure o nome da função, rota ou comportamento nos arquivos `.test.*` e veja qual módulo eles importam. Se já houver teste do mesmo comportamento, não duplique: acrescente o caso novo no arquivo existente.
+
+### Teste de dados
+
+Use fixture (`tests/fixtures/operational.js`) ou diretório temporário. Não edite `data/data.json` nem os arquivos de amostra para fazer o teste passar.
+
+Um detalhe importante: o `TESTING.md` atual manda rodar `node --test src/lib/*.test.mjs`. Então, se você criar um teste de frontend novo, ele **precisa** estar em `src/lib/` e terminar com `.test.mjs` para entrar na suíte. No backend, qualquer `tests/*.test.js` entra no `npm test`.
+
+## 💻 Sempre: confira se o sistema sobe
 
 Em dois terminais:
 
@@ -54,7 +97,7 @@ npm run dev
 
 Abra `http://localhost:3000` e confirme que o dashboard carrega e navega sem erro.
 
-## Tudo passou?
+## ✅ Tudo passou?
 
 Se os testes da área alterada passaram e o site subiu normalmente, a mudança está pronta para o PR. Volte ao **passo 5** do [CONTRIBUTING.md](./CONTRIBUTING.md#5-adicione-os-arquivos-alterados).
 
