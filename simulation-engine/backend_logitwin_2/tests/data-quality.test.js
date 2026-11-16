@@ -67,7 +67,9 @@ test('IDs duplicados e associação ambígua não escolhem silenciosamente o pri
     const source = validSource(); source.sap_data_dump[table].push({ ...source.sap_data_dump[table][0] });
     const report = validateOperationalData(source);
     assert.ok(report.issues.filter(i => i.code === 'DUPLICATE_ID').length >= 2);
-    assert.equal(getContainerSuggestions(source).suggestions[0]?.bestMatch ?? null, null);
+    const suggestions = getContainerSuggestions(source).suggestions;
+    assert.ok(suggestions[0], 'a entrega deve continuar listada para mostrar o bloqueio');
+    assert.equal(suggestions[0].bestMatch, null);
   }
   const source = validSource();
   source.sap_data_dump.vekp_units.push({ ...source.sap_data_dump.vekp_units[0], exidv: 'OUTRO_CONT' });

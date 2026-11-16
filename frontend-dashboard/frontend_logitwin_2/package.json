@@ -5,12 +5,13 @@
   "engines": {
     "node": ">=24.22.1 <25"
   },
-  "scripts": {
+    "scripts": {
     "dev": "next dev -p 3000",
     "build": "next build",
     "start": "next start -p 3000",
     "type-check": "tsc --noEmit",
-    "lint": "next lint"
+    "lint": "next lint",
+    "test": "node --test src/lib/*.test.mjs"
   },
   "dependencies": {
     "chart.js": "^4.4.4",

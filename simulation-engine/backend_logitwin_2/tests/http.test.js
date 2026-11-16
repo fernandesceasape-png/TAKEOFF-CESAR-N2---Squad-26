@@ -21,6 +21,7 @@ test('API mantém pedidos, SSE e cenários válidos, expõe auditoria e recusa e
   assert.equal(quality.status, 200); assert.equal(quality.body.issues.length, 5);
   const suggestions = await call('/containers/suggestions');
   assert.equal(suggestions.status, 200);
+  assert.ok(suggestions.body.suggestions.length > 0);
   assert.ok(suggestions.body.suggestions.every(s => s.bestMatch === null || s.bestMatch.fits));
   assert.equal((await call('/sap/status')).status, 200);
   await call('/simulation/config', 'PUT', { running: false });
