@@ -102,7 +102,9 @@ test('SSE inclui estado coerente e reconexão preserva o estado sem contar a fil
     assert.equal((await fetch(`${base}/operations/state?${query}`)).status, 400, query);
   }
   const units = queried.options.unitIds;
+  assert.ok(units.length > 0, 'deve haver unidade para filtrar');
   const filtered = await (await fetch(`${base}/operations/state?unitId=${units[0]}`)).json();
+  assert.ok(filtered.deliveries.length > 0, 'filtro deve retornar entregas');
   assert.ok(filtered.deliveries.every(d => d.unitId === units[0]));
   await reader.cancel(); controller.abort();
   const retry = new AbortController(); t.after(() => retry.abort());

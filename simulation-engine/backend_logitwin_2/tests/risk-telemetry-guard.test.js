@@ -22,6 +22,7 @@ test('telemetria genérica com tipo crítico não abre alerta nem suspende suges
   const state = monitor.getRiskState();
   assert.deepEqual(state.alerts.open, []);
   assert.equal(state.recommendations.suspended, false);
+  assert.equal(state.gates.length, 5);
   assert.ok(state.gates.every(gate => gate.history.completedVisits === 0));
 });
 

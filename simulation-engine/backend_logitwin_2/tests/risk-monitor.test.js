@@ -78,6 +78,7 @@ test('sem fonte ativa a previsão fica indisponível, mas o fato crítico ainda 
   freshRun(t);
   const state = monitor.getRiskState();
   assert.equal(state.telemetry.status, 'paused');
+  assert.equal(state.gates.length, 5);
   assert.ok(state.gates.every(gate => gate.status === 'unavailable' && gate.score === null && gate.notice === 'Previsão indisponível'));
 
   simulation.triggerStress({ type: 'dock_down', gateId: 'GATE_01', durationTicks: 5 });
@@ -94,6 +95,8 @@ test('histórico curto mantém a confiança abaixo da faixa alta, sem bloquear a
   const state = monitor.getRiskState();
   simulation.updateConfig({ running: false });
   assert.equal(state.telemetry.status, 'healthy');
+  assert.equal(state.gates.length, 5);
+  assert.equal(state.recommendations.suspended, false);
   for (const gate of state.gates) {
     assert.equal(gate.status, 'available');
     assert.equal(gate.confidence.band, 'medium');
@@ -111,12 +114,14 @@ test('telemetria parada: fica antiga, depois perdida, e suspende as sugestões a
   const stale = monitor.getRiskState(staleAt);
   assert.equal(stale.telemetry.status, 'stale');
   assert.equal(stale.recommendations.suspended, false);
+  assert.equal(stale.gates.length, 5);
   assert.ok(stale.gates.every(gate => gate.confidence.reasons.includes('STALE_TELEMETRY') && gate.alertAllowed === false));
 
   const lost = monitor.getRiskState(lostAt);
   assert.equal(lost.telemetry.status, 'lost');
   assert.equal(lost.recommendations.suspended, true);
   assert.equal(lost.extreme.causes[0].code, 'TELEMETRY_LOST');
+  assert.equal(lost.gates.length, 5);
   assert.ok(lost.gates.every(gate => gate.status === 'unavailable' && gate.alertAllowed === false));
   assert.equal(monitor.getRecommendationSuspension(lostAt).active, true);
 
