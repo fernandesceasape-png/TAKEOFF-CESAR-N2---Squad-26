@@ -38,7 +38,7 @@ test('monitor abre alerta por persistência e registra a entrada que reproduz o 
   const assessments = records('assessment', { gateId: 'GATE_03' });
   assert.ok(assessments.length > 0);
   for (const record of assessments) {
-    assert.deepEqual(record.strategy, { id: 'deterministic-reference', version: '1.0.0' });
+    assert.deepEqual(record.strategy, { id: 'deterministic-reference', version: '1.1.0' });
     assert.equal(record.parametersVersion, parameters.parametersVersion);
     assert.deepEqual(assessReference(record.input), record.result, 'replay do registro');
   }
@@ -360,7 +360,7 @@ test('estratégia externa roda em paralelo: é identificada e comparada, sem afe
   assert.deepEqual(shadow[0].strategy, { id: 'modelo-teste', version: '1.0.0' });
   assert.ok(shadow[0].result.decisionRecordId.startsWith('RDL-'));
   const state = monitor.getRiskState();
-  assert.deepEqual(state.strategy, { id: 'deterministic-reference', version: '1.0.0' });
+  assert.deepEqual(state.strategy, { id: 'deterministic-reference', version: '1.1.0' });
   assert.deepEqual(state.shadowStrategy, { id: 'modelo-teste', version: '1.0.0' });
 
   const item = decisionLog.getComparison({ sessionId: state.sessionId }).strategies.find(s => s.strategyId === 'modelo-teste');
