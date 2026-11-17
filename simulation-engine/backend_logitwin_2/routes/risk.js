@@ -1,6 +1,6 @@
 const router = require('express').Router();
 const { GATE_IDS, httpError } = require('../services/simulationService');
-const { getRiskState, recordHumanDecision } = require('../services/riskMonitorService');
+const { getRiskState, recordHumanDecision, getAlert, recordAlertFeedback } = require('../services/riskMonitorService');
 const { KINDS, MAX_RECORDS, queryRecords, getComparison } = require('../services/riskDecisionLogService');
 
 function parseDecisionFilters({ kind, gateId, sessionId, limit }) {
@@ -31,6 +31,15 @@ router.get('/comparison', (req, res) => {
     throw httpError(400, 'Parâmetro inválido', ['sessionId deve ser um texto']);
   }
   res.json(getComparison({ sessionId }));
+});
+
+// P7: reconhecimento, descarte ou ação humana sobre um alerta; o desfecho vem depois.
+router.get('/alerts/:alertId', (req, res) => {
+  res.json(getAlert(req.params.alertId));
+});
+
+router.post('/alerts/:alertId/feedback', (req, res) => {
+  res.status(201).json(recordAlertFeedback(req.params.alertId, req.body));
 });
 
 router.post('/extreme-episodes/:episodeId/decision', (req, res) => {
