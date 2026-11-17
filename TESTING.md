@@ -23,6 +23,14 @@ npm run audit:data
 
 Ele termina com código `1` por causa das inconsistências conhecidas dos dados de exemplo. Confira se são os cinco `OVER_CAPACITY` por fonte.
 
+Se mexeu na previsão do SLA-2, nos alertas ou em `config/riskParameters.json`, rode também:
+
+```bash
+npm run evaluate:sla
+```
+
+Ele compara a referência com o modelo nos cenários de aceite da P7. A referência deve ficar dentro das três metas (FP, FN e antecedência). Detalhes em [avaliacao-p7.md](./documentacao/ia-sla/avaliacao-p7.md).
+
 ## 🎨 Frontend alterado
 
 ```bash
