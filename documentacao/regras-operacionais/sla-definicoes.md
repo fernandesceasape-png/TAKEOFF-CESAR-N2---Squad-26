@@ -8,7 +8,7 @@ O projeto tem mais de um SLA. Cada um mede uma coisa diferente e tem a sua entid
 | SLA | Entidade | Início | Término | Meta | Situação |
 |---|---|---|---|---|---|
 | SLA-1 — Espera no gate | Visita (`visitId`) num gate | `gate.arrival` (em ticks) | `gate.loading_started` (em ticks) | Espera ≤ 30 min e fila ≤ 6 cargas | Implementado (S02, `riskService.js`) |
-| SLA-2 — Permanência no gate | Visita (`visitId`) num gate | `gate.arrival` (em ticks) | `gate.loading_finished` (em ticks) | ≤ 90 min (padrão do MVP, configurável) | Medido na referência de risco (P6, `riskReferenceService.js`); alerta com antecedência de 30 a 45 min a implementar no H2 |
+| SLA-2 — Permanência no gate | Visita (`visitId`) num gate | `gate.arrival` (em ticks) | `gate.loading_finished` (em ticks) | ≤ 90 min (padrão do MVP, configurável) | Medido na referência de risco (P6, `riskReferenceService.js`); alerta com antecedência de 30 a 45 min na P7 (`sla2_forecast`) |
 | SLA-3 — Idade do pedido | Pedido (`VBAK-VBELN`) | Criação do pedido (`VBAK-ERDAT`) | Pedido entregue | Atenção aos 7 dias, próximo do crítico aos 15, crítico aos 30 | A implementar |
 | SLA-4 — Tempo de resposta da plataforma | Solicitação de simulação ou análise | Recebimento de uma solicitação válida | Resultado apresentado ao usuário | < 2 s | Medido no dashboard (ver [requisitos de tempo](requisitos-tempo.md)) |
 

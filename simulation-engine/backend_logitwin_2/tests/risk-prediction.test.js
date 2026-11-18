@@ -12,10 +12,10 @@ const baseInput = (measures = {}, overrides = {}) => ({
   ...overrides,
 });
 
-test('versão da estratégia identifica a referência com previsão', () => {
+test('versão da estratégia identifica a referência com previsão pela fila inteira', () => {
   const result = assessReference(baseInput());
-  assert.equal(REFERENCE_STRATEGY.version, '1.1.0');
-  assert.equal(result.strategyVersion, '1.1.0');
+  assert.equal(REFERENCE_STRATEGY.version, '1.2.0');
+  assert.equal(result.strategyVersion, '1.2.0');
   assert.equal(result.parametersVersion, parameters.parametersVersion);
 });
 
@@ -135,6 +135,6 @@ test('no motor, a previsão usa o decorrido da visita e o registro aponta para a
   const state = monitor.getRiskState();
   const gate = state.gates.find(item => item.gateId === 'GATE_03');
   assert.equal(gate.lastAssessmentRecordId, recorded.at(-1).recordId);
-  assert.equal(gate.strategyVersion, '1.1.0');
+  assert.equal(gate.strategyVersion, '1.2.0');
   assert.ok(gate.prediction && gate.inputRef.hash);
 });
