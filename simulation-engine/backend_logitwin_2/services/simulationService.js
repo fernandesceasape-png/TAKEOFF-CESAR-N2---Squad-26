@@ -409,6 +409,21 @@ function schedule() {
   }, config.frequencyMs);
 }
 
+// Avança ticks de forma síncrona, com o motor parado: usado pelos cenários de aceite e pela
+// comparação de estratégias (P7), para rodar a mesma seed sem depender de timer.
+function runTicks(count) {
+  if (!Number.isSafeInteger(count) || count < 1) throw new Error('count deve ser um inteiro positivo');
+  if (config.running) throw new Error('pare o motor antes de avançar ticks manualmente');
+  // Durante o passo o motor conta como ligado, como num tick do timer; nenhum timer é agendado.
+  config.running = true;
+  try {
+    for (let i = 0; i < count; i += 1) runTickSafely();
+  } finally {
+    config.running = false;
+  }
+  return state.tick;
+}
+
 function logEvent(event) {
   const gId = event.eventData?.gateId ?? event.gateId ?? "-";
   const eType = event.eventType ?? "-";
@@ -631,19 +646,62 @@ function getOperationalBasis() {
 
 // Permanência projetada (SLA-2) da carga em operação e da próxima da fila: o tempo já
 // decorrido mais o que falta, pela fórmula de descarga. null se o peso não permitir o cálculo.
-function projectStayMinutes(gate) {
+// Devolve também o tempo já decorrido da visita que define a projeção: é ele que permite
+// prever quando o SLA-2 estoura (prazo menos o decorrido).
+function projectStay(gate) {
   const elapsed = visit => (state.tick - visit.arrivedAtTick) * config.tickMinutes;
   const remaining = gate.loading ? gate.loading.remainingTicks * config.tickMinutes : 0;
   const projections = [];
-  if (gate.loading) projections.push(elapsed(gate.loading.visit) + remaining);
+  if (gate.loading) {
+    const elapsedMinutes = elapsed(gate.loading.visit);
+    projections.push({ minutes: elapsedMinutes + remaining, elapsedMinutes });
+  }
   try {
     if (gate.queue[0]) {
-      projections.push(elapsed(gate.queue[0]) + remaining + loadingTicksFor(gate.queue[0].cargo) * config.tickMinutes);
+      const elapsedMinutes = elapsed(gate.queue[0]);
+      projections.push({ minutes: elapsedMinutes + remaining + loadingTicksFor(gate.queue[0].cargo) * config.tickMinutes, elapsedMinutes });
     }
+  } catch {
+    return { projectedStayMinutes: null, projectedStayElapsedMinutes: null };
+  }
+  if (projections.length === 0) return { projectedStayMinutes: 0, projectedStayElapsedMinutes: null };
+  const worst = projections.reduce((current, candidate) => (candidate.minutes > current.minutes ? candidate : current));
+  return { projectedStayMinutes: worst.minutes, projectedStayElapsedMinutes: worst.elapsedMinutes };
+}
+
+// P7: permanência prevista de cada visita ativa, simulando a fila em ordem (FIFO) com a mesma
+// regra do tick: a doca fora não processa até `unavailableUntilTick`, a carga em operação
+// termina quando os ticks restantes chegam a zero e a próxima começa no mesmo tick. Chegadas
+// novas entram no fim da fila e não mudam o horário das visitas que já estão no gate.
+// null se o peso de alguma carga não permitir o cálculo.
+function forecastStays(gate) {
+  try {
+    const entries = [];
+    let loading = gate.loading ? { visit: gate.loading.visit, remaining: gate.loading.remainingTicks } : null;
+    const queue = gate.queue.map(visit => ({ visit, ticks: loadingTicksFor(visit.cargo) }));
+    const downUntil = gate.available ? null : gate.unavailableUntilTick;
+    const limit = (downUntil ?? state.tick) + queue.reduce((sum, item) => sum + item.ticks, 0) + (loading?.remaining ?? 0) + 2;
+    for (let tick = state.tick + 1; (loading || queue.length > 0) && tick <= limit; tick += 1) {
+      if (downUntil !== null && tick < downUntil) continue;
+      if (loading) {
+        loading.remaining -= 1;
+        if (loading.remaining <= 0) {
+          entries.push({ visit: loading.visit, finishTick: tick });
+          loading = null;
+        }
+      }
+      if (!loading && queue.length > 0) {
+        const next = queue.shift();
+        loading = { visit: next.visit, remaining: next.ticks };
+      }
+    }
+    return entries.map(({ visit, finishTick }) => ({
+      elapsedMinutes: (state.tick - visit.arrivedAtTick) * config.tickMinutes,
+      projectedStayMinutes: (finishTick - visit.arrivedAtTick) * config.tickMinutes,
+    }));
   } catch {
     return null;
   }
-  return projections.length > 0 ? Math.max(...projections) : 0;
 }
 
 function getRiskInputs() {
@@ -659,7 +717,7 @@ function getRiskInputs() {
     gates: [...state.gates.values()].map(gate => ({
       gateId: gate.gateId,
       completedVisits: gate.completedVisits,
-      measures: { ...measureGate(gate), projectedStayMinutes: projectStayMinutes(gate) },
+      measures: { ...measureGate(gate), ...projectStay(gate), stayForecast: forecastStays(gate) },
       activeVisits: [
         ...gate.queue.map(visit => ({ visit, status: 'queued' })),
         ...(gate.loading ? [{ visit: gate.loading.visit, status: 'loading' }] : []),
@@ -687,6 +745,7 @@ module.exports = {
   recordSourceFailure,
   triggerStress,
   resetSimulation,
+  runTicks,
   getGatesSnapshot,
   getOperationalBasis,
   getRiskInputs,

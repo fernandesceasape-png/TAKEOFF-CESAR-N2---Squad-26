@@ -7,8 +7,8 @@ const { once } = require('node:events');
 const simulation = require('../services/simulationService');
 const monitor = require('../services/riskMonitorService');
 const decisionLog = require('../services/riskDecisionLogService');
-const { assessReference } = require('../services/riskReferenceService');
-const { alertCausesForBreach } = require('../services/riskAlertService');
+const { assessReference, REFERENCE_STRATEGY } = require('../services/riskReferenceService');
+const { alertCausesForBreach, settlementDeadlineTick } = require('../services/riskAlertService');
 const { parameters } = require('../services/riskParametersService');
 
 function freshRun(t, config = {}) {
@@ -38,7 +38,7 @@ test('monitor abre alerta por persistência e registra a entrada que reproduz o 
   const assessments = records('assessment', { gateId: 'GATE_03' });
   assert.ok(assessments.length > 0);
   for (const record of assessments) {
-    assert.deepEqual(record.strategy, { id: 'deterministic-reference', version: '1.0.0' });
+    assert.deepEqual(record.strategy, { ...REFERENCE_STRATEGY });
     assert.equal(record.parametersVersion, parameters.parametersVersion);
     assert.deepEqual(assessReference(record.input), record.result, 'replay do registro');
   }
@@ -290,10 +290,10 @@ test('estouro do SLA-2 com alerta prévio não conta como falso negativo', t => 
 });
 
 test('cada estouro confirma o alerta do seu SLA, não o de outro SLA do mesmo gate', t => {
-  // Regra pura: espera/fila são SLA-1; permanência é SLA-2.
+  // Regra pura: espera/fila são SLA-1; permanência e alerta de antecedência (P7) são SLA-2.
   assert.deepEqual(alertCausesForBreach('wait'), ['wait', 'queue']);
   assert.deepEqual(alertCausesForBreach('queue'), ['wait', 'queue']);
-  assert.deepEqual(alertCausesForBreach('stay'), ['stay']);
+  assert.deepEqual(alertCausesForBreach('stay'), ['stay', 'sla2_forecast']);
 
   freshRun(t);
   // Duas cargas: uma começa a operar, a outra fica na fila. A doca cai depois,
@@ -360,7 +360,7 @@ test('estratégia externa roda em paralelo: é identificada e comparada, sem afe
   assert.deepEqual(shadow[0].strategy, { id: 'modelo-teste', version: '1.0.0' });
   assert.ok(shadow[0].result.decisionRecordId.startsWith('RDL-'));
   const state = monitor.getRiskState();
-  assert.deepEqual(state.strategy, { id: 'deterministic-reference', version: '1.0.0' });
+  assert.deepEqual(state.strategy, { ...REFERENCE_STRATEGY });
   assert.deepEqual(state.shadowStrategy, { id: 'modelo-teste', version: '1.0.0' });
 
   const item = decisionLog.getComparison({ sessionId: state.sessionId }).strategies.find(s => s.strategyId === 'modelo-teste');
@@ -429,4 +429,31 @@ test('registro tem limite de retenção e informa o descarte', () => {
   const status = decisionLog.getLogStatus();
   assert.equal(status.records, decisionLog.MAX_RECORDS);
   assert.equal(status.droppedRecords, 3);
+});
+
+test('prazo do falso positivo: alerta de previsão usa o estouro previsto e não quebra sem `forecast`', () => {
+  assert.equal(settlementDeadlineTick({ cause: 'sla2_forecast', forecast: { predictedBreachTick: 18 }, closedAtTick: 30 }), 18);
+  assert.equal(settlementDeadlineTick({ cause: 'sla2_forecast', closedAtTick: 30 }), null, 'sem forecast: sem prazo, sem erro');
+  assert.equal(settlementDeadlineTick({ cause: 'sla2_forecast', forecast: null, closedAtTick: null }), null);
+  assert.equal(settlementDeadlineTick({ cause: 'stay', closedAtTick: 30 }), 30, 'demais causas seguem o fechamento (P6)');
+  assert.equal(settlementDeadlineTick({ cause: 'stay', closedAtTick: null }), null);
+});
+
+test('leadInWindowRate é sobre todos os estouros do SLA-2: estouro sem aviso conta como fora da janela', () => {
+  decisionLog.initDecisionLog({ persist: false });
+  const breach = (visitId, result) => decisionLog.appendRecord('breach', {
+    sessionId: 'S', tick: 20, gateId: 'GATE_02', result: { sla: 'SLA-2', kind: 'stay', visitId, alertLeadMinutes: null, falseNegative: false, ...result },
+  });
+  breach('V1', { forecastLeadMinutes: 40, forecastLeadWindow: 'in_window' });
+  breach('V2', { forecastLeadMinutes: 40, forecastLeadWindow: 'in_window' });
+  breach('V3', { forecastLeadMinutes: 40, forecastLeadWindow: 'in_window' });
+  breach('V4', { falseNegative: true });
+  breach('V5', { falseNegative: true });
+  breach('V6', { falseNegative: true });
+
+  const { outcomes } = decisionLog.getComparison({ sessionId: 'S' });
+  assert.equal(outcomes.sla2Breaches, 6);
+  assert.equal(outcomes.breachesWithForecast, 3);
+  assert.equal(outcomes.leadInWindowRate, 0.5, '3 de 6 estouros avisados na janela, e não 3 de 3');
+  assert.equal(outcomes.falseNegativeRate, 0.5);
 });

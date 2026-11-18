@@ -8,7 +8,8 @@ const { parameters } = require('./riskParametersService');
 // Como na P5, só grava em disco na subida real; os testes usam memória ou arquivo temporário.
 const DEFAULT_PATH = path.join(__dirname, '../data/risk_decisions.json');
 const MAX_RECORDS = 2000;
-const KINDS = Object.freeze(['assessment', 'alert', 'alert_outcome', 'breach', 'visit_outcome', 'extreme', 'human_decision', 'shadow']);
+const KINDS = Object.freeze(['assessment', 'alert', 'alert_outcome', 'breach', 'visit_outcome', 'extreme', 'human_decision', 'shadow',
+  'alert_feedback', 'contingency']);
 
 const log = { filePath: null, persist: false, degraded: false, records: [], sequence: 0, droppedRecords: 0 };
 
@@ -20,6 +21,8 @@ function hasReadableResult({ kind, result }) {
   if (kind === 'alert_outcome') return isObject(result) && isText(result.outcome);
   if (kind === 'breach') return isObject(result) && isText(result.sla);
   if (kind === 'extreme') return isObject(result) && isText(result.event);
+  if (kind === 'alert_feedback') return isObject(result) && isText(result.alertId) && isText(result.action);
+  if (kind === 'contingency') return isObject(result) && isText(result.stage);
   if (kind === 'shadow') {
     return isObject(result) && isObject(result.requestedStrategy) && isObject(result.result) && isObject(result.fallback)
       && Number.isFinite(result.latencyMs) && (!result.fallback.used || FALLBACK_REASONS.includes(result.fallback.reason));
@@ -138,7 +141,9 @@ function summarizeOutcomes(records) {
   const falsePositives = outcomes.filter(r => r.result.outcome === 'false_positive').length;
   const stayBreaches = records.filter(r => r.kind === 'breach' && r.result.sla === 'SLA-2');
   const falseNegatives = stayBreaches.filter(r => r.result.falseNegative).length;
-  const leads = stayBreaches.map(r => r.result.alertLeadMinutes).filter(lead => lead !== null);
+  // P7: a antecedência é a do alerta de previsão do SLA-2 (sla2_forecast), como em limites-alertas.md.
+  // Registros anteriores à P7 não trazem o campo e ficam de fora.
+  const leads = stayBreaches.map(r => r.result.forecastLeadMinutes).filter(Number.isFinite);
   const falsePositiveRate = rate(falsePositives, outcomes.length);
   const falseNegativeRate = rate(falseNegatives, stayBreaches.length);
   const averageLeadMinutes = leads.length > 0 ? Number((leads.reduce((sum, lead) => sum + lead, 0) / leads.length).toFixed(1)) : null;
@@ -150,6 +155,11 @@ function summarizeOutcomes(records) {
     sla2Breaches: stayBreaches.length,
     falseNegatives, falseNegativeRate,
     averageLeadMinutes,
+    breachesWithForecast: leads.length,
+    // Sobre todos os estouros do SLA-2: um estouro sem aviso conta como fora da janela.
+    leadInWindowRate: rate(stayBreaches.filter(r => r.result.forecastLeadWindow === 'in_window').length, stayBreaches.length),
+    humanResponse: summarizeHumanResponse(records, outcomes),
+    contingencies: records.filter(r => r.kind === 'contingency').length,
     visitsCompleted: records.filter(r => r.kind === 'visit_outcome').length,
     extremeEpisodes: records.filter(r => r.kind === 'extreme' && r.result.event === 'opened').length,
     humanDecisions: records.filter(r => r.kind === 'human_decision').length,
@@ -160,6 +170,28 @@ function summarizeOutcomes(records) {
       averageLeadMinutes: averageLeadMinutes === null ? null
         : averageLeadMinutes >= targets.minLeadMinutes && averageLeadMinutes <= targets.maxLeadMinutes,
     },
+  };
+}
+
+// Cruza a resposta humana com o desfecho do alerta: um descarte seguido de estouro, por exemplo,
+// mostra onde a coordenação discordou do alerta e o SLA estourou mesmo assim.
+function summarizeHumanResponse(records, outcomes) {
+  const lastAction = new Map();
+  for (const record of records) if (record.kind === 'alert_feedback') lastAction.set(record.result.alertId, record.result.action);
+  const settled = new Map(outcomes.map(record => [record.result.alertId, record.result.outcome]));
+  const byResponse = {};
+  for (const response of ['none', 'acknowledged', 'dismissed', 'action_taken']) {
+    byResponse[response] = { confirmed: 0, false_positive: 0, pending: 0 };
+  }
+  const alertIds = new Set([...settled.keys(), ...lastAction.keys()]);
+  for (const alertId of alertIds) {
+    const response = lastAction.get(alertId) ?? 'none';
+    byResponse[response][settled.get(alertId) ?? 'pending'] += 1;
+  }
+  return {
+    responses: lastAction.size,
+    byResponse,
+    dismissedButConfirmed: byResponse.dismissed.confirmed,
   };
 }
 
