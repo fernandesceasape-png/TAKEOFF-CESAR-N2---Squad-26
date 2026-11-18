@@ -11,7 +11,7 @@ function validateRiskParameters(input) {
   if (!isText(input.parametersVersion)) fail('parametersVersion');
   if (!isPositive(input.stayLimitMinutes)) fail('stayLimitMinutes');
 
-  const { persistence, confidence, minimumData, extreme, adapter, evaluation } = input;
+  const { persistence, confidence, minimumData, extreme, adapter, forecast, evaluation } = input;
   // Um tick isolado nunca confirma um pico: a persistência exige ao menos duas leituras.
   if (!isObject(persistence) || !isPositive(persistence.minMinutes) ||
       !Number.isSafeInteger(persistence.minTicks) || persistence.minTicks < 2) fail('persistence');
@@ -36,6 +36,11 @@ function validateRiskParameters(input) {
   if (!isShare(targets.maxFalsePositiveRate) || !isShare(targets.maxFalseNegativeRate) ||
       !isPositive(targets.minLeadMinutes) || !isPositive(targets.maxLeadMinutes) ||
       targets.minLeadMinutes > targets.maxLeadMinutes) fail('evaluation.targets');
+  // P7: o alerta de antecedência abre quando faltam no máximo estes minutos para o estouro do SLA-2.
+  // Somada a persistência (seção 1), a antecedência real precisa continuar dentro da meta.
+  if (!isObject(forecast) || !isPositive(forecast.alertAtMinutesToBreach) ||
+      forecast.alertAtMinutesToBreach > targets.maxLeadMinutes ||
+      forecast.alertAtMinutesToBreach - persistence.minMinutes < targets.minLeadMinutes) fail('forecast');
   return input;
 }
 

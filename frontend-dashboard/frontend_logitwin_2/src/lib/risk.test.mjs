@@ -88,3 +88,63 @@ test('envio da decisão devolve o episódio registrado e traduz falhas', async (
 function shownMethod(init) {
   return init && init.method;
 }
+
+// ---------- P7: previsão do SLA-2 e resposta humana ao alerta ----------
+
+const alert = (overrides = {}) => ({
+  alertId: 'ALR-000003', gateId: 'GATE_05', cause: 'sla2_forecast', level: 'high', trigger: 'persistence', status: 'open',
+  confidence: 0.7, openedAtTick: 11, escalatedAtTick: null, closedAtTick: null, outcome: 'pending',
+  forecast: { minutesToBreach: 35, predictedBreachTick: 18, leadWindow: 'in_window', visitsAtRisk: 1 },
+  humanResponse: { status: 'none', entries: [] },
+  ...overrides,
+});
+
+test('aceita alerta com previsão e resposta humana, e também o formato anterior à P7', () => {
+  assert.equal(lib.isRiskStateResponse(state({ alerts: { open: [alert()], recentlyClosed: [] } })), true);
+  const { forecast, humanResponse, ...legacy } = alert();
+  assert.equal(lib.isRiskAlert(legacy), true);
+  assert.equal(lib.isRiskAlert(alert({ humanResponse: { status: 'talvez', entries: [] } })), false);
+  assert.equal(lib.isRiskAlert(alert({ forecast: { minutesToBreach: 'logo' } })), false);
+  assert.equal(lib.isRiskStateResponse(state({ gates: [gate({ prediction: { slaId: 'SLA-2', breachPredicted: true, minutesToBreach: 'x' } })] })), false);
+});
+
+test('descreve a previsão do SLA-2 sem inventar horário', () => {
+  assert.equal(lib.describePrediction(undefined), 'Indisponível');
+  assert.equal(lib.describePrediction({ breachPredicted: null, minutesToBreach: null }), 'Indisponível');
+  assert.equal(lib.describePrediction({ breachPredicted: false, minutesToBreach: null }), 'Sem estouro previsto');
+  assert.equal(lib.describePrediction({ breachPredicted: true, minutesToBreach: null }), 'Estouro previsto, sem horário');
+  assert.equal(lib.describePrediction({ breachPredicted: true, minutesToBreach: 35, predictedBreachTick: 18 }), 'Estoura em 35 min (tick 18)');
+  assert.equal(lib.describePrediction({ breachPredicted: true, minutesToBreach: 0, predictedBreachTick: 20 }), 'SLA-2 estourado');
+});
+
+test('resposta ao alerta segue a mesma ordem do backend e exige descrição da ação', () => {
+  assert.deepEqual(lib.allowedFeedbackActions('none'), ['acknowledged', 'dismissed', 'action_taken']);
+  assert.deepEqual(lib.allowedFeedbackActions(undefined), ['acknowledged', 'dismissed', 'action_taken']);
+  assert.deepEqual(lib.allowedFeedbackActions('acknowledged'), ['dismissed', 'action_taken']);
+  assert.deepEqual(lib.allowedFeedbackActions('dismissed'), []);
+  assert.deepEqual(lib.buildAlertFeedbackBody('acknowledged', { actor: ' Mariana ', note: ' ' }), { body: { action: 'acknowledged', actor: 'Mariana' }, error: null });
+  assert.ok(lib.buildAlertFeedbackBody('action_taken', { actor: 'Mariana', note: '' }).error);
+  assert.ok(lib.buildAlertFeedbackBody('dismissed', { actor: '', note: '' }).error);
+  assert.ok(lib.buildAlertFeedbackBody('dismissed', { actor: 'M', note: 'n'.repeat(501) }).error);
+});
+
+test('envio da resposta devolve o alerta atualizado e traduz falhas', async () => {
+  let seenUrl = '';
+  let seenInit = null;
+  const answered = alert({ humanResponse: { status: 'acknowledged', entries: [{ action: 'acknowledged', actor: 'Mariana', note: null, tick: 12,
+    recordedAt: '2026-11-17T12:00:00.000Z', alertStatus: 'open', outcomeAtResponse: 'pending' }] } });
+  const saved = await lib.submitAlertFeedback('ALR-000003', { action: 'acknowledged', actor: 'Mariana' }, async (url, init) => {
+    seenUrl = url;
+    seenInit = init;
+    return new Response(JSON.stringify(answered), { status: 201 });
+  });
+  assert.equal(saved.error, null);
+  assert.equal(saved.alert.humanResponse.status, 'acknowledged');
+  assert.equal(seenUrl, '/api/risk/alerts/ALR-000003/feedback');
+  assert.deepEqual(JSON.parse(seenInit.body), { action: 'acknowledged', actor: 'Mariana' });
+
+  const conflict = await lib.submitAlertFeedback('ALR-000003', { action: 'dismissed', actor: 'M' }, async () => new Response('{}', { status: 409 }));
+  assert.match(conflict.error, /não é mais possível/);
+  const offline = await lib.submitAlertFeedback('ALR-000003', { action: 'dismissed', actor: 'M' }, async () => { throw new Error('rede'); });
+  assert.match(offline.error, /Verifique a conexão/);
+});

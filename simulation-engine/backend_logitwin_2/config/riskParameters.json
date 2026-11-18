@@ -1,6 +1,6 @@
 {
   "contractVersion": "1.0.0",
-  "parametersVersion": "p6-2026.11.0",
+  "parametersVersion": "p7-2026.11.0",
   "stayLimitMinutes": 90,
   "persistence": { "minMinutes": 10, "minTicks": 2 },
   "confidence": {
@@ -11,6 +11,7 @@
   "minimumData": { "completedVisitsPerGate": 30, "queueSamplesPerGate": 30 },
   "extreme": { "queueStdDevs": 3, "unavailableGates": 2, "telemetryLossMinutes": 15 },
   "adapter": { "timeoutMs": 1500 },
+  "forecast": { "alertAtMinutesToBreach": 40 },
   "evaluation": {
     "falsePositiveGraceMinutes": 15,
     "falseNegativeMinLeadMinutes": 30,

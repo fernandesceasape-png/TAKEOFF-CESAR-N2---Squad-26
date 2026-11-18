@@ -42,6 +42,8 @@ app.get("/", (req, res) => {
       { method: "GET", path: "/risk/decisions",         description: "Registro de entradas, resultados e desfechos" },
       { method: "GET", path: "/risk/comparison",        description: "Comparação entre estratégias e métricas de falso positivo/negativo" },
       { method: "POST", path: "/risk/extreme-episodes/:episodeId/decision", description: "Registra a decisão humana sobre um cenário extremo" },
+      { method: "GET", path: "/risk/alerts/:alertId",   description: "Alerta com a resposta humana e o desfecho" },
+      { method: "POST", path: "/risk/alerts/:alertId/feedback", description: "Registra reconhecimento, descarte ou ação humana sobre um alerta" },
     ],
   });
 });

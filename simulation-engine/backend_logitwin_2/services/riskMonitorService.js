@@ -3,7 +3,7 @@ const { sourceHealth } = require('./operationalStateService');
 const { parameters } = require('./riskParametersService');
 const { REFERENCE_STRATEGY, assessReference } = require('./riskReferenceService');
 const { createQueueStats, addQueueSample, describeQueueStats, queueThreshold, detectExtreme } = require('./riskGuardService');
-const { createAlertTracker, alertCausesForBreach } = require('./riskAlertService');
+const { FORECAST_CAUSE, createAlertTracker, alertCausesForBreach, settlementDeadlineTick } = require('./riskAlertService');
 const { runStrategy, validateAdapter } = require('./riskAdapterService');
 const { appendRecord, getLogStatus } = require('./riskDecisionLogService');
 
@@ -14,6 +14,14 @@ const MAX_EPISODES = 50;
 const MAX_ACTOR_LENGTH = 120;
 const MAX_NOTE_LENGTH = 500;
 const HUMAN_DECISION_OWNER = 'coordenacao-logistica';
+// P7: resposta humana a um alerta. `dismissed` encerra a resposta; ação pode ser registrada mais de uma vez.
+const FEEDBACK_ACTIONS = Object.freeze(['acknowledged', 'dismissed', 'action_taken']);
+const FEEDBACK_TRANSITIONS = Object.freeze({
+  none: FEEDBACK_ACTIONS,
+  acknowledged: Object.freeze(['dismissed', 'action_taken']),
+  action_taken: Object.freeze(['action_taken']),
+  dismissed: Object.freeze([]),
+});
 
 const notificationListeners = new Set();
 let monitor = createMonitorState();
@@ -25,12 +33,14 @@ function createMonitorState() {
     tracker: createAlertTracker({ onChange: handleAlertChange }),
     queueStats: new Map(),
     signatures: new Map(),
+    lastAssessmentRecordIds: new Map(),
     seenBreaches: new Set(),
     queueBreachOpen: new Set(),
     episode: null,
     episodes: [],
     episodeSequence: 0,
     lastFailureAt: null,
+    contingency: { failures: 0, lastFailure: null },
   };
 }
 
@@ -94,6 +104,7 @@ function recordAssessmentIfChanged(input, assessment, sessionId) {
   const record = appendRecord('assessment', {
     sessionId, tick: input.tick, gateId: input.gateId, strategy: { ...REFERENCE_STRATEGY }, input, result: assessment,
   });
+  monitor.lastAssessmentRecordIds.set(input.gateId, record.recordId);
   runShadow(record, input, assessment);
 }
 
@@ -117,10 +128,22 @@ function relevantAlerts(gateId, tick, tickMinutes, causes = null) {
 
 function settleAlert(alert, outcome, sessionId, tick) {
   alert.outcome = outcome;
+  alert.outcomeAtTick = tick;
   appendRecord('alert_outcome', {
     sessionId, tick, gateId: alert.gateId, strategy: { ...REFERENCE_STRATEGY },
-    result: { alertId: alert.alertId, cause: alert.cause, outcome, openedAtTick: alert.openedAtTick, closedAtTick: alert.closedAtTick },
+    result: { alertId: alert.alertId, cause: alert.cause, outcome, openedAtTick: alert.openedAtTick, closedAtTick: alert.closedAtTick,
+      humanResponse: alert.humanResponse.status },
   });
+}
+
+// Antecedência do alerta de previsão do SLA-2 (P7): o primeiro ainda válido no gate.
+function forecastLead(alerts, tick, tickMinutes) {
+  const forecasts = alerts.filter(alert => alert.cause === FORECAST_CAUSE && alert.outcome !== 'false_positive');
+  if (forecasts.length === 0) return { forecastLeadMinutes: null, forecastLeadWindow: null };
+  const minutes = (tick - Math.min(...forecasts.map(alert => alert.openedAtTick))) * tickMinutes;
+  const { minLeadMinutes, maxLeadMinutes } = parameters.evaluation.targets;
+  const window = minutes > maxLeadMinutes ? 'too_early' : minutes < minLeadMinutes ? 'too_late' : 'in_window';
+  return { forecastLeadMinutes: minutes, forecastLeadWindow: window };
 }
 
 function recordBreach({ sla, kind, gateId, visitId, sessionId, tick, tickMinutes }) {
@@ -142,6 +165,7 @@ function recordBreach({ sla, kind, gateId, visitId, sessionId, tick, tickMinutes
   appendRecord('breach', {
     sessionId, tick, gateId,
     result: { sla, kind, visitId, alertLeadMinutes,
+      ...(sla === 'SLA-2' && forecastLead(warningAlerts, tick, tickMinutes)),
       falseNegative: sla === 'SLA-2' && (alertLeadMinutes === null || alertLeadMinutes < parameters.evaluation.falseNegativeMinLeadMinutes) },
   });
 }
@@ -181,10 +205,14 @@ function recordFinishedVisits(finished, raw) {
   }
 }
 
+// Falso positivo (limites-alertas.md, seção 2): sem estouro até o horário previsto + 15 min.
+// O alerta de antecedência tem horário previsto; os demais ainda usam o fechamento (P6).
 function settleExpiredAlerts({ sessionId, tick, tickMinutes }) {
   const graceMinutes = parameters.evaluation.falsePositiveGraceMinutes;
   for (const alert of monitor.tracker.trackedAlerts()) {
-    if (alert.outcome === 'pending' && alert.closedAtTick !== null && (tick - alert.closedAtTick) * tickMinutes > graceMinutes) {
+    if (alert.outcome !== 'pending') continue;
+    const deadlineTick = settlementDeadlineTick(alert);
+    if (deadlineTick !== null && (tick - deadlineTick) * tickMinutes > graceMinutes) {
       settleAlert(alert, 'false_positive', sessionId, tick);
     }
   }
@@ -253,23 +281,67 @@ function sampleQueues(context) {
   }
 }
 
+// Contingência (P7): a falha num gate não interrompe os outros. O gate fica sem previsão naquele
+// tick, a contagem de persistência recomeça (nenhum alerta automático abre com dado quebrado) e a
+// falha vai para o registro.
+function recordContingency(stage, { sessionId, tick, gateId = null }, error) {
+  const failure = { stage, gateId, tick, message: String(error?.message ?? error).slice(0, 200), at: new Date().toISOString() };
+  monitor.lastFailureAt = failure.at;
+  monitor.contingency.failures += 1;
+  monitor.contingency.lastFailure = failure;
+  console.error(`[risk] contingência em ${stage}${gateId ? ` (${gateId})` : ''}:`, failure.message);
+  try {
+    appendRecord('contingency', { sessionId, tick, gateId, strategy: { ...REFERENCE_STRATEGY }, result: failure });
+  } catch (logError) {
+    console.error('[risk] falha ao registrar contingência:', logError.message);
+  }
+}
+
+const UNAVAILABLE_ASSESSMENT = Object.freeze({ alertAllowed: false, factors: null, prediction: null });
+
+function assessGate(input, raw, forecastSuspended) {
+  try {
+    const assessment = assessReference(input);
+    monitor.tracker.observe(input.gateId, assessment, raw.tick, raw.tickMinutes, { forecastSuspended });
+    recordAssessmentIfChanged(input, assessment, raw.sessionId);
+  } catch (error) {
+    monitor.tracker.observe(input.gateId, UNAVAILABLE_ASSESSMENT, raw.tick, raw.tickMinutes);
+    recordContingency('assessment', { sessionId: raw.sessionId, tick: raw.tick, gateId: input.gateId }, error);
+  }
+}
+
 function handleTick({ finished }) {
   try {
     const context = buildContext(Date.now());
     const { raw } = context;
-    for (const input of context.gates) {
-      const assessment = assessReference(input);
-      monitor.tracker.observe(input.gateId, assessment, raw.tick, raw.tickMinutes);
-      recordAssessmentIfChanged(input, assessment, raw.sessionId);
+    // Cenário extremo fica fora do modelo: o alerta de antecedência não abre enquanto ele dura.
+    // Se nem dá para saber se o cenário é extremo, vale o lado seguro: suspende.
+    let forecastSuspended = true;
+    try {
+      forecastSuspended = detectExtreme(contextForExtreme(context)).active;
+    } catch (error) {
+      recordContingency('extreme_check', raw, error);
     }
-    for (const gate of raw.gates) checkBreaches(gate, raw);
+    for (const input of context.gates) assessGate(input, raw, forecastSuspended);
+    for (const gate of raw.gates) {
+      try {
+        checkBreaches(gate, raw);
+      } catch (error) {
+        recordContingency('breach_check', { sessionId: raw.sessionId, tick: raw.tick, gateId: gate.gateId }, error);
+      }
+    }
     recordFinishedVisits(finished, raw);
     settleExpiredAlerts(raw);
     syncExtreme(context);
     sampleQueues(context);
   } catch (error) {
-    monitor.lastFailureAt = new Date().toISOString();
-    console.error('[risk] falha ao avaliar o tick:', error);
+    let run = { sessionId: 'unknown', tick: null };
+    try {
+      run = currentRun();
+    } catch {
+      // Sem como ler o motor, a contingência ainda fica registrada sem sessão.
+    }
+    recordContingency('tick', run, error);
   }
 }
 
@@ -312,11 +384,15 @@ function getRiskState(now = Date.now(), params = parameters) {
     strategy: { ...REFERENCE_STRATEGY },
     shadowStrategy: shadowAdapter && { id: shadowAdapter.strategyId, version: shadowAdapter.strategyVersion },
     telemetry: context.telemetry,
-    gates: context.gates.map(input => ({ ...assessReference(input, params), history: input.history })),
+    gates: context.gates.map(input => ({
+      ...assessReference(input, params),
+      history: input.history,
+      lastAssessmentRecordId: monitor.lastAssessmentRecordIds.get(input.gateId) ?? null,
+    })),
     alerts: { open: monitor.tracker.openAlerts(), recentlyClosed: monitor.tracker.closedAlerts().slice(-20) },
     extreme: { ...extreme, episode: monitor.episode && structuredClone(monitor.episode) },
     recommendations: { suspended: extreme.active, requiresHumanDecision: extreme.active },
-    monitor: { lastFailureAt: monitor.lastFailureAt, log: getLogStatus() },
+    monitor: { lastFailureAt: monitor.lastFailureAt, contingency: structuredClone(monitor.contingency), log: getLogStatus() },
   };
 }
 
@@ -356,6 +432,48 @@ function recordHumanDecision(episodeId, payload) {
   return structuredClone(episode);
 }
 
+function findAlert(alertId) {
+  const alert = monitor.tracker.trackedAlerts().find(item => item.alertId === alertId);
+  if (!alert) throw simulation.httpError(404, 'Alerta não encontrado');
+  return alert;
+}
+
+function getAlert(alertId) {
+  return structuredClone(findAlert(alertId));
+}
+
+// P7: reconhecimento, descarte ou ação humana sobre um alerta. O desfecho (confirmado ou falso
+// positivo) é anotado depois pelo monitor, e o resumo cruza os dois em GET /risk/comparison.
+function recordAlertFeedback(alertId, payload) {
+  const errors = [];
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+    throw simulation.httpError(400, 'Resposta inválida', ['o corpo deve ser um objeto JSON']);
+  }
+  for (const field of Object.keys(payload)) if (!['action', 'actor', 'note'].includes(field)) errors.push(`campo desconhecido: ${field}`);
+  const { action, actor, note = null } = payload;
+  const isShortText = (value, max) => typeof value === 'string' && value.trim() !== '' && value.length <= max;
+  if (!FEEDBACK_ACTIONS.includes(action)) errors.push(`action deve ser um de: ${FEEDBACK_ACTIONS.join(', ')}`);
+  if (!isShortText(actor, MAX_ACTOR_LENGTH)) errors.push(`actor deve ter de 1 a ${MAX_ACTOR_LENGTH} caracteres`);
+  if (note !== null && !isShortText(note, MAX_NOTE_LENGTH)) errors.push(`note deve ter de 1 a ${MAX_NOTE_LENGTH} caracteres`);
+  if (action === 'action_taken' && note === null) errors.push('note é obrigatório em action_taken: descreva a ação');
+  if (errors.length > 0) throw simulation.httpError(400, 'Resposta inválida', errors);
+
+  const alert = findAlert(alertId);
+  const current = alert.humanResponse.status;
+  if (!FEEDBACK_TRANSITIONS[current].includes(action)) {
+    throw simulation.httpError(409, `Resposta ${action} não permitida após ${current}`);
+  }
+  const { sessionId, tick } = currentRun();
+  const entry = { action, actor, note, tick, recordedAt: new Date().toISOString(),
+    alertStatus: alert.status, outcomeAtResponse: alert.outcome };
+  alert.humanResponse.status = action;
+  alert.humanResponse.entries.push(entry);
+  appendRecord('alert_feedback', { sessionId, tick, gateId: alert.gateId, strategy: { ...REFERENCE_STRATEGY },
+    result: { alertId, cause: alert.cause, ...entry } });
+  notify({ type: 'alert.feedback', sessionId, tick, alert: structuredClone(alert) });
+  return structuredClone(alert);
+}
+
 function setShadowAdapter(adapter) {
   if (adapter !== null) {
     const errors = validateAdapter(adapter);
@@ -391,6 +509,9 @@ simulation.subscribe(handleSimulationEvent);
 simulation.onTick(handleTick);
 
 module.exports = {
+  FEEDBACK_ACTIONS,
+  getAlert,
+  recordAlertFeedback,
   getRiskState,
   getRecommendationSuspension,
   recordHumanDecision,
