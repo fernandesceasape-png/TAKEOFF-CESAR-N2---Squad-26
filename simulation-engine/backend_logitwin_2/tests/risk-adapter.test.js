@@ -1,6 +1,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { assessReference } = require('../services/riskReferenceService');
+const { spawnSync } = require('node:child_process');
+const path = require('node:path');
+const { assessReference, REFERENCE_STRATEGY } = require('../services/riskReferenceService');
 const { referenceAdapter, runStrategy, validateAdapter, validateAdapterOutput } = require('../services/riskAdapterService');
 
 const input = () => ({
@@ -103,4 +105,13 @@ test('a referência cumpre o próprio contrato em todas as faixas, inclusive arr
     assert.equal(run.fallback.used, false);
     assert.equal(run.strategy.id, 'deterministic-reference');
   }
+});
+
+test('o adaptador da referência acompanha a versão atual e o benchmark mede o adaptador, não o fallback', () => {
+  assert.equal(referenceAdapter.strategyVersion, REFERENCE_STRATEGY.version);
+  const script = path.join(__dirname, '..', 'scripts', 'bench-risk-reference.js');
+  const result = spawnSync(process.execPath, [script], { encoding: 'utf8', timeout: 30000 });
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, new RegExp(`${REFERENCE_STRATEGY.id}@${REFERENCE_STRATEGY.version.replaceAll('.', '\.')}`));
+  assert.doesNotMatch(result.stderr, /fallback/);
 });

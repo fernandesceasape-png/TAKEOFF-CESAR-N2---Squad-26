@@ -1,5 +1,5 @@
 const { assessReference } = require('../services/riskReferenceService');
-const { runStrategy } = require('../services/riskAdapterService');
+const { referenceAdapter, runStrategy } = require('../services/riskAdapterService');
 
 const CALLS = 20000;
 const input = {
@@ -27,25 +27,26 @@ function measureReference() {
 }
 
 async function measureAdapter() {
-  const referenceAdapter = {
-    strategyId: 'deterministic-reference',
-    strategyVersion: '1.1.0',
-    assess: current => {
-      const result = assessReference(current);
-      return {
-        contractVersion: '1.0.0', strategyId: result.strategyId, strategyVersion: result.strategyVersion, status: result.status,
-        score: result.score, level: result.level, confidence: result.confidence.value, reasons: result.confidence.reasons,
-      };
-    },
-  };
+  // Adaptador oficial da referência: acompanha a versão atual (REFERENCE_STRATEGY) sem copiar valores aqui.
   const latencies = [];
-  for (let i = 0; i < 2000; i += 1) latencies.push((await runStrategy(referenceAdapter, input)).latencyMs);
+  for (let i = 0; i < 2000; i += 1) {
+    const run = await runStrategy(referenceAdapter, input);
+    // Se cair no fallback, a latência medida seria a do caminho de erro, e não a do adaptador.
+    if (run.fallback.used) {
+      throw new Error(`Benchmark inválido: o adaptador caiu no fallback (${run.fallback.reason}) ${JSON.stringify(run.fallback.details)}`);
+    }
+    latencies.push(run.latencyMs);
+  }
   return { maxMs: Math.max(...latencies), meanMs: latencies.reduce((sum, value) => sum + value, 0) / latencies.length };
 }
 
 (async () => {
+  console.log(`estratégia: ${referenceAdapter.strategyId}@${referenceAdapter.strategyVersion}`);
   const reference = measureReference();
   console.log(`assessReference (ms): p50=${reference.p50.toFixed(4)} p95=${reference.p95.toFixed(4)} p99=${reference.p99.toFixed(4)} max=${reference.max.toFixed(3)}`);
   const adapter = await measureAdapter();
   console.log(`runStrategy (ms, arredondado): média=${adapter.meanMs.toFixed(3)} máx=${adapter.maxMs}`);
-})();
+})().catch(error => {
+  console.error(error.message);
+  process.exit(1);
+});
