@@ -36,7 +36,7 @@ O alerta `sla2_forecast` abre quando faltam até 40 min para o estouro (`forecas
 | `controle-fila-curta` | 2 cargas no GATE_01 | 0 | sem alerta (correto) |
 | `controle-doca-volta-cedo` | GATE_01 fora por 20 min com 2 cargas | 0 | sem alerta (correto) |
 
-Os 6 estouros tiveram aviso dentro da janela de 30 a 45 min, sem falso positivo. O monitor em execução registra a mesma antecedência em cada registro `breach` (`forecastLeadMinutes`) e em `GET /risk/comparison` (`averageLeadMinutes` e `leadInWindowRate`).
+Os 6 estouros tiveram aviso dentro da janela de 30 a 45 min, sem falso positivo. O monitor em execução registra a mesma antecedência em cada registro `breach` (`forecastLeadMinutes`) e em `GET /risk/comparison` (`averageLeadMinutes` e `leadInWindowRate`). A `leadInWindowRate` é sobre **todos** os estouros do SLA-2: um estouro sem aviso conta como fora da janela (3 avisados de 6 dão 50%, e não 100%).
 
 ### Cenário-limite (fora do total)
 
@@ -95,6 +95,23 @@ O modelo acerta quando a doca funciona (`fila-acumulada`, `pico-com-fluxo-normal
 - **A duração da parada vem do evento.** O `dock_down` informa quantos ticks a doca fica fora. Na operação real essa duração pode ser desconhecida, e a previsão fica pior.
 - **Poucos cenários.** 6 estouros nos cenários de aceite. Uma taxa de 0% em 6 casos não prova que o modelo real ficará abaixo de 10%.
 - **Conclusão:** mantém a decisão do item 2 (PR #33). A referência segue como motor de alerta; o modelo só roda em paralelo, quando houver dados reais com variação. A comparação já está pronta para rodar de novo com esses dados.
+
+## Decisão registrada: o modelo fica em paralelo (shadow)
+
+O backlog (História 2, tarefa técnica 2) pede um motor de IA/ML com regras determinísticas como fallback. Nesta entrega a ordem está **invertida de propósito**: a referência determinística decide os alertas e o modelo (`stay-regression@1.0.0`) só roda em `npm run evaluate:sla` e nos testes. LLM não foi implementada: o backlog fala em "LLMs e/ou modelos preditivos" e nenhum critério de aceite a exige.
+
+**Por quê.** O modelo tem 50% de falso positivo e 50% de falso negativo contra as metas de 20% e 10%. Promovê-lo para cumprir a arquitetura pioraria o alerta e quebraria o limite de falso positivo da US3. O aceite é sobre a qualidade do alerta, não sobre a tecnologia.
+
+**Critério de promoção** (todos, medidos por `npm run evaluate:sla` e `GET /risk/comparison`):
+
+1. Falso positivo ≤ 20% e falso negativo ≤ 10%.
+2. Antecedência média de 30 a 45 min no SLA-2.
+3. Treino e avaliação em dados com estouros e variação (cenários de estresse e, quando houver, dados reais), com os desvios em relação à referência explicados.
+4. Fallback abaixo do limite combinado com o squad, e versão, parâmetros e dados de treino registrados.
+
+**Como promover.** Empacotar o modelo como estratégia pelo contrato de adaptador da P6 (`setShadowAdapter`), rodar a comparação e só então trocar a autoridade, com aprovação do squad. A referência continua como fallback.
+
+**Limite atual.** O modelo é treinado em 50 visitas de cenários do simulador (seeds 7, 11 e 13), e não nos datasets versionados `predictive-sla-1.0.0` (PR #30), que ainda não têm estouro de SLA. Antes de promover, alinhar essas duas fontes.
 
 ## Decisões que precisam de validação
 
