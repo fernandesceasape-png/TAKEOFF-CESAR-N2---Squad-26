@@ -125,11 +125,22 @@ function buildDatasets(events, { ratios = DEFAULT_SPLIT, sourceFile = 'telemetry
   return { manifest, files };
 }
 
+// Grava só quando o conteúdo muda: reescrever bytes idênticos atualiza o mtime e deixa o
+// `git status` sujo no Windows (core.autocrlf), mesmo com o conteúdo canônico em LF.
+function writeIfChanged(filePath, content) {
+  if (fs.existsSync(filePath)) {
+    const current = fs.readFileSync(filePath, 'utf8');
+    if (current.replace(/\r\n/g, '\n') === content) return false;
+  }
+  fs.writeFileSync(filePath, content);
+  return true;
+}
+
 function writeDatasets(outDir, events, options) {
   const { manifest, files } = buildDatasets(events, options);
   fs.mkdirSync(outDir, { recursive: true });
-  for (const name of SPLIT_NAMES) fs.writeFileSync(path.join(outDir, `${name}.json`), files[name].content);
-  fs.writeFileSync(path.join(outDir, 'manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`);
+  for (const name of SPLIT_NAMES) writeIfChanged(path.join(outDir, `${name}.json`), files[name].content);
+  writeIfChanged(path.join(outDir, 'manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`);
   return manifest;
 }
 
@@ -144,4 +155,4 @@ if (require.main === module) {
   console.log(`${manifest.datasetVersion}: ${SPLIT_NAMES.map((name) => `${name}=${manifest.splits[name].rows}`).join(' ')} excluídas=${manifest.excluded.length}`);
 }
 
-module.exports = { DATASET_VERSION, QUARANTINED_CONTAINERS, buildDatasets, groupVisits };
+module.exports = { DATASET_VERSION, QUARANTINED_CONTAINERS, buildDatasets, groupVisits, sha256Normalized };

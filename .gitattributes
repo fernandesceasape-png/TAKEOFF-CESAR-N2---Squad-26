@@ -1,0 +1,3 @@
+# Dados versionados da P7: o build grava LF e o hash do manifest é calculado sobre LF.
+# Sem esta regra, core.autocrlf=true deixa o `git status` sujo depois do build no Windows.
+data-samples/** text eol=lf
