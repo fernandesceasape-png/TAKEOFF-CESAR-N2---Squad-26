@@ -25,6 +25,7 @@ function createMonitorState() {
     tracker: createAlertTracker({ onChange: handleAlertChange }),
     queueStats: new Map(),
     signatures: new Map(),
+    lastAssessmentRecordIds: new Map(),
     seenBreaches: new Set(),
     queueBreachOpen: new Set(),
     episode: null,
@@ -94,6 +95,7 @@ function recordAssessmentIfChanged(input, assessment, sessionId) {
   const record = appendRecord('assessment', {
     sessionId, tick: input.tick, gateId: input.gateId, strategy: { ...REFERENCE_STRATEGY }, input, result: assessment,
   });
+  monitor.lastAssessmentRecordIds.set(input.gateId, record.recordId);
   runShadow(record, input, assessment);
 }
 
@@ -312,7 +314,11 @@ function getRiskState(now = Date.now(), params = parameters) {
     strategy: { ...REFERENCE_STRATEGY },
     shadowStrategy: shadowAdapter && { id: shadowAdapter.strategyId, version: shadowAdapter.strategyVersion },
     telemetry: context.telemetry,
-    gates: context.gates.map(input => ({ ...assessReference(input, params), history: input.history })),
+    gates: context.gates.map(input => ({
+      ...assessReference(input, params),
+      history: input.history,
+      lastAssessmentRecordId: monitor.lastAssessmentRecordIds.get(input.gateId) ?? null,
+    })),
     alerts: { open: monitor.tracker.openAlerts(), recentlyClosed: monitor.tracker.closedAlerts().slice(-20) },
     extreme: { ...extreme, episode: monitor.episode && structuredClone(monitor.episode) },
     recommendations: { suspended: extreme.active, requiresHumanDecision: extreme.active },

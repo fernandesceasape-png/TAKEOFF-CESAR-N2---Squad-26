@@ -631,19 +631,27 @@ function getOperationalBasis() {
 
 // Permanência projetada (SLA-2) da carga em operação e da próxima da fila: o tempo já
 // decorrido mais o que falta, pela fórmula de descarga. null se o peso não permitir o cálculo.
-function projectStayMinutes(gate) {
+// Devolve também o tempo já decorrido da visita que define a projeção: é ele que permite
+// prever quando o SLA-2 estoura (prazo menos o decorrido).
+function projectStay(gate) {
   const elapsed = visit => (state.tick - visit.arrivedAtTick) * config.tickMinutes;
   const remaining = gate.loading ? gate.loading.remainingTicks * config.tickMinutes : 0;
   const projections = [];
-  if (gate.loading) projections.push(elapsed(gate.loading.visit) + remaining);
+  if (gate.loading) {
+    const elapsedMinutes = elapsed(gate.loading.visit);
+    projections.push({ minutes: elapsedMinutes + remaining, elapsedMinutes });
+  }
   try {
     if (gate.queue[0]) {
-      projections.push(elapsed(gate.queue[0]) + remaining + loadingTicksFor(gate.queue[0].cargo) * config.tickMinutes);
+      const elapsedMinutes = elapsed(gate.queue[0]);
+      projections.push({ minutes: elapsedMinutes + remaining + loadingTicksFor(gate.queue[0].cargo) * config.tickMinutes, elapsedMinutes });
     }
   } catch {
-    return null;
+    return { projectedStayMinutes: null, projectedStayElapsedMinutes: null };
   }
-  return projections.length > 0 ? Math.max(...projections) : 0;
+  if (projections.length === 0) return { projectedStayMinutes: 0, projectedStayElapsedMinutes: null };
+  const worst = projections.reduce((current, candidate) => (candidate.minutes > current.minutes ? candidate : current));
+  return { projectedStayMinutes: worst.minutes, projectedStayElapsedMinutes: worst.elapsedMinutes };
 }
 
 function getRiskInputs() {
@@ -659,7 +667,7 @@ function getRiskInputs() {
     gates: [...state.gates.values()].map(gate => ({
       gateId: gate.gateId,
       completedVisits: gate.completedVisits,
-      measures: { ...measureGate(gate), projectedStayMinutes: projectStayMinutes(gate) },
+      measures: { ...measureGate(gate), ...projectStay(gate) },
       activeVisits: [
         ...gate.queue.map(visit => ({ visit, status: 'queued' })),
         ...(gate.loading ? [{ visit: gate.loading.visit, status: 'loading' }] : []),

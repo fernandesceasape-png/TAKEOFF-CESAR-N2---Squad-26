@@ -91,7 +91,7 @@ A referência é a autoridade sobre alertas e suspensão. Uma estratégia extern
 
 `GET /risk/comparison` resume por estratégia (avaliações, fallbacks, concordância com a referência e latência) e por desfecho, comparando com as metas:
 
-- **Falso positivo:** alerta preditivo fechado sem estouro de SLA no gate, passados 15 min do fechamento. Meta ≤ 20%. O registro usa o fechamento porque a referência ainda não calcula o horário previsto de estouro.
+- **Falso positivo:** alerta preditivo fechado sem estouro de SLA no gate, passados 15 min do fechamento. Meta ≤ 20%. O registro continua usando o fechamento. A referência já calcula o horário previsto de estouro (seção 8), mas avaliar o falso positivo por esse horário fica para o H2.
 - **Falso negativo:** SLA-2 estourado sem alerta aberto pelo menos 30 min antes. Meta ≤ 10%.
 - **Antecedência média:** meta de 30 a 45 min, somente SLA-2.
 
@@ -104,3 +104,32 @@ A retenção é de 2000 registros; `log.droppedRecords` informa o descarte. Arqu
 - A decisão humana fica registrada, mas não libera as sugestões: a suspensão termina quando as condições do cenário extremo deixam de existir.
 - Decisão humana com identidade declarada, sem autenticação, como na P5.
 - Limites ainda sem calibração em rodada longa.
+
+## 8. Previsão de estouro e referência às entradas (P7)
+
+Estratégia `deterministic-reference` na versão `1.1.0`. O `contractVersion` continua `1.0.0`, porque os campos abaixo são aditivos e o adaptador (seção 5) segue com a mesma saída. A previsão não altera `score`, `level`, `primaryCause`, `status`, `confidence` nem `alertAllowed`.
+
+### `prediction` (SLA-2, permanência)
+
+| Campo | Conteúdo |
+|---|---|
+| `slaId` | Sempre `SLA-2`. A antecedência de 30 a 45 min só vale para ele. |
+| `breachPredicted` | `true` se a permanência projetada passa do prazo (`stayLimitMinutes`), `false` se não, `null` sem dado de permanência |
+| `minutesToBreach` | Prazo menos o tempo já decorrido da visita que define a projeção, nunca abaixo de 0. É a antecedência em minutos de operação. |
+| `predictedBreachTick` | `tick` atual mais `minutesToBreach` arredondado para cima em ticks |
+| `predictedBreachAt` | Data em UTC, só quando a entrada traz `operationClock` (ISO). Sem ele, `null`. A função não lê o relógio. |
+| `leadWindow` | `in_window` (30 a 45 min), `too_early` (acima de 45) ou `too_late` (abaixo de 30, inclusive prazo já estourado). Metas em `evaluation.targets`. |
+
+Quando faltam dados (`projectedStayElapsedMinutes` ausente, permanência incalculável ou previsão indisponível), os campos de horário ficam `null`. Nenhum horário é inventado.
+
+A entrada ganha o campo `measures.projectedStayElapsedMinutes`: o tempo já decorrido da visita que define `projectedStayMinutes`. O motor o preenche.
+
+### `inputRef` e `lastAssessmentRecordId`
+
+- `inputRef` = `{ algorithm: "sha256-canonical-json", hash }`. O hash é do JSON da entrada com as chaves ordenadas, então a mesma entrada gera o mesmo hash, inclusive após serializar. Quem tem a entrada gravada em `GET /risk/decisions` recalcula `assessReference` e confere o `inputRef`.
+- `lastAssessmentRecordId` (só em `GET /risk/state`, por gate) traz o `recordId` do último registro `assessment` do gate. O registro só é gravado quando status, nível, faixa de confiança ou causa mudam, então ele pode ser anterior ao tick atual. O `inputRef` do resultado atual diz se a entrada mudou desde então.
+
+### Limites
+
+- Sem relógio de operação, o horário previsto fica em ticks e minutos. A simulação usa minutos simulados (1 tick = 5 min) e os horários dos eventos são de relógio real.
+- O alerta de antecedência de 30 a 45 min continua pertencendo ao H2: aqui a referência só informa a janela.
