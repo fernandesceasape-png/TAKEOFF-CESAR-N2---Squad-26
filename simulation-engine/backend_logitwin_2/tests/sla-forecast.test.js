@@ -348,6 +348,14 @@ test('comparação: dados de teste separados, mesmas métricas e limites da P1 p
   assert.deepEqual(reference.withinTargets, { falsePositiveRate: true, falseNegativeRate: true, averageLeadMinutes: true });
   assert.ok(model.falseNegativeRate > reference.falseNegativeRate, 'o modelo não sabe que a doca está fora');
 
+  // A taxa na janela é sobre todos os estouros: o modelo avisa só parte deles e não pode mostrar 100%.
+  const inWindow = lead => lead >= parameters.evaluation.targets.minLeadMinutes && lead <= parameters.evaluation.targets.maxLeadMinutes;
+  for (const totals of [reference, model]) {
+    assert.equal(totals.leadInWindowRate, Number((totals.leads.filter(inWindow).length / totals.sla2Breaches).toFixed(4)));
+  }
+  assert.equal(reference.leadInWindowRate, 1);
+  assert.ok(model.leadInWindowRate < 1, 'o modelo deixou estouros sem aviso na janela');
+
   // O cenário-limite fica fora do total e mostra onde a referência também falha.
   const limit = report.limitScenarios[0];
   assert.equal(limit.reference.falseNegatives, 1);

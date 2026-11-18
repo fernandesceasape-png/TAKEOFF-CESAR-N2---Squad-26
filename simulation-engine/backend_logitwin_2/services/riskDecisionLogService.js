@@ -156,7 +156,8 @@ function summarizeOutcomes(records) {
     falseNegatives, falseNegativeRate,
     averageLeadMinutes,
     breachesWithForecast: leads.length,
-    leadInWindowRate: rate(stayBreaches.filter(r => r.result.forecastLeadWindow === 'in_window').length, leads.length),
+    // Sobre todos os estouros do SLA-2: um estouro sem aviso conta como fora da janela.
+    leadInWindowRate: rate(stayBreaches.filter(r => r.result.forecastLeadWindow === 'in_window').length, stayBreaches.length),
     humanResponse: summarizeHumanResponse(records, outcomes),
     contingencies: records.filter(r => r.kind === 'contingency').length,
     visitsCompleted: records.filter(r => r.kind === 'visit_outcome').length,

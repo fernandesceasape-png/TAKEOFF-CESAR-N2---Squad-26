@@ -245,7 +245,8 @@ function evaluateForecasts(series, breaches, { tickMinutes, params = parameters 
     falseNegativeRate: rate(falseNegatives, breaches.length),
     leads,
     averageLeadMinutes,
-    leadInWindowRate: rate(inWindow, leads.length),
+    // Sobre todos os estouros: um estouro sem aviso conta como fora da janela.
+    leadInWindowRate: rate(inWindow, breaches.length),
   };
 }
 
@@ -274,7 +275,7 @@ function sumMetrics(items, params = parameters) {
     falsePositiveRate: rate(total.falsePositives, total.alertsSettled),
     falseNegativeRate: rate(total.falseNegatives, total.sla2Breaches),
     averageLeadMinutes: total.leads.length > 0 ? Number((total.leads.reduce((sum, lead) => sum + lead, 0) / total.leads.length).toFixed(1)) : null,
-    leadInWindowRate: rate(total.leads.filter(lead => lead >= minLeadMinutes && lead <= maxLeadMinutes).length, total.leads.length),
+    leadInWindowRate: rate(total.leads.filter(lead => lead >= minLeadMinutes && lead <= maxLeadMinutes).length, total.sla2Breaches),
   };
   return { ...metrics, withinTargets: withinTargets(metrics, params) };
 }

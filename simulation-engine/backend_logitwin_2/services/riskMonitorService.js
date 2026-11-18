@@ -3,7 +3,7 @@ const { sourceHealth } = require('./operationalStateService');
 const { parameters } = require('./riskParametersService');
 const { REFERENCE_STRATEGY, assessReference } = require('./riskReferenceService');
 const { createQueueStats, addQueueSample, describeQueueStats, queueThreshold, detectExtreme } = require('./riskGuardService');
-const { FORECAST_CAUSE, createAlertTracker, alertCausesForBreach } = require('./riskAlertService');
+const { FORECAST_CAUSE, createAlertTracker, alertCausesForBreach, settlementDeadlineTick } = require('./riskAlertService');
 const { runStrategy, validateAdapter } = require('./riskAdapterService');
 const { appendRecord, getLogStatus } = require('./riskDecisionLogService');
 
@@ -211,7 +211,7 @@ function settleExpiredAlerts({ sessionId, tick, tickMinutes }) {
   const graceMinutes = parameters.evaluation.falsePositiveGraceMinutes;
   for (const alert of monitor.tracker.trackedAlerts()) {
     if (alert.outcome !== 'pending') continue;
-    const deadlineTick = alert.cause === FORECAST_CAUSE ? alert.forecast.predictedBreachTick : alert.closedAtTick;
+    const deadlineTick = settlementDeadlineTick(alert);
     if (deadlineTick !== null && (tick - deadlineTick) * tickMinutes > graceMinutes) {
       settleAlert(alert, 'false_positive', sessionId, tick);
     }

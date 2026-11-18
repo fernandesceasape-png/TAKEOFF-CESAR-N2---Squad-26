@@ -158,4 +158,11 @@ function createAlertTracker({ params = parameters, onChange = () => {} } = {}) {
   };
 }
 
-module.exports = { PREDICTIVE_CAUSES, FORECAST_CAUSE, alertCausesForBreach, requiredTicks, createAlertTracker };
+// Tick limite para o alerta virar falso positivo: o estouro previsto (alerta de previsão) ou o
+// fechamento (demais, P6). Alerta de previsão sem `forecast` (estado antigo ou incompleto) não tem
+// prazo e fica pendente, em vez de derrubar o tick.
+function settlementDeadlineTick(alert) {
+  return alert.cause === FORECAST_CAUSE ? (alert.forecast?.predictedBreachTick ?? null) : alert.closedAtTick;
+}
+
+module.exports = { PREDICTIVE_CAUSES, FORECAST_CAUSE, alertCausesForBreach, requiredTicks, createAlertTracker, settlementDeadlineTick };
