@@ -2,13 +2,13 @@
 
 Item 2 do card P7. Decide qual abordagem prevê o estouro do SLA-2 (permanência no gate, 90 min) com a antecedência de 30 a 45 min, e registra custo, latência e a função de uma eventual LLM.
 
-> Status: **proposta para validação do squad.** Medições feitas sobre os datasets `predictive-sla-1.0.0` (todos sintéticos) e sobre o código da referência `1.1.0`.
+> Status: **proposta para validação do squad.** Medições feitas sobre os datasets `predictive-sla-1.0.0` (todos sintéticos) e sobre o código da referência `1.2.0`.
 
 ## 1. Decisão
 
 | Camada | Abordagem | Papel |
 |---|---|---|
-| Motor de alerta | **A — Referência determinística estendida** (`deterministic-reference@1.1.0`) | Autoridade sobre previsão, alerta e suspensão |
+| Motor de alerta | **A — Referência determinística estendida** (`deterministic-reference@1.2.0`) | Autoridade sobre previsão, alerta e suspensão |
 | Comparação | **B — Modelo estatístico leve**, só em paralelo (`setShadowAdapter`) | Entra quando houver dados com variação real |
 | Explicação | **C — LLM**, fora do caminho crítico | Só redige a causa em texto, depois que a referência decidiu |
 
@@ -18,7 +18,7 @@ A LLM **nunca** decide alerta, score ou nível. Isso já é regra do contrato (`
 
 ### A — Referência determinística estendida
 
-Calcula a permanência projetada pela fórmula `T = 10 min + 0,8 min × peso (t)`, soma o que falta na operação e na fila e compara com o prazo de 90 min. Já devolve `prediction`, `confidence`, `primaryCause`, versão e `inputRef`.
+Calcula a permanência projetada pela fórmula `T = 10 min + 0,8 min × peso (t)`, soma o que falta na operação e na fila e compara com o prazo de 90 min. Desde a `1.2.0` simula a fila inteira, em ordem (`measures.stayForecast`), e não só a carga em operação e a próxima. Já devolve `prediction`, `confidence`, `primaryCause`, versão e `inputRef`.
 
 - **Prós:** explicável, reproduzível (função pura), validada pelo cliente (fórmula simplificada no MVP, parâmetros em configuração), sem custo por chamada, sem dependência externa.
 - **Contras:** não aprende. Se o tempo real de descarga diferir da fórmula (tipo de carga, paletização), o erro se repete até alguém ajustar os parâmetros.
@@ -39,19 +39,21 @@ Aprenderia o tempo de espera ou de operação a partir do histórico.
 
 ### 3.1 Latência da referência (A)
 
-20 000 chamadas de `assessReference` com uma entrada típica, após aquecimento, em duas execuções (faixa abaixo). Ambiente: sandbox em nuvem, Node 22 (o repo pede Node 24), então vale como ordem de grandeza. Para repetir: `node scripts/bench-risk-reference.js`.
+20 000 chamadas de `assessReference` com uma entrada típica, após aquecimento, em três execuções (faixa abaixo). Ambiente: Windows local, Node 24.16, com a referência `1.2.0` (que já inclui a previsão pela fila inteira). Para repetir: `node scripts/bench-risk-reference.js`. O script imprime a versão medida e **falha** se o adaptador cair no fallback, para nunca medir o caminho de erro no lugar do adaptador.
 
 | Métrica | Valor |
 |---|---|
-| p50 | 0,006 a 0,011 ms |
-| p95 | 0,009 a 0,016 ms |
-| p99 | 0,03 a 0,05 ms |
-| máximo | ~0,5 ms |
-| `runStrategy` completo (adaptador, validação, timeout), 2 000 chamadas | média ~0 ms, máx. 1 a 2 ms |
+| p50 | 0,011 ms |
+| p95 | 0,021 a 0,022 ms |
+| p99 | 0,050 a 0,056 ms |
+| máximo | 0,7 a 1,7 ms |
+| `runStrategy` completo (adaptador, validação, timeout), 2 000 chamadas | média 0,002 a 0,004 ms, máx. 1 a 2 ms |
 
 Orçamento: o timeout do adaptador é 1 500 ms e a meta de alerta na tela é < 2 s (SLA-4). A referência usa menos de 0,1% do timeout.
 
 ### 3.2 Erro de previsão da espera: fórmula (A) contra regressão (B)
+
+> Reprodução: estes números vieram de um cálculo à parte sobre os splits do PR #30. Ainda não há script versionado que os reproduza.
 
 Alvo: `waitMinutes` da visita na chegada, a partir de `queueSizeAtArrival`. Treino com 85 visitas, avaliação em calibração (28) e teste (28). Erro absoluto médio em minutos:
 
