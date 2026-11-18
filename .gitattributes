@@ -1,0 +1,2 @@
+# Dados em LF: o manifest guarda o hash do conteúdo em LF; sem isso, o build deixa o git status sujo no Windows.
+data-samples/** text eol=lf

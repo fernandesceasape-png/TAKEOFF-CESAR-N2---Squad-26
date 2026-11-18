@@ -1,0 +1,247 @@
+{
+  "datasetVersion": "predictive-sla-1.0.0",
+  "source": {
+    "file": "telemetry_events.json",
+    "sha256": "d452c3ecfa14cd55311ce4dba509e0c7da417b29d59f9ceed511656a97daa2f5",
+    "sha256Normalization": "line-endings-lf",
+    "events": 512,
+    "kind": "synthetic",
+    "generator": "simulation-engine",
+    "seed": null
+  },
+  "splitStrategy": {
+    "method": "chronological-by-visit",
+    "ratios": {
+      "train": 0.6,
+      "calibration": 0.2,
+      "test": 0.2
+    },
+    "orderedBy": "arrivalAt",
+    "visitKey": "visitId#cycle"
+  },
+  "synthetic": {
+    "allRows": true,
+    "field": "synthetic",
+    "note": "Todos os registros vêm do motor de simulação; nenhum dado real de SAP ou telemetria."
+  },
+  "exclusionRules": {
+    "QUARANTINED_CONTAINERS": [
+      "CONT_998877",
+      "CONT_100123",
+      "CONT_100161",
+      "CONT_100162",
+      "CONT_100181"
+    ],
+    "INCOMPLETE_VISIT": "visita sem arrival, loading_started ou loading_finished"
+  },
+  "splits": {
+    "train": {
+      "file": "train.json",
+      "rows": 85,
+      "byGate": {
+        "GATE_01": 20,
+        "GATE_04": 17,
+        "GATE_05": 6,
+        "GATE_02": 36,
+        "GATE_03": 6
+      },
+      "firstArrivalAt": "2026-10-22T03:51:17.300Z",
+      "lastArrivalAt": "2026-10-22T03:59:01.722Z",
+      "sha256": "7ea6a477113b7c43dba74490512ef2ea4c41853d91eee1c5a23e2056f2877e55"
+    },
+    "calibration": {
+      "file": "calibration.json",
+      "rows": 28,
+      "byGate": {
+        "GATE_02": 15,
+        "GATE_01": 4,
+        "GATE_03": 5,
+        "GATE_04": 4
+      },
+      "firstArrivalAt": "2026-10-22T03:59:05.753Z",
+      "lastArrivalAt": "2026-10-22T04:00:34.591Z",
+      "sha256": "1d00b728ab02dc9bbee58bef7b63cd540283b5c16bacd851f5da4f3f9a0b5cc4"
+    },
+    "test": {
+      "file": "test.json",
+      "rows": 28,
+      "byGate": {
+        "GATE_02": 14,
+        "GATE_04": 3,
+        "GATE_05": 5,
+        "GATE_01": 5,
+        "GATE_03": 1
+      },
+      "firstArrivalAt": "2026-10-22T04:00:37.626Z",
+      "lastArrivalAt": "2026-10-22T04:10:35.179Z",
+      "sha256": "abceaa51c3e1d6db959e1954ddb04fb2324318271083ffa80671fc5d12cdd6c3"
+    }
+  },
+  "excluded": [
+    {
+      "visitKey": "VIS-000243#0",
+      "reason": "QUARANTINED_CONTAINER",
+      "detail": "CONT_100123"
+    },
+    {
+      "visitKey": "VIS-000245#0",
+      "reason": "QUARANTINED_CONTAINER",
+      "detail": "CONT_100161"
+    },
+    {
+      "visitKey": "VIS-000247#0",
+      "reason": "QUARANTINED_CONTAINER",
+      "detail": "CONT_100123"
+    },
+    {
+      "visitKey": "VIS-000254#0",
+      "reason": "QUARANTINED_CONTAINER",
+      "detail": "CONT_998877"
+    },
+    {
+      "visitKey": "VIS-000265#0",
+      "reason": "QUARANTINED_CONTAINER",
+      "detail": "CONT_100123"
+    },
+    {
+      "visitKey": "VIS-000267#0",
+      "reason": "INCOMPLETE_VISIT",
+      "detail": "faltam: gate.loading_finished"
+    },
+    {
+      "visitKey": "VIS-000002#0",
+      "reason": "QUARANTINED_CONTAINER",
+      "detail": "CONT_100161"
+    },
+    {
+      "visitKey": "VIS-000008#0",
+      "reason": "QUARANTINED_CONTAINER",
+      "detail": "CONT_100123"
+    },
+    {
+      "visitKey": "VIS-000011#0",
+      "reason": "QUARANTINED_CONTAINER",
+      "detail": "CONT_100162"
+    },
+    {
+      "visitKey": "VIS-000028#0",
+      "reason": "QUARANTINED_CONTAINER",
+      "detail": "CONT_100162"
+    },
+    {
+      "visitKey": "VIS-000029#0",
+      "reason": "QUARANTINED_CONTAINER",
+      "detail": "CONT_100161"
+    },
+    {
+      "visitKey": "VIS-000045#0",
+      "reason": "QUARANTINED_CONTAINER",
+      "detail": "CONT_100161"
+    },
+    {
+      "visitKey": "VIS-000054#0",
+      "reason": "QUARANTINED_CONTAINER",
+      "detail": "CONT_100162"
+    },
+    {
+      "visitKey": "VIS-000057#0",
+      "reason": "QUARANTINED_CONTAINER",
+      "detail": "CONT_998877"
+    },
+    {
+      "visitKey": "VIS-000066#0",
+      "reason": "QUARANTINED_CONTAINER",
+      "detail": "CONT_100162"
+    },
+    {
+      "visitKey": "VIS-000072#0",
+      "reason": "QUARANTINED_CONTAINER",
+      "detail": "CONT_100161"
+    },
+    {
+      "visitKey": "VIS-000077#0",
+      "reason": "QUARANTINED_CONTAINER",
+      "detail": "CONT_998877"
+    },
+    {
+      "visitKey": "VIS-000080#0",
+      "reason": "QUARANTINED_CONTAINER",
+      "detail": "CONT_100161"
+    },
+    {
+      "visitKey": "VIS-000097#0",
+      "reason": "QUARANTINED_CONTAINER",
+      "detail": "CONT_100161"
+    },
+    {
+      "visitKey": "VIS-000106#0",
+      "reason": "QUARANTINED_CONTAINER",
+      "detail": "CONT_100162"
+    },
+    {
+      "visitKey": "VIS-000112#0",
+      "reason": "QUARANTINED_CONTAINER",
+      "detail": "CONT_100161"
+    },
+    {
+      "visitKey": "VIS-000121#0",
+      "reason": "QUARANTINED_CONTAINER",
+      "detail": "CONT_100161"
+    },
+    {
+      "visitKey": "VIS-000125#0",
+      "reason": "INCOMPLETE_VISIT",
+      "detail": "faltam: gate.loading_finished"
+    },
+    {
+      "visitKey": "VIS-000002#1",
+      "reason": "QUARANTINED_CONTAINER",
+      "detail": "CONT_100161"
+    },
+    {
+      "visitKey": "VIS-000008#1",
+      "reason": "QUARANTINED_CONTAINER",
+      "detail": "CONT_100123"
+    },
+    {
+      "visitKey": "VIS-000011#1",
+      "reason": "QUARANTINED_CONTAINER",
+      "detail": "CONT_100162"
+    },
+    {
+      "visitKey": "VIS-000012#1",
+      "reason": "INCOMPLETE_VISIT",
+      "detail": "faltam: gate.loading_finished"
+    },
+    {
+      "visitKey": "VIS-000013#1",
+      "reason": "INCOMPLETE_VISIT",
+      "detail": "faltam: gate.loading_started, gate.loading_finished"
+    },
+    {
+      "visitKey": "VIS-000015#1",
+      "reason": "INCOMPLETE_VISIT",
+      "detail": "faltam: gate.loading_finished"
+    },
+    {
+      "visitKey": "VIS-000016#1",
+      "reason": "INCOMPLETE_VISIT",
+      "detail": "faltam: gate.loading_finished"
+    },
+    {
+      "visitKey": "VIS-000002#2",
+      "reason": "QUARANTINED_CONTAINER",
+      "detail": "CONT_100161"
+    },
+    {
+      "visitKey": "VIS-000004#2",
+      "reason": "INCOMPLETE_VISIT",
+      "detail": "faltam: gate.loading_finished"
+    },
+    {
+      "visitKey": "VIS-000005#2",
+      "reason": "INCOMPLETE_VISIT",
+      "detail": "faltam: gate.loading_started, gate.loading_finished"
+    }
+  ]
+}
