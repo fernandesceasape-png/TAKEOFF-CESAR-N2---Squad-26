@@ -88,18 +88,22 @@ A referência é a autoridade sobre alertas e suspensão. Uma estratégia extern
 | `visit_outcome` | Espera e permanência reais de cada visita |
 | `extreme` | Abertura, mudança e fechamento do episódio |
 | `human_decision` | Quem decidiu, o quê e quando |
+| `alert_feedback` | Reconhecimento, descarte ou ação humana sobre um alerta (P7) |
+| `contingency` | Falha tratada pelo monitor: etapa, gate, tick e mensagem (P7) |
 
 `GET /risk/comparison` resume por estratégia (avaliações, fallbacks, concordância com a referência e latência) e por desfecho, comparando com as metas:
 
-- **Falso positivo:** alerta preditivo fechado sem estouro de SLA no gate, passados 15 min do fechamento. Meta ≤ 20%. O registro continua usando o fechamento. A referência já calcula o horário previsto de estouro (seção 8), mas avaliar o falso positivo por esse horário fica para o H2.
+- **Falso positivo:** alerta preditivo sem estouro de SLA no gate, passados 15 min do fechamento. No alerta de antecedência (`sla2_forecast`, seção 9) o prazo é o horário previsto + 15 min, como em [limites-alertas.md](../regras-operacionais/limites-alertas.md). Meta ≤ 20%.
 - **Falso negativo:** SLA-2 estourado sem alerta aberto pelo menos 30 min antes. Meta ≤ 10%.
-- **Antecedência média:** meta de 30 a 45 min, somente SLA-2.
+- **Antecedência média:** meta de 30 a 45 min, somente SLA-2. Desde a P7 é medida a partir do alerta de antecedência (`forecastLeadMinutes` no registro `breach`); `leadInWindowRate` diz quantos estouros tiveram aviso dentro da janela.
+- **Resposta humana (P7):** `humanResponse` cruza a última resposta de cada alerta (`none`, `acknowledged`, `dismissed`, `action_taken`) com o desfecho. `dismissedButConfirmed` conta descartes seguidos de estouro.
+- **Contingências (P7):** `contingencies` conta as falhas registradas pelo monitor (seção 9).
 
 A retenção é de 2000 registros; `log.droppedRecords` informa o descarte. Arquivo corrompido é preservado, e o registro segue em memória (`mode: degraded`).
 
 ## 7. Limites desta entrega
 
-- Sem alerta de antecedência dedicado de 30 a 45 min nem reconhecimento de alertas: esses itens pertencem ao H2.
+- O alerta de antecedência de 30 a 45 min e o reconhecimento de alertas chegaram na P7 (seção 9).
 - O painel de sugestões mostra a suspensão; o painel **Proteções da IA** mostra a referência por doca, os alertas abertos e o formulário de decisão humana. A decisão continua disponível também pela API e pelo SSE.
 - A decisão humana fica registrada, mas não libera as sugestões: a suspensão termina quando as condições do cenário extremo deixam de existir.
 - Decisão humana com identidade declarada, sem autenticação, como na P5.
@@ -107,7 +111,7 @@ A retenção é de 2000 registros; `log.droppedRecords` informa o descarte. Arqu
 
 ## 8. Previsão de estouro e referência às entradas (P7)
 
-Estratégia `deterministic-reference` na versão `1.1.0`. O `contractVersion` continua `1.0.0`, porque os campos abaixo são aditivos e o adaptador (seção 5) segue com a mesma saída. A previsão não altera `score`, `level`, `primaryCause`, `status`, `confidence` nem `alertAllowed`.
+Estratégia `deterministic-reference` na versão `1.1.0` (`1.2.0` a partir da seção 9). O `contractVersion` continua `1.0.0`, porque os campos abaixo são aditivos e o adaptador (seção 5) segue com a mesma saída. A previsão não altera `score`, `level`, `primaryCause`, `status`, `confidence` nem `alertAllowed`.
 
 ### `prediction` (SLA-2, permanência)
 
@@ -132,4 +136,65 @@ A entrada ganha o campo `measures.projectedStayElapsedMinutes`: o tempo já deco
 ### Limites
 
 - Sem relógio de operação, o horário previsto fica em ticks e minutos. A simulação usa minutos simulados (1 tick = 5 min) e os horários dos eventos são de relógio real.
-- O alerta de antecedência de 30 a 45 min continua pertencendo ao H2: aqui a referência só informa a janela.
+- O alerta de antecedência de 30 a 45 min está na seção 9.
+
+## 9. Antecedência, proteções e resposta humana (P7, estratégia `1.2.0`)
+
+Parâmetros `p7-2026.11.0`. O `contractVersion` continua `1.0.0`: os campos são aditivos.
+
+### Previsão pela fila inteira
+
+Na `1.1.0` a previsão olhava só a carga em operação e a próxima da fila. Numa fila de 6 cargas o estouro da última só aparecia 20 min antes, fora da janela. Na `1.2.0` o motor envia `measures.stayForecast`: uma entrada `{ elapsedMinutes, projectedStayMinutes }` por visita ativa, calculada simulando a fila em ordem (FIFO), com a fórmula de descarga e o tempo restante de doca fora (`unavailableUntilTick`). A previsão usa a visita que estoura primeiro.
+
+| Campo novo em `prediction` | Conteúdo |
+|---|---|
+| `visitsAtRisk` | Quantas visitas têm estouro previsto |
+| `basis` | `queue_forecast` (fila inteira) ou `next_in_queue` (entrada antiga, sem `stayForecast`) |
+| `unavailableReason` | Por que não há previsão: `NO_STAY_DATA`, `NO_ELAPSED_TIME`, `INVALID_FORECAST`, `PREDICTION_ERROR` ou `ASSESSMENT_UNAVAILABLE`. `null` quando há previsão. |
+
+O fator `stay` (seção 1) não mudou: segue a projeção da P6, para não alterar `score` e `level`.
+
+### Alerta de antecedência (`sla2_forecast`)
+
+- Abre quando `breachPredicted` é `true` e `minutesToBreach` ≤ `forecast.alertAtMinutesToBreach` (40 min), com a mesma persistência dos outros alertas (2 leituras). Na prática abre com 35 min para o prazo e, como o estouro é detectado no tick seguinte ao prazo, a antecedência medida fica em 40 min.
+- A configuração recusa um gatilho que, descontada a persistência, saia da meta de 30 a 45 min.
+- O alerta guarda `forecast` (`minutesToBreach`, `predictedBreachTick`, `leadWindow`, `visitsAtRisk`) da abertura. O estouro do SLA-2 o confirma; sem estouro até `predictedBreachTick` + 15 min, vira falso positivo.
+- Só abre com `alertAllowed` (confiança ≥ 0,5 e telemetria saudável ou antiga).
+
+### Proteções e contingência
+
+| Falha | O que acontece |
+|---|---|
+| `stayForecast` ausente, incoerente (permanência menor que o decorrido, valor negativo, formato errado) | `prediction` fica sem horário, com `unavailableReason`; `score` e `level` não mudam; o alerta de antecedência não abre |
+| Erro ao calcular a previsão | `PREDICTION_ERROR`, mesma contingência acima; a avaliação de risco segue |
+| Saída da previsão incoerente com o tick ou o prazo | Descartada como `INVALID_FORECAST` |
+| Erro ao avaliar um gate | Os outros gates seguem; o gate fica sem alerta automático naquele tick (a persistência recomeça) e a falha vai para o registro `contingency` |
+| Erro ao conferir cenário extremo | O alerta de antecedência fica suspenso naquele tick (lado seguro) e a falha é registrada |
+| Erro no tick inteiro | Registrado como `contingency` (`stage: tick`); o tick seguinte roda normalmente |
+| Cenário extremo ativo (seção 4) | Não abre alerta de antecedência novo; o que já estava aberto continua e pode ser confirmado ou fechado |
+
+`GET /risk/state` traz `monitor.contingency` (`failures` e `lastFailure`).
+
+### Resposta humana ao alerta
+
+`POST /risk/alerts/:alertId/feedback`
+
+```json
+{ "action": "action_taken", "actor": "Mariana", "note": "Equipe extra na Doca 05" }
+```
+
+| `action` | Quando pode | Observação |
+|---|---|---|
+| `acknowledged` | Sem resposta anterior | `note` opcional |
+| `dismissed` | Sem resposta ou após `acknowledged` | Encerra a resposta: nada mais é aceito depois |
+| `action_taken` | Sem resposta, após `acknowledged` ou após outra ação | `note` obrigatório: descreve a ação |
+
+- `actor` de 1 a 120 caracteres e `note` até 500. Campo desconhecido, valor inválido ou `note` faltando em `action_taken`: `400`. Alerta desconhecido: `404`. Ordem não permitida: `409`.
+- Vale para alertas abertos e fechados que ainda estão no histórico do monitor (os 200 últimos fechados).
+- Cada alerta passa a ter `humanResponse` (`status` e `entries`). Cada entrada guarda quem, o quê, o tick, o horário, o estado do alerta e o desfecho conhecido no momento (`outcomeAtResponse`).
+- **Resultado posterior:** o registro `alert_outcome` leva a resposta humana daquele momento, e `GET /risk/alerts/:alertId` mostra o alerta com as respostas e o desfecho.
+- O SSE de risco emite `alert.feedback`. Identidade declarada, sem autenticação, como na P5.
+
+### Comparação entre modelo e referência
+
+`npm run evaluate:sla` roda os cenários de aceite com seed fixa, treina um modelo estatístico leve em cenários separados e compara os dois com as metas da P1. Resultados e limites em [avaliacao-p7.md](../ia-sla/avaliacao-p7.md).

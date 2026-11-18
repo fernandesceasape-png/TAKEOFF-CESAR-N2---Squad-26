@@ -409,6 +409,21 @@ function schedule() {
   }, config.frequencyMs);
 }
 
+// Avança ticks de forma síncrona, com o motor parado: usado pelos cenários de aceite e pela
+// comparação de estratégias (P7), para rodar a mesma seed sem depender de timer.
+function runTicks(count) {
+  if (!Number.isSafeInteger(count) || count < 1) throw new Error('count deve ser um inteiro positivo');
+  if (config.running) throw new Error('pare o motor antes de avançar ticks manualmente');
+  // Durante o passo o motor conta como ligado, como num tick do timer; nenhum timer é agendado.
+  config.running = true;
+  try {
+    for (let i = 0; i < count; i += 1) runTickSafely();
+  } finally {
+    config.running = false;
+  }
+  return state.tick;
+}
+
 function logEvent(event) {
   const gId = event.eventData?.gateId ?? event.gateId ?? "-";
   const eType = event.eventType ?? "-";
@@ -654,6 +669,41 @@ function projectStay(gate) {
   return { projectedStayMinutes: worst.minutes, projectedStayElapsedMinutes: worst.elapsedMinutes };
 }
 
+// P7: permanência prevista de cada visita ativa, simulando a fila em ordem (FIFO) com a mesma
+// regra do tick: a doca fora não processa até `unavailableUntilTick`, a carga em operação
+// termina quando os ticks restantes chegam a zero e a próxima começa no mesmo tick. Chegadas
+// novas entram no fim da fila e não mudam o horário das visitas que já estão no gate.
+// null se o peso de alguma carga não permitir o cálculo.
+function forecastStays(gate) {
+  try {
+    const entries = [];
+    let loading = gate.loading ? { visit: gate.loading.visit, remaining: gate.loading.remainingTicks } : null;
+    const queue = gate.queue.map(visit => ({ visit, ticks: loadingTicksFor(visit.cargo) }));
+    const downUntil = gate.available ? null : gate.unavailableUntilTick;
+    const limit = (downUntil ?? state.tick) + queue.reduce((sum, item) => sum + item.ticks, 0) + (loading?.remaining ?? 0) + 2;
+    for (let tick = state.tick + 1; (loading || queue.length > 0) && tick <= limit; tick += 1) {
+      if (downUntil !== null && tick < downUntil) continue;
+      if (loading) {
+        loading.remaining -= 1;
+        if (loading.remaining <= 0) {
+          entries.push({ visit: loading.visit, finishTick: tick });
+          loading = null;
+        }
+      }
+      if (!loading && queue.length > 0) {
+        const next = queue.shift();
+        loading = { visit: next.visit, remaining: next.ticks };
+      }
+    }
+    return entries.map(({ visit, finishTick }) => ({
+      elapsedMinutes: (state.tick - visit.arrivedAtTick) * config.tickMinutes,
+      projectedStayMinutes: (finishTick - visit.arrivedAtTick) * config.tickMinutes,
+    }));
+  } catch {
+    return null;
+  }
+}
+
 function getRiskInputs() {
   return {
     sessionId: state.sessionId,
@@ -667,7 +717,7 @@ function getRiskInputs() {
     gates: [...state.gates.values()].map(gate => ({
       gateId: gate.gateId,
       completedVisits: gate.completedVisits,
-      measures: { ...measureGate(gate), ...projectStay(gate) },
+      measures: { ...measureGate(gate), ...projectStay(gate), stayForecast: forecastStays(gate) },
       activeVisits: [
         ...gate.queue.map(visit => ({ visit, status: 'queued' })),
         ...(gate.loading ? [{ visit: gate.loading.visit, status: 'loading' }] : []),
@@ -695,6 +745,7 @@ module.exports = {
   recordSourceFailure,
   triggerStress,
   resetSimulation,
+  runTicks,
   getGatesSnapshot,
   getOperationalBasis,
   getRiskInputs,
