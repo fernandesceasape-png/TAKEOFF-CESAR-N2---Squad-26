@@ -38,7 +38,12 @@ function AlertFeedback({ alert, onSaved }: { alert: RiskAlert; onSaved: () => vo
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState<RiskAlert | null>(null);
-  const current = saved ?? alert;
+  // `saved` só cobre o intervalo até o refetch trazer a resposta nova. Quando o alerta vindo do
+  // painel já tem a mesma resposta (ou mais), ele manda: assim o desfecho que chega depois
+  // (confirmado ou falso positivo) não fica preso no valor antigo.
+  const savedEntries = saved?.humanResponse?.entries.length ?? 0;
+  const alertEntries = alert.humanResponse?.entries.length ?? 0;
+  const current = saved && savedEntries > alertEntries ? saved : alert;
   const actions = allowedFeedbackActions(current.humanResponse?.status);
   const lastEntry = current.humanResponse?.entries.at(-1);
 
