@@ -2,13 +2,17 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { randomUUID } = require('node:crypto');
 const { writeJsonAtomic } = require('./storageService');
-const { recommendations } = require('./recommendationService');
+const { recommendations, reservedResources } = require('./recommendationService');
+const { getOperationalState } = require('./operationalStateService');
+
+// Variável de ambiente permite que os testes HTTP usem arquivo temporário sem tocar o histórico real.
+const DEFAULT_FILE = process.env.RECOMMENDATION_DECISIONS_FILE || path.join(__dirname,'../data/recommendation_decisions.json');
 
 const actions = ['accept','ignore','reject','change','another'];
 const outcomes = ['completed','not_applied','unsuccessful'];
 const error = (status,message) => Object.assign(new Error(message),{status});
 
-function createWorkflow({file = path.join(__dirname,'../data/recommendation_decisions.json'), evaluate = recommendations} = {}) {
+function createWorkflow({file = DEFAULT_FILE, evaluate = recommendations} = {}) {
   function read() {
     try {
       if (fs.statSync(file).size > 4_000_000) throw Error();
@@ -61,6 +65,14 @@ function createWorkflow({file = path.join(__dirname,'../data/recommendation_deci
     save(rows);
     return row;
   }
-  return {list,decide,recordOutcome};
+  // Recursos reservados pela P8 na sessão, com a mesma regra do motor.
+  function reserved(sessionId) {
+    return reservedResources(read(),sessionId);
+  }
+  return {list,decide,recordOutcome,reserved};
 }
-module.exports = {createWorkflow};
+// Reserva da sessão atual para outros serviços (ex.: /containers/suggestions).
+function currentReservations({file = DEFAULT_FILE, sessionId = getOperationalState().sessionId} = {}) {
+  return createWorkflow({file}).reserved(sessionId);
+}
+module.exports = {createWorkflow,currentReservations};
