@@ -82,4 +82,5 @@ __pycache__/
 *.py[cod]
 
 # lock acidental na raiz; não existe package.json na raiz
+simulation-engine/backend_logitwin_2/data/recommendation_decisions.json
 /package-lock.json

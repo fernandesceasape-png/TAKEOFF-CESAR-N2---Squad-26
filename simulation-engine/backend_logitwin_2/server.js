@@ -48,6 +48,7 @@ app.get("/", (req, res) => {
   });
 });
 
+app.use('/recommendations', require('./routes/recommendations'));
 app.use("/orders",     ordersRoute);
 app.use('/operations', require('./routes/operations'));
 app.use('/data-quality', require('./routes/dataQuality'));
