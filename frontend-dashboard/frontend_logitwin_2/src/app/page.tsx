@@ -14,7 +14,6 @@ import { ContainerSuggestionsPanel } from "@/components/dashboard/ContainerSugge
 import { DataIssuesPanel } from "@/components/dashboard/DataIssuesPanel";
 import { BacklogExportButton } from "@/components/dashboard/BacklogExportButton";
 import { SimulationPanel } from "@/components/dashboard/SimulationPanel";
-import { RecommendationPanel } from "@/components/dashboard/RecommendationPanel";
 import { RiskProtectionPanel } from "@/components/dashboard/RiskProtectionPanel";
 import { useOrders } from "@/hooks/useOrders";
 import type { Order } from "@/types";
@@ -64,7 +63,6 @@ export default function DashboardPage() {
 
         {/* ── Proteções da IA: risco, alertas e decisão humana (P6) ── */}
         <RiskProtectionPanel />
-        <RecommendationPanel />
 
         {/* ── Erro ─────────────────────────────────────────────────── */}
         {error && (

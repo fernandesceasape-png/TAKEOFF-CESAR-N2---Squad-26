@@ -1,7 +1,0 @@
-{
-  "description": "Layout de demonstração: posições em unidades de grade, sem equivalência a metros. Docas de uso geral para as cargas metálicas simuladas.",
-  "gates": {
-    "GATE_01": [0, 0], "GATE_02": [1, 0], "GATE_03": [2, 0],
-    "GATE_04": [3, 0], "GATE_05": [4, 0]
-  }
-}
