@@ -174,3 +174,21 @@ test("resposta de erro da API (corpo sem o formato da view) é recusada, não re
   assert.equal(lib.isRecommendationView({ error: "Histórico indisponível." }), false);
   assert.equal(lib.isRecommendationView({}), false);
 });
+
+test("separa conferência incompleta, indisponível, alocação e avisos desconhecidos", () => {
+  const warnings = [
+    "CONT_01: possível carga incompleta. Peso bruto da mercadoria (2.0 t) abaixo da quantidade prevista para a entrega (5.0 t). Conferir antes da saída.",
+    "CONT_02: conferência indisponível com a carga na doca; revisar os dados antes da saída.",
+    "CONT_03: alocação aceita para 0080099901, sem confirmação de carregamento. Conferir antes da saída.",
+    "Mensagem nova do backend.",
+  ];
+  const groups = lib.groupRecommendationWarnings(warnings);
+  assert.deepEqual(groups.incomplete, [warnings[0]]);
+  assert.deepEqual(groups.unavailable, [warnings[1]]);
+  assert.deepEqual(groups.allocation, [warnings[2]]);
+  assert.deepEqual(groups.other, [warnings[3]]);
+  assert.deepEqual(lib.groupRecommendationWarnings([]), { incomplete: [], unavailable: [], allocation: [], other: [] });
+  assert.equal(lib.recommendationWarningKind("possivel carga incompleta"), "incomplete");
+  assert.equal(lib.recommendationWarningKind("conferencia indisponivel"), "unavailable");
+  assert.equal(lib.recommendationWarningKind("sem confirmacao de carregamento"), "allocation");
+});

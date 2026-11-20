@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { isRecommendationView } from "@/lib/recommendations";
+import { groupRecommendationWarnings, isRecommendationView } from "@/lib/recommendations";
 import type {
   RecommendationAction,
   RecommendationDecision as Decision,
@@ -89,6 +89,7 @@ export function RecommendationPanel() {
   const pastBySession = new Map<string,Decision[]>();
   for (const r of view?.history ?? []) if (r.sessionId !== view?.sessionId) pastBySession.set(r.sessionId,[...(pastBySession.get(r.sessionId) ?? []),r]);
   const pastCount = (view?.history.length ?? 0) - currentHistory.length;
+  const warningGroups = groupRecommendationWarnings(view?.warnings ?? []);
 
   function historyRow(r:Decision, current:boolean) {
     const canRecord = current && !r.outcome && ["accept","change"].includes(r.action);
@@ -121,8 +122,34 @@ export function RecommendationPanel() {
         Sessão atual: <code>{shortId(view.sessionId)}</code> · Estratégia: {view.strategy ?? "não informada"} · Confiança: {view.confidence}
       </p>
       {view.blocked && <p role="alert">{view.blocked}</p>}
-      <details><summary>Conferência antes da saída ({view.warnings.length})</summary>
-        {view.warnings.map(w => <p key={w}>{w}</p>)}</details>
+      <details className="mt-2" open={warningGroups.incomplete.length > 0}>
+        <summary>Conferência antes da saída ({view.warnings.length})</summary>
+        {!view.warnings.length && <p className="text-sm">Nenhum aviso de saída neste momento.</p>}
+        {warningGroups.incomplete.length > 0 && <div role="alert" className="mt-2 rounded border border-red-300 bg-red-50 p-2">
+          <p className="text-sm font-medium">Carga possivelmente incompleta</p>
+          <ul className="list-disc pl-5 text-sm">
+            {warningGroups.incomplete.map((w,i) => <li key={i}>{w}</li>)}
+          </ul>
+        </div>}
+        {warningGroups.unavailable.length > 0 && <div role="status" className="mt-2 rounded border border-amber-300 bg-amber-50 p-2">
+          <p className="text-sm font-medium">Conferência indisponível</p>
+          <ul className="list-disc pl-5 text-sm">
+            {warningGroups.unavailable.map((w,i) => <li key={i}>{w}</li>)}
+          </ul>
+        </div>}
+        {warningGroups.allocation.length > 0 && <div role="status" className="mt-2 rounded border border-slate-300 bg-slate-50 p-2">
+          <p className="text-sm font-medium">Alocação sem confirmação de carregamento</p>
+          <ul className="list-disc pl-5 text-sm">
+            {warningGroups.allocation.map((w,i) => <li key={i}>{w}</li>)}
+          </ul>
+        </div>}
+        {warningGroups.other.length > 0 && <div role="status" className="mt-2 rounded border border-slate-300 bg-slate-50 p-2">
+          <p className="text-sm font-medium">Outros avisos</p>
+          <ul className="list-disc pl-5 text-sm">
+            {warningGroups.other.map((w,i) => <li key={i}>{w}</li>)}
+          </ul>
+        </div>}
+      </details>
 
       {view.blocked ? <p className="mt-2 text-sm">{view.groups.length} oportunidade(s) aguardam o fim do bloqueio acima.</p> : <>
         <h3 className="mt-3 font-semibold">Com alternativa para decidir ({actionable.length})</h3>

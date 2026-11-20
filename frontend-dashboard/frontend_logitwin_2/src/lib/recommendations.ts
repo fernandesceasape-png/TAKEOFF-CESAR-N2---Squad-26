@@ -11,6 +11,34 @@ import type {
 const ACTIONS: readonly RecommendationAction[] = ["accept", "ignore", "reject", "change", "another"];
 const OUTCOMES: readonly RecommendationOutcome[] = ["completed", "not_applied", "unsuccessful"];
 
+export type RecommendationWarningKind = "incomplete" | "unavailable" | "allocation" | "other";
+
+export interface RecommendationWarningGroups {
+  incomplete: string[];
+  unavailable: string[];
+  allocation: string[];
+  other: string[];
+}
+
+// A API manda os avisos como texto operacional. A classificação serve só para a tela
+// separar o que exige alerta do que é conferência pendente; nenhuma regra de peso é refeita aqui.
+const WARNING_PATTERNS: ReadonlyArray<readonly [RecommendationWarningKind, RegExp]> = [
+  ["incomplete", /poss[ií]vel carga incompleta/i],
+  ["unavailable", /confer[êe]ncia indispon[íi]vel/i],
+  ["allocation", /sem confirma[çc][ãa]o de carregamento/i],
+];
+
+export function recommendationWarningKind(message: string): RecommendationWarningKind {
+  const rule = WARNING_PATTERNS.find(([, pattern]) => pattern.test(message));
+  return rule ? rule[0] : "other";
+}
+
+export function groupRecommendationWarnings(warnings: readonly string[]): RecommendationWarningGroups {
+  const groups: RecommendationWarningGroups = { incomplete: [], unavailable: [], allocation: [], other: [] };
+  for (const warning of warnings) groups[recommendationWarningKind(warning)].push(warning);
+  return groups;
+}
+
 const isRecord = (value: unknown): value is Record<string, unknown> => !!value && typeof value === "object" && !Array.isArray(value);
 const isText = (value: unknown): value is string => typeof value === "string";
 const isTimestamp = (value: unknown) => isText(value) && Number.isFinite(Date.parse(value));

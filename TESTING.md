@@ -58,7 +58,7 @@ O ciclo é: **vermelho → verde → refatorar → rodar tudo**.
 **Backend:** JavaScript CommonJS (`require`) com `node:test` e `node:assert/strict`.
 **Frontend:** JavaScript ESM (`.mjs`) com `node:test`; o teste importa o módulo `.ts` de `src/lib`. O projeto não usa Jest nem Vitest.
 
-Os testes de frontend atuais cobrem funções puras de `src/lib`, não renderizam componentes React. Para validar tela, a conferência ainda é manual. Na P8, o teste de frontend cobre só o type guard `isRecommendationView` (`src/lib/recommendation.ts`): ele garante que uma resposta incompleta vira erro de consulta, mas não renderiza o painel. A conferência da tela está em [Mexeu na P8?](#mexeu-na-p8).
+Os testes de frontend atuais cobrem funções puras de `src/lib`, não renderizam componentes React. Para validar tela, a conferência ainda é manual. Na P8, o teste de frontend cobre o type guard `isRecommendationView` e a classificação dos avisos (`src/lib/recommendations.ts`): ele garante que uma resposta incompleta vira erro de consulta e que a conferência separa carga incompleta de aviso indisponível, mas não renderiza o painel. A conferência da tela está em [Mexeu na P8?](#mexeu-na-p8).
 
 Para rodar só um arquivo:
 
@@ -90,7 +90,7 @@ Para saber se já existe: procure o nome da função, rota ou comportamento nos 
 
 ### Teste de dados
 
-Use fixture (`tests/fixtures/operational.js`) ou diretório temporário. Não edite `data/data.json` nem os arquivos de amostra para fazer o teste passar.
+Use fixture (`tests/fixtures/operational.js`) ou diretório temporário. Não edite `data/data.json` nem os arquivos de amostra para fazer o teste passar. Os testes que persistem telemetria apontam `TELEMETRY_EVENTS_PATH` para um arquivo temporário próprio, então a suíte não altera `data/telemetry_events.json`.
 
 Um detalhe importante: o `npm test` do frontend roda `node --test src/lib/*.test.mjs`.
 
@@ -123,6 +123,7 @@ Com os dois processos rodando, abra o dashboard por `http://localhost:3000` (as 
 2. Entregas e visitas sem alternativa devem aparecer em **Sem alternativa viável**, com o motivo e sem botões. Se nenhuma sugestão tiver alternativa, não haverá botões de decisão: isso não é erro, e o fluxo de decidir é coberto por `tests/recommendations.test.js`.
 3. Havendo alternativa, decida (aceitar, ignorar, rejeitar, alterar ou pedir outra) e confira a linha nova em **Histórico desta sessão**, com estratégia, entradas, alternativas e confiança.
 4. Numa decisão de aceitar ou alterar da sessão atual, registre o resultado observado. As decisões de **Sessões anteriores** são só consulta e não oferecem esse botão.
+5. Havendo avisos de pré-saída, confira se **Carga possivelmente incompleta** aparece como alerta e se **Conferência indisponível** e **Alocação sem confirmação de carregamento** ficam em blocos separados.
 
 As decisões ficam em `simulation-engine/backend_logitwin_2/data/recommendation_decisions.json`, ignorado pelo Git, e persistem entre reinícios do backend. Detalhes e limites em [recommendations-v1.md](./documentacao/api-contracts/recommendations-v1.md).
 
