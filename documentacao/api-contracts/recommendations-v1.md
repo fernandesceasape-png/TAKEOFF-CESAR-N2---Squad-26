@@ -1,6 +1,6 @@
 # P8 — Recomendações operacionais (H3)
 
-No dashboard local, abra **Recomendações operacionais** abaixo das proteções de risco. Clique em **Atualizar sugestões** para consultar o instante atual. Expanda uma entrega ou visita para comparar recursos. Entregas e visitas sem alternativa aparecem agrupadas como restrição, com o motivo, sem botões de decisão. O histórico separa a sessão atual das sessões anteriores e exibe estratégia, entradas, alternativas e confiança de cada decisão. Só decisões da sessão atual aceitam resultado; as anteriores são somente consulta. A tela mostra de forma fixa que aceitar reserva o recurso na sessão da P8 e não move a visita no simulador.
+No dashboard local, abra **Recomendações operacionais** abaixo das proteções de risco. Clique em **Atualizar sugestões** para consultar o instante atual. Expanda uma entrega ou visita para comparar recursos. Entregas e visitas sem alternativa aparecem agrupadas como restrição, com o motivo, sem botões de decisão. O histórico separa a sessão atual das sessões anteriores e exibe entradas e alternativas de cada decisão; estratégia e confiança ficam em **Detalhes técnicos**. Só decisões da sessão atual aceitam resultado; as anteriores são somente consulta. A tela informa que aceitar apenas reserva a sugestão nesta sessão e que a doca não é alterada automaticamente.
 
 | Endpoint | Uso |
 |---|---|

@@ -119,9 +119,9 @@ Abra `http://localhost:3000` e confirme que o dashboard carrega e navega sem err
 
 Com os dois processos rodando, abra o dashboard por `http://localhost:3000` (as rotas da P8 só aceitam conexão local e origem do navegador nas URLs locais da porta 3000) e role até **Recomendações operacionais**:
 
-1. Clique em **Atualizar sugestões** e confira a sessão atual, a estratégia, a confiança e a frase sobre reserva consultiva.
+1. Clique em **Atualizar sugestões** e confira a frase sobre reserva consultiva e o histórico desta sessão separado das anteriores.
 2. Entregas e visitas sem alternativa devem aparecer em **Sem alternativa viável**, com o motivo e sem botões. Se nenhuma sugestão tiver alternativa, não haverá botões de decisão: isso não é erro, e o fluxo de decidir é coberto por `tests/recommendations.test.js`.
-3. Havendo alternativa, decida (aceitar, ignorar, rejeitar, alterar ou pedir outra) e confira a linha nova em **Histórico desta sessão**, com estratégia, entradas, alternativas e confiança.
+3. Havendo alternativa, decida (aceitar, ignorar, rejeitar, alterar ou pedir outra) e confira a linha nova em **Histórico desta sessão**, com entradas, alternativas e, em **Detalhes técnicos**, estratégia e confiança.
 4. Numa decisão de aceitar ou alterar da sessão atual, registre o resultado observado. As decisões de **Sessões anteriores** são só consulta e não oferecem esse botão.
 5. Havendo avisos de pré-saída, confira se **Carga possivelmente incompleta** aparece como alerta e se **Conferência indisponível** e **Alocação sem confirmação de carregamento** ficam em blocos separados.
 

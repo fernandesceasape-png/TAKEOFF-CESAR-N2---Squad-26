@@ -30,8 +30,6 @@ function subjectLabel(subject:string) {
   if (subject.startsWith("visit:")) return "Visita " + subject.slice(6);
   return subject;
 }
-const shortId = (id:string) => id.slice(0,8);
-
 function InputsList({inputs}:{inputs?:Inputs}) {
   const entries = Object.entries(inputs ?? {});
   if (!entries.length) return <p className="text-xs text-slate-500">Entradas indisponíveis.</p>;
@@ -95,12 +93,17 @@ export function RecommendationPanel() {
     const canRecord = current && !r.outcome && ["accept","change"].includes(r.action);
     return <li key={r.id} className="border-t py-2 text-sm">
       <p>{new Date(r.at).toLocaleString("pt-BR")} · {subjectLabel(r.subject)} · {labels[r.action]} → <strong>{r.selected}</strong></p>
-      <p className="text-xs text-slate-600">
-        Estratégia: {r.strategy ?? "não registrada"}{r.confidence ? " · Confiança: " + r.confidence : ""}
-      </p>
       {r.inputs && <InputsList inputs={r.inputs} />}
       {r.alternatives && r.alternatives.length > 0 &&
         <p className="text-xs text-slate-600">Alternativas oferecidas: {r.alternatives.map(a => a.resource).join(", ")}</p>}
+      {(r.strategy || r.confidence) && <details className="mt-1 text-xs text-slate-600">
+        <summary>Detalhes técnicos</summary>
+        <p>
+          {r.strategy ? `Estratégia: ${r.strategy}` : ""}
+          {r.strategy && r.confidence ? " · " : ""}
+          {r.confidence ? `Confiança: ${r.confidence}` : ""}
+        </p>
+      </details>}
       {r.outcome ? <p>Resultado: {outcomes[r.outcome]}</p> :
         canRecord ? <div className="flex flex-wrap items-center gap-2"><span>Registrar resultado observado:</span>
           {(Object.keys(outcomes) as (keyof typeof outcomes)[]).map(k =>
@@ -113,14 +116,11 @@ export function RecommendationPanel() {
     <h2 className="text-lg font-semibold">Recomendações operacionais</h2>
     <p className="text-sm">Confira as alternativas antes de decidir.</p>
     <p className="my-2 rounded border border-slate-300 bg-slate-50 p-2 text-sm font-medium">
-      Aceitar reserva o recurso nesta sessão da P8 e não move a visita no simulador.
+      Aceitar apenas reserva a sugestão nesta sessão; a doca não é alterada automaticamente.
     </p>
     <button className={button} disabled={busy} onClick={() => void run()}>Atualizar sugestões</button>
     <p role="status">{notice}</p>
     {view && <>
-      <p className="my-2 text-sm">
-        Sessão atual: <code>{shortId(view.sessionId)}</code> · Estratégia: {view.strategy ?? "não informada"} · Confiança: {view.confidence}
-      </p>
       {view.blocked && <p role="alert">{view.blocked}</p>}
       <details className="mt-2" open={warningGroups.incomplete.length > 0}>
         <summary>Conferência antes da saída ({view.warnings.length})</summary>
@@ -157,7 +157,7 @@ export function RecommendationPanel() {
         <ul>
           {actionable.map(g => <li key={g.id} className="mt-2 rounded-lg border border-slate-300 p-3">
             <p className="font-semibold">{g.label}</p>
-            <p className="text-xs text-slate-600">Estratégia: {view.strategy ?? "não informada"} · {g.options.length} alternativa(s)</p>
+            <p className="text-xs text-slate-600">{g.options.length} alternativa(s)</p>
             <InputsList inputs={g.inputs} />
             {g.options.map((o,i) => <div key={o.resource} className="my-2">
               <p><span className="text-xs uppercase text-slate-500">{i === 0 ? "Sugestão principal" : "Alternativa"}</span> · <strong>{o.resource}</strong> · {o.reason}</p>
@@ -181,14 +181,14 @@ export function RecommendationPanel() {
       </>}
 
       <h3 className="mt-4 font-semibold">Histórico desta sessão ({currentHistory.length})</h3>
-      <p className="text-xs text-slate-600">Sessão {shortId(view.sessionId)}. Só estas decisões aceitam resultado.</p>
+      <p className="text-xs text-slate-600">Só as decisões desta sessão aceitam resultado.</p>
       {!currentHistory.length && <p className="text-sm">Nenhuma decisão registrada nesta sessão.</p>}
       <ul>{currentHistory.map(r => historyRow(r,true))}</ul>
 
       {pastCount > 0 && <details className="mt-3"><summary>Sessões anteriores ({pastCount}) · somente consulta</summary>
-        <p className="text-xs text-slate-600">O reset preserva o histórico, mas cada sessão tem as próprias reservas. Estas decisões não valem para a simulação atual.</p>
-        {Array.from(pastBySession.entries()).map(([sid,rows]) => <div key={sid} className="mt-2">
-          <p className="text-xs font-semibold text-slate-600">Sessão {shortId(sid)} ({rows.length})</p>
+        <p className="text-xs text-slate-600">Ao reiniciar, o histórico é preservado, mas cada sessão tem as próprias reservas. Estas decisões não valem para a sessão atual.</p>
+        {Array.from(pastBySession.entries()).map(([sid,rows], index) => <div key={sid} className="mt-2">
+          <p className="text-xs font-semibold text-slate-600">Sessão anterior {index + 1} — {new Date(rows[0].at).toLocaleDateString("pt-BR")} ({rows.length})</p>
           <ul>{rows.map(r => historyRow(r,false))}</ul>
         </div>)}
       </details>}
