@@ -3,7 +3,10 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const {buildRecommendations} = require('../services/recommendationService');
+// Nenhum POST deste arquivo pode gravar o histórico real do repositório.
+process.env.RECOMMENDATION_DECISIONS_FILE = path.join(fs.mkdtempSync(path.join(os.tmpdir(),'p8-env-')),'history.json');
+const {buildRecommendations,createRecommendationEvaluator,serverForecast,reservedResources} = require('../services/recommendationService');
+const {getContainerSuggestions} = require('../services/containerSuggestionService');
 const {createWorkflow} = require('../services/recommendationDecisions');
 const data = require('../data/data.json');
 const {getOperationalState} = require('../services/operationalStateService');
@@ -46,18 +49,24 @@ test('ordena docas disponíveis; previsão obsoleta não cria oportunidade; susp
   assert.ok(evaluate(false,forecast).groups.some(g => g.id === group.id));
   assert.ok(!evaluate(false,{...forecast,revision:-1}).groups.some(g => g.id === group.id));
 });
-test('contêiner exige mesmo material, unidade, local válido, disponibilidade e capacidade útil', () => {
+test('contêiner exige mesma unidade, local válido, disponibilidade e capacidade útil; material diferente pede conferência', () => {
   const s = fixture(), sample = structuredClone(data);
   const item = sample.sap_data_dump.lips_items.find(d => d.vbeln_delivery === '0080099901');
   const loaded = sample.sap_data_dump.lips_items.find(d => d.vbeln_delivery === '0080099888');
-  Object.assign(item,{matnr:loaded.matnr,werks:loaded.werks,lfimg:1});
+  // O material original é mantido (diferente do contêiner): só unidade e peso são ajustados para isolar os filtros.
+  assert.notEqual(item.matnr, loaded.matnr);
+  Object.assign(item,{werks:loaded.werks,lfimg:1});
   const run = () => buildRecommendations(s,{active:false},[],null,sample);
   const candidates = () => run().groups.find(g => g.id === 'delivery:'+item.vbeln_delivery).options;
-  assert.ok(candidates().some(o => o.resource === 'CONT_998878'));
-  assert.ok(run().warnings.some(w => w.includes('CONT_998878')));
+  assert.ok(candidates().some(o => o.resource === 'CONT_998878' && /confirmar compatibilidade/.test(o.reason)));
+  // Carga ainda não chegou: nada a conferir antes da saída.
+  assert.ok(!run().warnings.some(w => w.includes('CONT_998878')));
   item.lfimg=20; assert.equal(candidates().length,0);
-  item.lfimg=1; item.matnr='OUTRO'; assert.equal(candidates().length,0);
-  item.matnr=loaded.matnr; item.lgort='?'; assert.equal(candidates().length,0);
+  assert.match(run().groups.find(g => g.id === 'delivery:'+item.vbeln_delivery).reason,/sem capacidade útil/);
+  item.lfimg=1;
+  item.werks='SUAPE_P5'; assert.equal(candidates().length,0);
+  assert.match(run().groups.find(g => g.id === 'delivery:'+item.vbeln_delivery).reason,/de outra unidade/);
+  item.werks=loaded.werks; item.lgort='?'; assert.equal(candidates().length,0);
   loaded.lfimg=24;
   s.deliveries.find(d=>d.deliveryId === loaded.vbeln_delivery).status='completed';
   assert.ok(run().warnings.some(w=>w.includes('CONT_998878') && w.includes('possível carga incompleta')));
@@ -88,4 +97,101 @@ for (const action of ['reject','ignore']) test(action+' encerra a sugestão sem 
   const g=flow.list().groups.find(g=>g.id==='visit:V1');
   flow.decide({action,sessionId:s.sessionId,subject:g.id,version:g.version,selected:g.options[0].resource});
   assert.ok(flow.list().groups.find(g=>g.id==='visit:V2').options.some(o=>o.resource===g.options[0].resource));
+});
+
+test('doca de menor ocupação vem primeiro mesmo mais distante', () => {
+  const s = fixture(), origin = s.visits[0].gateId;
+  const layout = require('../config/recommendationLayout.json').gates;
+  const others = s.gates.filter(g => g.gateId !== origin && layout[g.gateId]);
+  const dist = g => Math.hypot(layout[g.gateId][0]-layout[origin][0], layout[g.gateId][1]-layout[origin][1]);
+  const farthest = others.reduce((a,b) => dist(b) > dist(a) ? b : a);
+  for (const g of others) Object.assign(g,{queueSize: g === farthest ? 0 : 1, riskLevel:'low', status:'available', loadingDeliveryId:null});
+  const [first, second] = buildRecommendations(s,{active:false},[]).groups.find(g => g.id === 'visit:V1').options;
+  assert.equal(first.resource, farthest.gateId);
+  assert.ok(first.occupancy < second.occupancy);
+  assert.ok(first.distance > second.distance);
+});
+
+test('previsão P7 chega ao evaluate da API só quando é da mesma sessão, tick e revisão', t => {
+  const s = fixture(), gate = s.visits[0].gateId, dir = fs.mkdtempSync(path.join(os.tmpdir(),'p8-'));
+  t.after(() => fs.rmSync(dir,{recursive:true,force:true}));
+  s.gates.find(g => g.gateId === gate).riskLevel = 'low';
+  const risk = (over = {}, breach = s.tick + 2) => ({ sessionId:s.sessionId, tick:s.tick,
+    alerts:{ open:[{ gateId:gate, cause:'sla2_forecast', status:'open', forecast:{ predictedBreachTick:breach } }] }, ...over });
+  const visits = getForecast => createWorkflow({ file:path.join(dir,'h.json'),
+    evaluate:createRecommendationEvaluator({ getState:() => s, getSuspension:() => ({active:false}), getForecast }) })
+    .list().groups.filter(g => g.id.startsWith('visit:'));
+  const withForecast = visits(st => serverForecast(st, risk()));
+  assert.ok(withForecast.some(g => g.id === 'visit:V1' && g.inputs.forecast === true && g.options.length));
+  assert.equal(visits(st => ({ ...serverForecast(st, risk()), revision: st.revision - 1 })).length, 0);
+  assert.equal(visits(st => serverForecast(st, risk({ tick: s.tick - 1 }))).length, 0);
+  assert.equal(visits(st => serverForecast(st, risk({ sessionId: 'outra' }))).length, 0);
+  assert.equal(visits(st => serverForecast(st, risk({}, s.tick - 1))).length, 0);
+  // Sem P7 (ou com falha nela) a P8 segue pelo risco P4, sem inventar saturação.
+  assert.equal(visits(() => { throw new Error('P7 indisponível'); }).length, 0);
+  assert.equal(visits(() => null).length, 0);
+});
+
+test('dump versionado: candidato real e motivo discriminado em cada entrega vazia', () => {
+  const s = getOperationalState();
+  s.source.status = 'healthy';
+  const result = buildRecommendations(s,{active:false},[]);
+  const groups = result.groups.filter(g => g.id.startsWith('delivery:'));
+  assert.ok(groups.length > 0);
+  assert.ok(groups.some(g => g.options.length), 'dump voltou a não ter nenhum candidato de contêiner');
+  assert.equal(groups.find(g => g.id === 'delivery:0080099993').options[0].resource, 'CONT_998878');
+  const empty = groups.filter(g => !g.options.length);
+  for (const g of empty) assert.match(g.reason, /\d+ (sem capacidade útil|de outra unidade|em quarentena P2|já em carregamento|com local fora do grid)|quarentena \(P2\)|só antes do carregamento|fora do grid/);
+  assert.ok(new Set(empty.map(g => g.reason)).size > 1, 'um único motivo genérico para todas as entregas');
+  // Em repouso nada está saindo: nenhum aviso de pré-saída.
+  assert.equal(result.warnings.length, 0);
+});
+
+test('conferência indisponível só é avisada quando a carga está na doca ou liberada', () => {
+  const s = getOperationalState();
+  s.source.status = 'healthy';
+  const quarantined = s.containers.find(c => !c.eligibleForRecommendation);
+  const delivery = s.deliveries.find(d => d.deliveryId === quarantined.deliveryId);
+  const warned = () => buildRecommendations(s,{active:false},[]).warnings.some(w => w.startsWith(quarantined.containerId+': conferência indisponível'));
+  assert.ok(!warned());
+  delivery.status = 'queued'; assert.ok(!warned());
+  delivery.status = 'loading'; assert.ok(warned());
+  delivery.status = 'completed'; assert.ok(warned());
+});
+
+test('reserva da P8 tira o contêiner de /containers/suggestions; reject/ignore não reservam', () => {
+  const sid = 'sessao-p8';
+  const rows = (action, outcome = null, sessionId = sid) => [{ sessionId, subject:'delivery:0080099993', action, selected:'CONT_998878', outcome }];
+  const offered = records => getContainerSuggestions(data, { reserved: reservedResources(records, sid) })
+    .suggestions.some(s => s.candidates.some(c => c.containerId === 'CONT_998878'));
+  assert.ok(offered([]));
+  assert.ok(!offered(rows('accept')));
+  assert.ok(!offered(rows('change')));
+  assert.ok(!offered(rows('accept','completed')));
+  for (const action of ['reject','ignore','another']) assert.ok(offered(rows(action)), action+' não deveria reservar');
+  assert.ok(offered(rows('accept','not_applied')));
+  assert.ok(offered(rows('accept',null,'sessao-anterior')));
+});
+
+test('item 1: getForecast padrão de produção usa o estado de risco P7 e descarta previsão velha', t => {
+  const s = fixture(), gate = s.visits[0].gateId, dir = fs.mkdtempSync(path.join(os.tmpdir(),'p8-'));
+  t.after(() => fs.rmSync(dir,{recursive:true,force:true}));
+  s.gates.find(g => g.gateId === gate).riskLevel = 'low';
+  const alert = (over = {}) => ({ gateId:gate, cause:'sla2_forecast', status:'open', forecast:{ predictedBreachTick:s.tick + 2 }, ...over });
+  const risk = (over = {}, alerts = [alert()]) => ({ sessionId:s.sessionId, tick:s.tick, alerts:{ open:alerts }, ...over });
+  // Só getRisk é trocado: serverForecast + buildRecommendations são o caminho padrão de recommendations().
+  const list = getRisk => createWorkflow({ file:path.join(dir,'h.json'),
+    evaluate:createRecommendationEvaluator({ getState:() => s, getSuspension:() => ({active:false}), getRisk }) }).list();
+  const visits = getRisk => list(getRisk).groups.filter(g => g.id.startsWith('visit:'));
+  const ok = list(() => risk());
+  assert.deepEqual(ok.forecast, { available:true, revision:s.revision, atRiskGateIds:[gate] });
+  assert.ok(ok.groups.some(g => g.id === 'visit:V1' && g.inputs.forecast === true));
+  assert.equal(visits(() => risk({ tick:s.tick - 1 })).length, 0, 'risco de outro tick');
+  assert.equal(visits(() => risk({ sessionId:'outra' })).length, 0, 'risco de outra sessão');
+  assert.equal(visits(() => risk({}, [alert({ forecast:{ predictedBreachTick:s.tick - 1 } })])).length, 0, 'alerta vencido');
+  assert.equal(visits(() => risk({}, [alert({ cause:'queue' })])).length, 0, 'alerta que não é de previsão');
+  assert.equal(visits(() => risk({}, [])).length, 0, 'sem alerta: vale só o risco P4');
+  const down = list(() => { throw new Error('P7 fora'); });
+  assert.equal(down.forecast.available, false);
+  assert.equal(down.groups.filter(g => g.id.startsWith('visit:')).length, 0);
 });
