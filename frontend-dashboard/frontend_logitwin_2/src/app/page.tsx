@@ -1,6 +1,8 @@
+
 "use client";
 
 import { useState, useMemo } from "react";
+
 import { Header } from "@/components/layout/Header";
 import { KPIBar } from "@/components/dashboard/KPIBar";
 import { OrderCard } from "@/components/dashboard/OrderCard";
@@ -10,12 +12,12 @@ import { LocationDistribution } from "@/components/dashboard/LocationDistributio
 import { StatusBanner } from "@/components/ui/StatusBanner";
 import { OrderDetailModal } from "@/components/dashboard/OrderDetailModal";
 import { SapSyncPanel } from "@/components/dashboard/SapSyncPanel";
-import { ContainerSuggestionsPanel } from "@/components/dashboard/ContainerSuggestionsPanel";
 import { DataIssuesPanel } from "@/components/dashboard/DataIssuesPanel";
 import { BacklogExportButton } from "@/components/dashboard/BacklogExportButton";
 import { SimulationPanel } from "@/components/dashboard/SimulationPanel";
 import { RecommendationPanel } from "@/components/dashboard/RecommendationPanel";
 import { RiskProtectionPanel } from "@/components/dashboard/RiskProtectionPanel";
+
 import { useOrders } from "@/hooks/useOrders";
 import type { Order } from "@/types";
 import { getPendingAlertLevel } from "@/lib/stats";
@@ -39,9 +41,9 @@ export default function DashboardPage() {
 
   // Contagem de alertas para exibir resumo
   const alertCounts = useMemo(() => {
-    const critical    = orders.filter((o) => getPendingAlertLevel(o) === "critical").length;
+    const critical = orders.filter((o) => getPendingAlertLevel(o) === "critical").length;
     const approaching = orders.filter((o) => getPendingAlertLevel(o) === "approaching").length;
-    const warning     = orders.filter((o) => getPendingAlertLevel(o) === "warning").length;
+    const warning = orders.filter((o) => getPendingAlertLevel(o) === "warning").length;
     return { critical, approaching, warning };
   }, [orders]);
 
@@ -87,6 +89,7 @@ export default function DashboardPage() {
             </p>
           </div>
         )}
+
         {!loading && alertCounts.critical === 0 && alertCounts.approaching > 0 && (
           <div className="mb-4 flex items-center gap-3 bg-orange-50 border border-orange-300 rounded-xl px-4 py-3">
             <span className="w-2.5 h-2.5 rounded-full bg-orange-500 animate-pulse flex-shrink-0" />
@@ -95,6 +98,7 @@ export default function DashboardPage() {
             </p>
           </div>
         )}
+
         {!loading && alertCounts.critical === 0 && alertCounts.approaching === 0 && alertCounts.warning > 0 && (
           <div className="mb-4 flex items-center gap-3 bg-amber-50 border border-amber-300 rounded-xl px-4 py-3">
             <span className="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse flex-shrink-0" />
@@ -239,11 +243,6 @@ export default function DashboardPage() {
                 <LocationDistribution orders={orders} />
               </aside>
 
-            </div>
-
-            {/* ── Inteligência Logística ─────────────────────────────── */}
-            <div className="mt-6 animate-fade-in">
-              <ContainerSuggestionsPanel />
             </div>
           </>
         )}
