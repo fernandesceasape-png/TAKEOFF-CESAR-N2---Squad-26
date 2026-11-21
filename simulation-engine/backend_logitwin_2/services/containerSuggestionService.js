@@ -6,7 +6,15 @@ const { validateOperationalData, canUse } = require('../validation/operational')
 const NO_SUSPENSION = Object.freeze({ active: false, causes: [], episodeId: null, humanDecision: null });
 
 // Carregado sob demanda: evita acoplar o import deste serviço ao motor de simulação.
-const p8Reservations = () => require('./recommendationDecisions').currentReservations();
+// Histórico da P8 corrompido ou ilegível não derruba o endpoint legado: segue sem considerar reservas.
+function p8Reservations() {
+  try {
+    return require('./recommendationDecisions').currentReservations();
+  } catch (error) {
+    console.warn('[containers] histórico da P8 indisponível; sugestões sem considerar reservas:', error.message);
+    return new Set();
+  }
+}
 
 function getContainerSuggestions(source = data, { suspension = NO_SUSPENSION, reserved = p8Reservations() } = {}) {
   const audit = validateOperationalData(source);

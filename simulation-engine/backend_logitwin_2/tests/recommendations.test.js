@@ -49,16 +49,20 @@ test('ordena docas disponíveis; previsão obsoleta não cria oportunidade; susp
   assert.ok(evaluate(false,forecast).groups.some(g => g.id === group.id));
   assert.ok(!evaluate(false,{...forecast,revision:-1}).groups.some(g => g.id === group.id));
 });
-test('contêiner exige mesma unidade, local válido, disponibilidade e capacidade útil; material diferente pede conferência', () => {
+test('contêiner exige mesmo material, unidade, local válido, disponibilidade e capacidade útil', () => {
   const s = fixture(), sample = structuredClone(data);
   const item = sample.sap_data_dump.lips_items.find(d => d.vbeln_delivery === '0080099901');
   const loaded = sample.sap_data_dump.lips_items.find(d => d.vbeln_delivery === '0080099888');
-  // O material original é mantido (diferente do contêiner): só unidade e peso são ajustados para isolar os filtros.
-  assert.notEqual(item.matnr, loaded.matnr);
   Object.assign(item,{werks:loaded.werks,lfimg:1});
   const run = () => buildRecommendations(s,{active:false},[],null,sample);
   const candidates = () => run().groups.find(g => g.id === 'delivery:'+item.vbeln_delivery).options;
-  assert.ok(candidates().some(o => o.resource === 'CONT_998878' && /confirmar compatibilidade/.test(o.reason)));
+  // Material original diferente: a política estrita elimina e o motivo diz qual filtro eliminou.
+  assert.notEqual(item.matnr, loaded.matnr);
+  assert.equal(candidates().length,0);
+  assert.match(run().groups.find(g => g.id === 'delivery:'+item.vbeln_delivery).reason,/de outro material/);
+  // Clone em memória com o mesmo material isola os demais filtros; o aceite no dump real fica no teste do dump versionado.
+  item.matnr = loaded.matnr;
+  assert.ok(candidates().some(o => o.resource === 'CONT_998878' && /mesmo material e unidade/.test(o.reason)));
   // Carga ainda não chegou: nada a conferir antes da saída.
   assert.ok(!run().warnings.some(w => w.includes('CONT_998878')));
   item.lfimg=20; assert.equal(candidates().length,0);
@@ -132,17 +136,17 @@ test('previsão P7 chega ao evaluate da API só quando é da mesma sessão, tick
   assert.equal(visits(() => null).length, 0);
 });
 
-test('dump versionado: candidato real e motivo discriminado em cada entrega vazia', () => {
+test('dump versionado: cada entrega sem candidato cita o filtro específico que eliminou os contêineres', () => {
   const s = getOperationalState();
   s.source.status = 'healthy';
   const result = buildRecommendations(s,{active:false},[]);
   const groups = result.groups.filter(g => g.id.startsWith('delivery:'));
   assert.ok(groups.length > 0);
-  assert.ok(groups.some(g => g.options.length), 'dump voltou a não ter nenhum candidato de contêiner');
-  assert.equal(groups.find(g => g.id === 'delivery:0080099993').options[0].resource, 'CONT_998878');
   const empty = groups.filter(g => !g.options.length);
-  for (const g of empty) assert.match(g.reason, /\d+ (sem capacidade útil|de outra unidade|em quarentena P2|já em carregamento|com local fora do grid)|quarentena \(P2\)|só antes do carregamento|fora do grid/);
+  for (const g of empty) assert.match(g.reason, /\d+ (sem capacidade útil|de outro material|de outra unidade|em quarentena P2|já em carregamento|com local fora do grid)|quarentena \(P2\)|só antes do carregamento|fora do grid/);
   assert.ok(new Set(empty.map(g => g.reason)).size > 1, 'um único motivo genérico para todas as entregas');
+  // Política estrita: 0080099993 (COBRE_BARRA_CHATA) e CONT_998878 (FERRO_GUSA_TIPO_A) são da mesma unidade, mas de outro material.
+  assert.match(groups.find(g => g.id === 'delivery:0080099993').reason, /de outro material/);
   // Em repouso nada está saindo: nenhum aviso de pré-saída.
   assert.equal(result.warnings.length, 0);
 });
@@ -157,6 +161,35 @@ test('conferência indisponível só é avisada quando a carga está na doca ou 
   delivery.status = 'queued'; assert.ok(!warned());
   delivery.status = 'loading'; assert.ok(warned());
   delivery.status = 'completed'; assert.ok(warned());
+});
+
+test('etapa incompleta: carga em carregamento com peso suficiente é avisada só em loading', () => {
+  const s = getOperationalState();
+  s.source.status = 'healthy';
+  // CONT_998878 tem 21.5 t para 15 t previstas: peso suficiente, sem divergência.
+  const delivery = s.deliveries.find(d => d.deliveryId === '0080099888');
+  const warnings = () => buildRecommendations(s,{active:false},[]).warnings.filter(w => w.startsWith('CONT_998878:'));
+  assert.deepEqual(warnings(), []);
+  delivery.status = 'queued'; assert.deepEqual(warnings(), []);
+  delivery.status = 'loading';
+  assert.equal(warnings().length, 1);
+  assert.match(warnings()[0], /etapa incompleta/);
+  // Não pode cair no alerta vermelho da tela, que é reservado à divergência de peso.
+  assert.doesNotMatch(warnings()[0], /poss[ií]vel carga incompleta/);
+  delivery.status = 'completed'; assert.deepEqual(warnings(), []);
+});
+
+test('endpoint legado não quebra com histórico da P8 corrompido', t => {
+  const file = process.env.RECOMMENDATION_DECISIONS_FILE;
+  t.after(() => fs.rmSync(file, { force: true }));
+  fs.writeFileSync(file, '{corrompido', 'utf8');
+  const warn = t.mock.method(console, 'warn', () => {});
+  const result = getContainerSuggestions(data);
+  assert.ok(result.suggestions.length > 0);
+  assert.deepEqual(result.reservedContainers, []);
+  assert.equal(warn.mock.callCount(), 1);
+  // A P8 continua recusando: sem histórico confiável não decide nem lista.
+  assert.throws(() => createWorkflow().list(), { status: 503 });
 });
 
 test('reserva da P8 tira o contêiner de /containers/suggestions; reject/ignore não reservam', () => {

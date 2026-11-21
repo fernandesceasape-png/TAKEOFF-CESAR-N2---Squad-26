@@ -3,35 +3,62 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const { once } = require('node:events');
 
-// O servidor de teste grava num arquivo temporário; o histórico real do repositório não pode mudar.
+// Os servidores de teste gravam num arquivo temporário; o histórico real do repositório não pode mudar.
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'p8-http-'));
 const tempFile = path.join(dir, 'history.json');
 process.env.RECOMMENDATION_DECISIONS_FILE = tempFile;
 const realFile = path.join(__dirname, '../data/recommendation_decisions.json');
 const snapshot = () => fs.existsSync(realFile) ? fs.readFileSync(realFile, 'utf8') : null;
 
-test('HTTP: decisão 201, resultado, reserva cruzada e catálogo citam a P8', async t => {
-  const before = snapshot();
-  const app = require('../server');
-  const server = app.listen(0, '127.0.0.1');
-  await require('node:events').once(server, 'listening');
-  t.after(() => new Promise(resolve => server.close(resolve)));
-  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
-  const base = 'http://127.0.0.1:' + server.address().port;
-  const json = { 'Content-Type': 'application/json' };
+const express = require('express');
+const app = require('../server');
+const data = require('../data/data.json');
+const { createRecommendationsRouter } = require('../routes/recommendations');
+const { createWorkflow } = require('../services/recommendationDecisions');
+const { createRecommendationEvaluator } = require('../services/recommendationService');
 
+test.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+
+async function listen(handler, t) {
+  const server = handler.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  t.after(() => new Promise(resolve => server.close(resolve)));
+  return 'http://127.0.0.1:' + server.address().port;
+}
+
+test('HTTP real: catálogo cita a P8 e a previsão chega a GET /recommendations', async t => {
+  const base = await listen(app, t);
   const index = await (await fetch(base + '/')).json();
   const routes = index.endpoints.map(e => e.method + ' ' + e.path);
   for (const route of ['GET /recommendations', 'POST /recommendations/decisions', 'POST /recommendations/decisions/:id/outcome'])
     assert.ok(routes.includes(route), route + ' ausente em GET /');
-
   const view = await (await fetch(base + '/recommendations')).json();
   assert.equal(view.blocked, null);
   assert.equal(view.forecast.available, true, 'previsão do servidor não chegou ao caminho da API');
+});
+
+test('HTTP: decisão 201, resultado e reserva cruzada com /containers/suggestions', async t => {
+  const before = snapshot();
+  // Par compatível só em memória: o dump versionado não tem nenhum com a política estrita (ver teste do dump).
+  const sample = structuredClone(data);
+  const item = sample.sap_data_dump.lips_items.find(d => d.vbeln_delivery === '0080099993');
+  item.matnr = sample.sap_data_dump.lips_items.find(d => d.vbeln_delivery === '0080099888').matnr;
+  const workflow = createWorkflow({ file: tempFile, evaluate: createRecommendationEvaluator({ data: sample }) });
+  const local = express();
+  local.use(express.json());
+  local.use('/recommendations', createRecommendationsRouter({ workflow }));
+  local.use('/containers', require('../routes/containers'));
+  local.use((err, _req, res, _next) => res.status(err.status ?? 500).json({ error: err.message }));
+  const base = await listen(local, t);
+  const json = { 'Content-Type': 'application/json' };
+
+  const view = await (await fetch(base + '/recommendations')).json();
   const group = view.groups.find(g => g.id === 'delivery:0080099993');
   assert.equal(group.options[0].resource, 'CONT_998878');
 
+  // O legado usa o data.json real e lê o mesmo histórico (RECOMMENDATION_DECISIONS_FILE).
   const suggestions = async () => (await fetch(base + '/containers/suggestions')).json();
   const offered = async () => (await suggestions()).suggestions.some(s => s.candidates.some(c => c.containerId === 'CONT_998878'));
   assert.ok(await offered());

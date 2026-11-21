@@ -7,7 +7,7 @@ const { getOperationalState } = require('./operationalStateService');
 const { getRecommendationSuspension, getRiskState } = require('./riskMonitorService');
 const { FORECAST_CAUSE } = require('./riskAlertService');
 
-const STRATEGY = 'h3-regras-v2';
+const STRATEGY = 'h3-regras-v3';
 const AVAILABLE = ['not_arrived', 'queued'];
 // Pré-saída: a carga está na doca ou já foi liberada. Antes disso não há saída a conferir.
 const DEPARTING = ['loading', 'completed'];
@@ -75,14 +75,18 @@ function buildRecommendations(state, suspension, records = [], forecast = null, 
     } else if (cargo.brgew < manifest.lfimg) {
       warnings.push(c.containerId + ': possível carga incompleta. Peso bruto da mercadoria (' + cargo.brgew +
         ' t) abaixo da quantidade prevista para a entrega (' + manifest.lfimg + ' t). Conferir antes da saída.');
+    } else if (d.status === 'loading') {
+      // Peso suficiente, mas a etapa de carregamento ainda não terminou. O texto não usa "possível carga incompleta"
+      // para não cair no alerta vermelho da tela: é conferência pendente, não divergência de peso.
+      warnings.push(c.containerId + ': carregamento da entrega ' + d.deliveryId + ' em andamento; etapa incompleta. Conferir antes da saída.');
     }
   }
   for (const r of pendingAllocations) {
     warnings.push(r.selected + ': alocação aceita para ' + r.subject.slice(9) + ', sem confirmação de carregamento. Conferir antes da saída.');
   }
 
-  // Política v2: mesma unidade (werks), capacidade útil, local válido, estado anterior ao carregamento e
-  // aprovação P2. Material diferente é permitido, mas a opção pede confirmação de compatibilidade.
+  // Política conservadora do MVP: mesmo material (matnr) e mesma unidade (werks), capacidade útil, local válido,
+  // estado anterior ao carregamento e aprovação P2. Entrega sem candidato informa o filtro que eliminou cada contêiner.
   for (const entry of items.filter(e => !assigned.has(e.id))) {
     const item = validItems.get(entry.id);
     const status = deliveries.get(entry.id)?.status;
@@ -92,7 +96,7 @@ function buildRecommendations(state, suspension, records = [], forecast = null, 
     else if (!AVAILABLE.includes(status)) reason = 'Entrega em ' + (status ?? 'estado desconhecido') + '; alocação só antes do carregamento.';
     else if (!parameters.warehouseGrid[item.lgort]) reason = 'Local da entrega (' + item.lgort + ') fora do grid do armazém.';
     else {
-      const rejected = { quarantine:0, status:0, unit:0, location:0, capacity:0 };
+      const rejected = { quarantine:0, status:0, unit:0, material:0, location:0, capacity:0 };
       let bestFree = null;
       for (const c of containers) {
         const unit = c.record;
@@ -101,6 +105,7 @@ function buildRecommendations(state, suspension, records = [], forecast = null, 
         if (!canUse(c,'recommendation') || !loaded || !op?.eligibleForRecommendation) { rejected.quarantine++; continue; }
         if (!AVAILABLE.includes(op.status)) { rejected.status++; continue; }
         if (loaded.werks !== item.werks) { rejected.unit++; continue; }
+        if (loaded.matnr !== item.matnr) { rejected.material++; continue; }
         const from = parameters.warehouseGrid[item.lgort], to = parameters.warehouseGrid[loaded.lgort];
         if (!to) { rejected.location++; continue; }
         const free = parameters.containerCapacityTon[unit.vhilm] - unit.brgew;
@@ -110,14 +115,13 @@ function buildRecommendations(state, suspension, records = [], forecast = null, 
           continue;
         }
         const distance = Math.hypot(from.x-to.x, from.y-to.y);
-        const material = loaded.matnr === item.matnr ? 'mesmo material' :
-          'material diferente (' + loaded.matnr + '); confirmar compatibilidade da carga';
-        options.push({ resource:c.id, distance, sameMaterial: loaded.matnr === item.matnr,
-          reason: free.toFixed(1) + ' t livres; mesma unidade; ' + material + '; deslocamento de ' + distance.toFixed(1) + ' unidades.' });
+        options.push({ resource:c.id, distance,
+          reason: free.toFixed(1) + ' t livres; mesmo material e unidade; deslocamento de ' + distance.toFixed(1) + ' unidades.' });
       }
       const parts = [];
       if (rejected.capacity) parts.push(plural(rejected.capacity,'sem capacidade útil','sem capacidade útil') +
         (bestFree !== null ? ' (maior folga ' + Math.max(0, bestFree).toFixed(1) + ' t)' : ''));
+      if (rejected.material) parts.push(plural(rejected.material,'de outro material','de outro material'));
       if (rejected.unit) parts.push(plural(rejected.unit,'de outra unidade','de outra unidade'));
       if (rejected.status) parts.push(plural(rejected.status,'já em carregamento ou concluído','já em carregamento ou concluídos'));
       if (rejected.location) parts.push(plural(rejected.location,'com local fora do grid','com local fora do grid'));
@@ -125,7 +129,7 @@ function buildRecommendations(state, suspension, records = [], forecast = null, 
       reason = 'Nenhum contêiner viável para ' + item.lfimg + ' t em ' + item.werks + ': ' +
         (parts.length ? parts.join('; ') : 'nenhum contêiner cadastrado') + '.';
     }
-    options.sort((a,b) => a.distance-b.distance || Number(b.sameMaterial)-Number(a.sameMaterial) || a.resource.localeCompare(b.resource));
+    options.sort((a,b) => a.distance-b.distance || a.resource.localeCompare(b.resource));
     offer('delivery:'+entry.id, 'Alocação da entrega '+entry.id, item ? {weight:item.lfimg, material:item.matnr, unit:item.werks, location:item.lgort} : {}, options, reason);
   }
 
