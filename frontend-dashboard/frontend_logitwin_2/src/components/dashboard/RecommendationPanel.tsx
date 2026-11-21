@@ -122,13 +122,19 @@ export function RecommendationPanel() {
     <p role="status">{notice}</p>
     {view && <>
       {view.blocked && <p role="alert">{view.blocked}</p>}
-      <details className="mt-2" open={warningGroups.incomplete.length > 0}>
+      <details className="mt-2" open={warningGroups.incomplete.length > 0 || warningGroups.loading.length > 0}>
         <summary>Conferência antes da saída ({view.warnings.length})</summary>
         {!view.warnings.length && <p className="text-sm">Nenhum aviso de saída neste momento.</p>}
         {warningGroups.incomplete.length > 0 && <div role="alert" className="mt-2 rounded border border-red-300 bg-red-50 p-2">
           <p className="text-sm font-medium">Carga possivelmente incompleta</p>
           <ul className="list-disc pl-5 text-sm">
             {warningGroups.incomplete.map((w,i) => <li key={i}>{w}</li>)}
+          </ul>
+        </div>}
+        {warningGroups.loading.length > 0 && <div role="status" className="mt-2 rounded border border-sky-300 bg-sky-50 p-2">
+          <p className="text-sm font-medium">Carregamento em andamento</p>
+          <ul className="list-disc pl-5 text-sm">
+            {warningGroups.loading.map((w,i) => <li key={i}>{w}</li>)}
           </ul>
         </div>}
         {warningGroups.unavailable.length > 0 && <div role="status" className="mt-2 rounded border border-amber-300 bg-amber-50 p-2">
