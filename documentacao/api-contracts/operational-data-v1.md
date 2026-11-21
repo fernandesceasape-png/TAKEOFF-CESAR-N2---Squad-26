@@ -133,6 +133,7 @@ Nos comandos de estresse, omitir `size`/`durationTicks` continua usando os defau
 | `contractVersion` | string | `1.0.0` |
 | `status` | enum | `available` ou `invalid_source`; não significa ausência de inconsistências |
 | `totalEligibleContainers` | inteiro ≥ 0 | Contêineres aptos ao cálculo após validação |
+| `reservedContainers` | array de string | Contêineres reservados pela P8 na sessão atual; ficam fora dos candidatos |
 | `issues` | array | Inconsistências de toda a fonte, inclusive registros já alocados |
 | `recommendationSuspension` | objeto | P6: `active`, `causes`, `episodeId` e `humanDecision`; ver [referência de risco](risk-reference-v1.md) |
 
@@ -148,7 +149,7 @@ Cada sugestão contém `delivery`, `candidates`, `bestMatch`, `status`, `reason`
 | `no_capacity` | `null` | Há contêiner válido, mas nenhum comporta a carga |
 | `no_valid_containers` | `null` | Não há contêiner apto para calcular |
 
-Um candidato inclui `containerId`, `type`, `currentLocation` (strings), `remainingCapacity` (toneladas), `distanceUnits` (unidades da grade, **não metros**), `score` (distância para ordenação) e `fits: true`. Os três candidatos de menor distância são apresentados, desempate por ID. Nenhum candidato sem capacidade pode se tornar `bestMatch`. Não se reserva espaço nem se efetiva alocação: sugestões são independentes, não um plano simultâneo de várias entregas.
+Um candidato inclui `containerId`, `type`, `currentLocation` (strings), `remainingCapacity` (toneladas), `distanceUnits` (unidades da grade, **não metros**), `score` (distância para ordenação) e `fits: true`. Os três candidatos de menor distância são apresentados, desempate por ID. Nenhum candidato sem capacidade pode se tornar `bestMatch`. Este endpoint não reserva espaço nem efetiva alocação: sugestões são independentes, não um plano simultâneo de várias entregas. Contêineres reservados pela P8 na sessão atual (accept/change sem desfecho ou alocação concluída) ficam fora dos candidatos; se o histórico da P8 estiver ilegível, o endpoint responde normalmente, sem considerar reservas.
 
 O painel mostra o motivo do bloqueio, o número de contêineres aptos e a contagem de recomendações efetivamente disponíveis. Uma lista vazia com inconsistências não é apresentada como “todas as entregas estão alocadas”.
 

@@ -1,19 +1,23 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
 const { once } = require('node:events');
+
+// Precisa ser definido antes de carregar o servidor: o storage resolve o caminho na importação.
+const TEMP_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'logitwin-telemetry-'));
+process.env.TELEMETRY_EVENTS_PATH = path.join(TEMP_DIR, 'telemetry_events.json');
 
 const app = require('../server');
 const simulation = require('../services/simulationService');
 const { loadPersistedEvents } = require('../services/storageService');
 
-const STORAGE_PATH = path.resolve(__dirname, '../data/telemetry_events.json');
+const STORAGE_PATH = process.env.TELEMETRY_EVENTS_PATH;
 const { before, after, beforeEach } = test;
 
 let server;
 let base;
-let originalStorage = null;
 
 function payload(overrides = {}) {
   return {
@@ -40,10 +44,6 @@ async function postTelemetry(body) {
 }
 
 before(async () => {
-  if (fs.existsSync(STORAGE_PATH)) {
-    originalStorage = fs.readFileSync(STORAGE_PATH, 'utf8');
-  }
-
   fs.writeFileSync(STORAGE_PATH, '[]', 'utf8');
 
   server = app.listen(0, '127.0.0.1');
@@ -55,12 +55,7 @@ after(async () => {
   simulation.stopSimulation();
   server.closeAllConnections();
   await new Promise(resolve => server.close(resolve));
-
-  if (originalStorage === null) {
-    if (fs.existsSync(STORAGE_PATH)) fs.unlinkSync(STORAGE_PATH);
-  } else {
-    fs.writeFileSync(STORAGE_PATH, originalStorage, 'utf8');
-  }
+  fs.rmSync(TEMP_DIR, { recursive: true, force: true });
 });
 
 beforeEach(() => {

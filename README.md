@@ -105,4 +105,4 @@ Com os dois processos rodando, acesse `http://localhost:3000`.
 
 - Fluxo de branches, commits e PR: [CONTRIBUTING.md](./CONTRIBUTING.md).
 
-- Comandos de teste: [TESTING.md](./TESTING.md).
+- Comandos de testes: [TESTING.md](./TESTING.md).

@@ -3,11 +3,16 @@ const path = require("path");
 const { randomUUID } = require('node:crypto');
 
 const DATA_DIR = path.join(__dirname, "../data");
-const STORAGE_PATH = path.join(DATA_DIR, "telemetry_events.json");
+// A variável permite que cada arquivo de teste use um histórico temporário e não
+// dispute o data/telemetry_events.json com os demais processos da suíte.
+const STORAGE_PATH = process.env.TELEMETRY_EVENTS_PATH
+  ? path.resolve(process.env.TELEMETRY_EVENTS_PATH)
+  : path.join(DATA_DIR, "telemetry_events.json");
+const STORAGE_DIR = path.dirname(STORAGE_PATH);
 
 function ensureStorage() {
-  if (!fs.existsSync(DATA_DIR)) {
-    fs.mkdirSync(DATA_DIR, { recursive: true });
+  if (!fs.existsSync(STORAGE_DIR)) {
+    fs.mkdirSync(STORAGE_DIR, { recursive: true });
   }
   if (!fs.existsSync(STORAGE_PATH)) {
     fs.writeFileSync(STORAGE_PATH, JSON.stringify([], null, 2), "utf-8");
