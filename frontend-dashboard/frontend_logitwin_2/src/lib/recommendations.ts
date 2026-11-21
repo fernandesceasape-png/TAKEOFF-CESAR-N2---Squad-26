@@ -11,10 +11,11 @@ import type {
 const ACTIONS: readonly RecommendationAction[] = ["accept", "ignore", "reject", "change", "another"];
 const OUTCOMES: readonly RecommendationOutcome[] = ["completed", "not_applied", "unsuccessful"];
 
-export type RecommendationWarningKind = "incomplete" | "unavailable" | "allocation" | "other";
+export type RecommendationWarningKind = "incomplete" | "loading" | "unavailable" | "allocation" | "other";
 
 export interface RecommendationWarningGroups {
   incomplete: string[];
+  loading: string[];
   unavailable: string[];
   allocation: string[];
   other: string[];
@@ -23,7 +24,9 @@ export interface RecommendationWarningGroups {
 // A API manda os avisos como texto operacional. A classificação serve só para a tela
 // separar o que exige alerta do que é conferência pendente; nenhuma regra de peso é refeita aqui.
 const WARNING_PATTERNS: ReadonlyArray<readonly [RecommendationWarningKind, RegExp]> = [
+  // O alerta de divergência de peso tem precedência se uma mensagem combinar os dois sinais.
   ["incomplete", /poss[ií]vel carga incompleta/i],
+  ["loading", /etapa incompleta/i],
   ["unavailable", /confer[êe]ncia indispon[íi]vel/i],
   ["allocation", /sem confirma[çc][ãa]o de carregamento/i],
 ];
@@ -34,7 +37,7 @@ export function recommendationWarningKind(message: string): RecommendationWarnin
 }
 
 export function groupRecommendationWarnings(warnings: readonly string[]): RecommendationWarningGroups {
-  const groups: RecommendationWarningGroups = { incomplete: [], unavailable: [], allocation: [], other: [] };
+  const groups: RecommendationWarningGroups = { incomplete: [], loading: [], unavailable: [], allocation: [], other: [] };
   for (const warning of warnings) groups[recommendationWarningKind(warning)].push(warning);
   return groups;
 }

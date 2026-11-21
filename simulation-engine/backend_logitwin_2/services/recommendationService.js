@@ -72,13 +72,13 @@ function buildRecommendations(state, suspension, records = [], forecast = null, 
     if (!manifest || !cargo || !c.eligibleForRecommendation) {
       warnings.push(c.containerId + ': conferência indisponível com a carga ' + (d.status === 'loading' ? 'na doca' : 'liberada') +
         '; revisar os dados antes da saída.');
+    } else if (d.status === 'loading') {
+      // Enquanto a etapa não termina, o peso ainda pode estar abaixo do previsto: é conferência pendente,
+      // não divergência. O texto evita "possível carga incompleta" para não cair no alerta vermelho da tela.
+      warnings.push(c.containerId + ': carregamento da entrega ' + d.deliveryId + ' em andamento; etapa incompleta. Conferir antes da saída.');
     } else if (cargo.brgew < manifest.lfimg) {
       warnings.push(c.containerId + ': possível carga incompleta. Peso bruto da mercadoria (' + cargo.brgew +
         ' t) abaixo da quantidade prevista para a entrega (' + manifest.lfimg + ' t). Conferir antes da saída.');
-    } else if (d.status === 'loading') {
-      // Peso suficiente, mas a etapa de carregamento ainda não terminou. O texto não usa "possível carga incompleta"
-      // para não cair no alerta vermelho da tela: é conferência pendente, não divergência de peso.
-      warnings.push(c.containerId + ': carregamento da entrega ' + d.deliveryId + ' em andamento; etapa incompleta. Conferir antes da saída.');
     }
   }
   for (const r of pendingAllocations) {

@@ -179,6 +179,26 @@ test('etapa incompleta: carga em carregamento com peso suficiente é avisada só
   delivery.status = 'completed'; assert.deepEqual(warnings(), []);
 });
 
+test('etapa incompleta prevalece sobre peso abaixo enquanto a carga está em loading', () => {
+  const s = getOperationalState();
+  s.source.status = 'healthy';
+  const sample = structuredClone(data);
+  const cargo = sample.sap_data_dump.vekp_units.find(u => u.vbeln_delivery === '0080099888');
+  assert.ok(cargo, 'carga da entrega de teste não encontrada');
+  cargo.brgew = 1;
+  const delivery = s.deliveries.find(d => d.deliveryId === '0080099888');
+  const warnings = () => buildRecommendations(s,{active:false},[],null,sample).warnings.filter(w => w.startsWith('CONT_998878:'));
+  delivery.status = 'loading';
+  assert.equal(warnings().length, 1);
+  assert.match(warnings()[0], /etapa incompleta/);
+  // Em carregamento, peso abaixo do previsto ainda não é divergência: não pode virar alerta vermelho.
+  assert.doesNotMatch(warnings()[0], /poss[ií]vel carga incompleta/);
+  // Depois da liberação, a comparação de peso volta a valer.
+  delivery.status = 'completed';
+  assert.equal(warnings().length, 1);
+  assert.match(warnings()[0], /poss[ií]vel carga incompleta/);
+});
+
 test('endpoint legado não quebra com histórico da P8 corrompido', t => {
   const file = process.env.RECOMMENDATION_DECISIONS_FILE;
   t.after(() => fs.rmSync(file, { force: true }));
