@@ -147,7 +147,31 @@ function modelPrediction(model, visits, { tick, tickMinutes, stayMinutes }) {
 
 const toTons = (weight, unit) => (unit === 'TO' ? weight : null);
 
-function runScenario(scenario, { model = null, ticks = TICKS_PER_SCENARIO } = {}) {
+// P9: falha de telemetria simulada pelo relógio da avaliação. O monitor real usa a mesma regra
+// (describeTelemetry): parada há 1 min fica "stale"; parada há 20 min, com o motor ligado, fica "lost".
+const FAULT_CLOCK_OFFSET_MINUTES = Object.freeze({ telemetry_stale: 1, telemetry_lost: 20 });
+
+function clockOffsetMinutes(faults, tick) {
+  const active = (faults ?? []).filter(fault => tick >= fault.fromTick && tick <= fault.toTick);
+  return Math.max(0, ...active.map(fault => FAULT_CLOCK_OFFSET_MINUTES[fault.kind]));
+}
+
+// Passos de cenário: estresse do S02 ou telemetria da P3. Um passo recusado (ex.: 409 de doca já
+// parada) não interrompe a rodada; o resultado fica registrado para o cenário poder exigi-lo.
+function runStep(step) {
+  try {
+    if (step.stress) {
+      simulation.triggerStress(step.stress);
+      return { atTick: step.atTick, kind: 'stress', status: 200 };
+    }
+    const { duplicated } = simulation.ingestTelemetryEvent(step.telemetry);
+    return { atTick: step.atTick, kind: 'telemetry', status: duplicated ? 200 : 201, duplicated };
+  } catch (error) {
+    return { atTick: step.atTick, kind: step.stress ? 'stress' : 'telemetry', status: error.status ?? 500 };
+  }
+}
+
+function runScenario(scenario, { model = null, ticks = scenario.ticks ?? TICKS_PER_SCENARIO } = {}) {
   decisionLog.initDecisionLog({ persist: false });
   simulation.stopSimulation();
   simulation.updateConfig({ running: false, arrivalProbability: scenario.arrivalProbability, tickMinutes: 5, seed: scenario.seed });
@@ -156,6 +180,8 @@ function runScenario(scenario, { model = null, ticks = TICKS_PER_SCENARIO } = {}
   const arrivals = new Map();
   const stayMinutes = parameters.stayLimitMinutes;
   const series = { reference: [], model: [] };
+  const ticksObserved = [];
+  const stepResults = [];
   const unsubscribe = simulation.subscribe(event => {
     if (event.eventType !== simulation.EVENT_TYPES.ARRIVAL) return;
     arrivals.set(event.visitId, { queueSizeAtArrival: event.queueSize, weightTons: toTons(event.weight, event.weightUnit), gateId: event.gateId });
@@ -163,9 +189,14 @@ function runScenario(scenario, { model = null, ticks = TICKS_PER_SCENARIO } = {}
   // O monitor se inscreve primeiro: quando este ouvinte roda, o tick já foi avaliado.
   const unsubscribeTick = simulation.onTick(() => {
     const raw = simulation.getRiskInputs();
-    const state = monitor.getRiskState();
+    const state = monitor.getRiskState(Date.now() + clockOffsetMinutes(scenario.faults, raw.tick) * 60000);
+    // Em cenário extremo o monitor não abre alerta de antecedência novo; a avaliação aplica o mesmo.
+    const forecastSuspended = state.extreme.active;
+    ticksObserved.push({ tick: raw.tick, telemetry: state.telemetry.status, extreme: forecastSuspended,
+      extremeCauses: state.extreme.causes.map(cause => cause.code),
+      unavailableGates: state.gates.filter(gate => gate.status === 'unavailable').length });
     for (const gate of state.gates) {
-      const base = { gateId: gate.gateId, tick: raw.tick, alertAllowed: gate.alertAllowed };
+      const base = { gateId: gate.gateId, tick: raw.tick, alertAllowed: gate.alertAllowed, forecastSuspended };
       series.reference.push({ ...base, prediction: gate.prediction });
       if (!model) continue;
       const active = raw.gates.find(item => item.gateId === gate.gateId).activeVisits
@@ -178,7 +209,7 @@ function runScenario(scenario, { model = null, ticks = TICKS_PER_SCENARIO } = {}
   try {
     const steps = [...scenario.steps].sort((a, b) => a.atTick - b.atTick);
     for (let tick = 0; tick < ticks; tick += 1) {
-      for (const step of steps.filter(item => item.atTick === tick)) simulation.triggerStress(step.stress);
+      for (const step of steps.filter(item => item.atTick === tick)) stepResults.push(runStep(step));
       simulation.runTicks(1);
     }
   } finally {
@@ -192,7 +223,8 @@ function runScenario(scenario, { model = null, ticks = TICKS_PER_SCENARIO } = {}
     .map(record => ({ gateId: record.gateId, tick: record.tick, visitId: record.result.visitId, forecastLeadMinutes: record.result.forecastLeadMinutes }));
   const visits = records('visit_outcome').map(record => ({ ...arrivals.get(record.result.visitId), stayMinutes: record.result.stayMinutes }))
     .filter(visit => Number.isFinite(visit.weightTons));
-  return { scenario, sessionId, tickMinutes: 5, series, breaches, visits, monitorOutcomes: decisionLog.getComparison({ sessionId }).outcomes };
+  return { scenario, sessionId, tickMinutes: 5, series, breaches, visits, ticksObserved, stepResults,
+    monitorOutcomes: decisionLog.getComparison({ sessionId }).outcomes };
 }
 
 // ---------- Métricas da P1, iguais para as duas estratégias ----------
@@ -202,7 +234,7 @@ const rate = (part, total) => (total > 0 ? Number((part / total).toFixed(4)) : n
 // Aplica a mesma regra de alerta do monitor (gatilho de antecedência + persistência) e compara
 // com os estouros reais. Um alerta "cobre" um estouro do mesmo gate que acontece entre a abertura
 // e o horário previsto (ou o fechamento, o que vier depois) mais a tolerância de 15 min.
-function evaluateForecasts(series, breaches, { tickMinutes, params = parameters }) {
+function evaluateForecasts(series, breaches, { tickMinutes, params = parameters, withAlerts = false }) {
   const tracker = createAlertTracker({ params });
   for (const entry of series) {
     const assessment = {
@@ -211,7 +243,7 @@ function evaluateForecasts(series, breaches, { tickMinutes, params = parameters 
       confidence: { value: null },
       prediction: entry.prediction,
     };
-    tracker.observe(entry.gateId, assessment, entry.tick, tickMinutes);
+    tracker.observe(entry.gateId, assessment, entry.tick, tickMinutes, { forecastSuspended: entry.forecastSuspended ?? false });
   }
   const lastTick = series.reduce((max, entry) => Math.max(max, entry.tick), 0);
   const graceTicks = Math.ceil(params.evaluation.falsePositiveGraceMinutes / tickMinutes);
@@ -247,6 +279,8 @@ function evaluateForecasts(series, breaches, { tickMinutes, params = parameters 
     averageLeadMinutes,
     // Sobre todos os estouros: um estouro sem aviso conta como fora da janela.
     leadInWindowRate: rate(inWindow, breaches.length),
+    // P9: abertura de cada alerta, para conferir a suspensão em cenário extremo.
+    ...(withAlerts && { openedAlerts: alerts.map(({ gateId, openedAtTick }) => ({ gateId, openedAtTick })) }),
   };
 }
 
@@ -330,6 +364,7 @@ function compareStrategies({ training = TRAINING_SCENARIOS, acceptance = ACCEPTA
 
 module.exports = {
   ACCEPTANCE_SCENARIOS,
+  FAULT_CLOCK_OFFSET_MINUTES,
   LIMIT_SCENARIOS,
   TRAINING_SCENARIOS,
   fitStayModel,

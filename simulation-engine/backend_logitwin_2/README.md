@@ -128,6 +128,14 @@ Calcula a referência de risco com SLA, permanência, fila, disponibilidade e te
 - `data/risk_decisions.json`: registro gravado só em `npm start` e ignorado no git.
 - `/simulation/gates` continua com a regra do S02; a permanência entra apenas em `/risk/state`.
 
+## Avaliação versionada da IA — P9
+
+Catálogo de cenários em `config/evaluationSuite.json` (normal, falhas, picos, extremos e conflitos), com versão própria e o que deve acontecer em cada cenário. Detalhes e resultado: [avaliacao-p9.md](../../documentacao/ia-sla/avaliacao-p9.md).
+
+- `npm run evaluate:suite`: roda o catálogo com a referência e o modelo; sai com código 1 se um cenário deixou de testar o que diz ou se a referência falhou.
+- `npm run evaluate:suite -- --save`: grava a avaliação em `documentacao/ia-sla/avaliacoes/<versão>.json`.
+- Roda em processo próprio (reseta a simulação). A telemetria dos conflitos vai para um arquivo temporário, nunca para `data/telemetry_events.json`.
+
 ## Ingestão de telemetria e histórico persistido — P3
 
 `POST /events/telemetry` recebe um evento externo, valida, processa e persiste o resultado. O `eventId` é a chave de idempotência: o mesmo evento não altera o estado duas vezes.
