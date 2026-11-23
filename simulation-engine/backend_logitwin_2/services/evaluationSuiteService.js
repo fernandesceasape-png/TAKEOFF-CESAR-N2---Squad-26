@@ -129,6 +129,23 @@ function strategyChecks(expect, metrics, extremeTicks) {
 
 const countChecks = checks => ({ passed: checks.filter(c => c.passed).length, failed: checks.filter(c => !c.passed).length });
 
+// Item 3: modelo contra referência no mesmo cenário (mesma rodada, mesmos estouros).
+// Ordem do critério: expectativas falhas, depois falso negativo (estouro sem aviso é o erro
+// mais caro para a operação), depois falso positivo.
+function compareOnScenario(result) {
+  const failed = key => result[key].checks.filter(c => !c.passed).length;
+  const diff = { failedChecks: failed('model') - failed('reference'),
+    falseNegatives: result.model.falseNegatives - result.reference.falseNegatives,
+    falsePositives: result.model.falsePositives - result.reference.falsePositives };
+  const first = [diff.failedChecks, diff.falseNegatives, diff.falsePositives].find(value => value !== 0) ?? 0;
+  return { id: result.id, category: result.category, diff, verdict: first < 0 ? 'model_better' : first > 0 ? 'model_worse' : 'same' };
+}
+
+function summarizeComparison(items) {
+  const count = verdict => items.filter(item => item.verdict === verdict).length;
+  return { scenarios: items.length, modelBetter: count('model_better'), same: count('same'), modelWorse: count('model_worse') };
+}
+
 function evaluateScenario(scenario, model, ticks, telemetryPath) {
   if (telemetryPath) fs.writeFileSync(telemetryPath, '[]', 'utf8'); // cada cenário começa sem histórico de telemetria
   const run = evaluation.runScenario(scenario, { model, ticks });
@@ -174,6 +191,7 @@ function runSuite({ suite = loadSuite(), model = evaluation.trainModel() } = {})
   simulation.stopSimulation();
 
   const totals = summarize(results);
+  const comparison = results.map(compareOnScenario);
   return {
     suite: { id: suite.suiteId, version: suite.suiteVersion, description: suite.description, ticksPerScenario: suite.ticksPerScenario },
     identity: {
@@ -198,6 +216,12 @@ function runSuite({ suite = loadSuite(), model = evaluation.trainModel() } = {})
       scenariosValid: totals.checks.scenario.failed === 0,
       referencePassed: totals.checks.reference.failed === 0,
       modelPassed: totals.checks.model.failed === 0,
+    },
+    comparison: {
+      summary: summarizeComparison(comparison),
+      byCategory: Object.fromEntries(CATEGORIES.map(category =>
+        [category, summarizeComparison(comparison.filter(item => item.category === category))])),
+      scenarios: comparison,
     },
     scenarios: results,
   };

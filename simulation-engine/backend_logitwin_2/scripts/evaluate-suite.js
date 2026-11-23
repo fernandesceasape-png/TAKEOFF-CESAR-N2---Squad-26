@@ -3,8 +3,10 @@ const os = require('os');
 const path = require('path');
 
 // P9: roda o catálogo versionado de avaliação (config/evaluationSuite.json) com a referência e o modelo.
-// Uso: node scripts/evaluate-suite.js [--json caminho/do/relatorio.json] [--save]
-//   --save grava a avaliação em documentacao/ia-sla/avaliacoes/<versão do catálogo>.json
+// Uso: node scripts/evaluate-suite.js [--json caminho] [--check] [--save] [--history]
+//   --check   compara com a última avaliação do mesmo catálogo no histórico; sai com 1 se algo piorou
+//   --save    grava o relatório em documentacao/ia-sla/avaliacoes/ e atualiza historico.json
+//   --history mostra as métricas de cada versão registrada
 // Sai com código 1 se um cenário não testa mais o que diz ou se a referência (autoridade) falha.
 
 // Os cenários de conflito gravam telemetria: usa um arquivo descartável, nunca o histórico real.
@@ -13,10 +15,11 @@ if (!process.env.TELEMETRY_EVENTS_PATH) {
 }
 
 const { runSuite } = require('../services/evaluationSuiteService');
+const history = require('../services/evaluationHistoryService');
 
-const SAVE_DIR = path.resolve(__dirname, '../../../documentacao/ia-sla/avaliacoes');
 const percent = value => (value === null ? '-' : `${(value * 100).toFixed(0)}%`);
 const minutes = value => (value === null ? '-' : `${value} min`);
+const hasFlag = flag => process.argv.includes(flag);
 
 function printTotals(label, metrics) {
   if (!metrics) return console.log(`  ${label.padEnd(10)} (sem cenários que contam para as metas)`);
@@ -26,12 +29,10 @@ function printTotals(label, metrics) {
 }
 
 const checkLine = ({ passed, failed }) => `${passed} ok${failed ? `, ${failed} falharam` : ''}`;
+const comparisonLine = c => `modelo melhor em ${c.modelBetter}, igual em ${c.same}, pior em ${c.modelWorse} de ${c.scenarios}`;
 
-function main() {
-  const jsonIndex = process.argv.indexOf('--json');
-  const report = runSuite();
+function printReport(report) {
   const { identity } = report;
-
   console.log(`Catálogo ${report.suite.id}@${identity.suiteVersion} (${report.scenarios.length} cenários, ${report.suite.ticksPerScenario} ticks cada)`);
   console.log(`Parâmetros ${identity.parametersVersion}; referência ${identity.reference}; modelo ${identity.model}\n`);
 
@@ -43,7 +44,7 @@ function main() {
     }
     printTotals('referência', summary.reference);
     printTotals('modelo', summary.model);
-    console.log('');
+    console.log(`  ${comparisonLine(report.comparison.byCategory[category])}\n`);
   }
 
   console.log('Expectativas:');
@@ -60,21 +61,75 @@ function main() {
   console.log('\nTotal nos cenários que contam para as metas da P1:');
   printTotals('referência', report.totals.reference);
   printTotals('modelo', report.totals.model);
+  console.log(`\nModelo contra referência nos mesmos casos: ${comparisonLine(report.comparison.summary)}`);
+}
 
+const ROLE_LABEL = { reference: 'referência', model: 'modelo' };
+const describeChange = change => `${ROLE_LABEL[change.strategy]} / ${change.scope} / ${change.metric}: ${JSON.stringify(change.before)} → ${JSON.stringify(change.after)}`;
+
+function printCheck(result) {
+  console.log('\nComparação com a versão anterior:');
+  if (!result.comparable) return console.log(`  ${result.reason}`);
+  const base = result.baseline.identity;
+  console.log(`  base: ${base.reference} + ${base.model} (${base.parametersVersion}), avaliada em ${result.baseline.evaluatedAt}`);
+  for (const change of result.identityChanges) console.log(`  versão mudou: ${change.field} ${change.before} → ${change.after}`);
+  if (result.identityChanges.length === 0) console.log('  mesmas versões da base');
+  console.log(`  ${result.regressions.length} regressão(ões), ${result.improvements.length} melhoria(s)`);
+  for (const change of result.regressions) console.log(`  PIOROU   ${describeChange(change)}`);
+  for (const change of result.improvements) console.log(`  melhorou ${describeChange(change)}`);
+}
+
+function printHistory(entries) {
+  console.log('\nHistórico de métricas por versão (cenários que contam para as metas):');
+  if (entries.length === 0) return console.log('  vazio');
+  for (const entry of entries) {
+    const { identity } = entry;
+    console.log(`  ${entry.evaluatedAt}  catálogo ${identity.suiteVersion}  parâmetros ${identity.parametersVersion}`);
+    for (const role of ['reference', 'model']) {
+      const totals = entry.strategies[role].totals;
+      const checks = entry.strategies[role].checks;
+      console.log(`    ${identity[role].padEnd(32)} FP ${totals.falsePositives}/${totals.alertsSettled}  FN ${totals.falseNegatives}/${totals.sla2Breaches}`
+        + `  antecedência ${minutes(totals.averageLeadMinutes)}  expectativas ${checks.passed} ok / ${checks.failed} falharam`);
+    }
+  }
+}
+
+function main() {
+  const report = runSuite();
+  printReport(report);
+
+  const jsonIndex = process.argv.indexOf('--json');
   if (jsonIndex !== -1) {
     const target = process.argv[jsonIndex + 1];
     if (!target) throw new Error('informe o caminho depois de --json');
     fs.writeFileSync(target, `${JSON.stringify(report, null, 2)}\n`);
     console.log(`\nRelatório completo em ${target}`);
   }
-  if (process.argv.includes('--save')) {
-    fs.mkdirSync(SAVE_DIR, { recursive: true });
-    const target = path.join(SAVE_DIR, `${identity.suiteVersion}.json`);
-    fs.writeFileSync(target, `${JSON.stringify({ evaluatedAt: new Date().toISOString(), ...report }, null, 2)}\n`);
-    console.log(`\nAvaliação versionada em ${path.relative(process.cwd(), target)}`);
+
+  const evaluatedAt = new Date().toISOString();
+  const entry = history.summarizeForHistory(report, evaluatedAt);
+  let entries = history.loadHistory();
+
+  // A comparação acontece antes de gravar: a base é sempre a avaliação anterior.
+  let regressed = false;
+  if (hasFlag('--check')) {
+    const result = history.compareEvaluations(history.findBaseline(entries, report.identity), entry);
+    printCheck(result);
+    regressed = result.regressions.length > 0;
   }
 
-  if (!report.verdict.scenariosValid || !report.verdict.referencePassed) process.exitCode = 1;
+  if (hasFlag('--save')) {
+    fs.mkdirSync(history.AVALIACOES_DIR, { recursive: true });
+    const target = path.join(history.AVALIACOES_DIR, history.reportFileName(report.identity));
+    fs.writeFileSync(target, `${JSON.stringify({ evaluatedAt, ...report }, null, 2)}\n`);
+    entries = history.upsertHistory(entries, entry);
+    history.saveHistory(entries);
+    console.log(`\nAvaliação gravada em ${path.relative(process.cwd(), target)} e no histórico.`);
+  }
+
+  if (hasFlag('--history')) printHistory(entries);
+
+  if (!report.verdict.scenariosValid || !report.verdict.referencePassed || regressed) process.exitCode = 1;
 }
 
 main();

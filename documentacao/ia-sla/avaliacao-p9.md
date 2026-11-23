@@ -1,6 +1,9 @@
-# P9 — Avaliação versionada da IA: normal, falhas, picos, extremos e conflitos
+# P9 — Avaliação versionada da IA: cenários, comparação e regressão
 
-Item 2 do card **P9 — Comparar cenários e avaliar versões da IA**. Transforma os cenários da [P7](avaliacao-p7.md) num **catálogo versionado** que cobre as cinco categorias, declara o que deve acontecer em cada cenário e grava cada avaliação no repositório.
+Itens 2 e 3 do card **P9 — Comparar cenários e avaliar versões da IA**:
+
+- **Item 2:** transforma os cenários da [P7](avaliacao-p7.md) num **catálogo versionado** que cobre fluxo normal, falhas, picos, extremos e conflitos, declara o que deve acontecer em cada cenário e grava cada avaliação no repositório.
+- **Item 3:** compara modelo e referência **nos mesmos casos**, guarda as métricas de cada versão num **histórico** e **detecta regressão** quando uma versão nova piora.
 
 > Status: **entregue para revisão do squad.** Todos os números vêm de dados **sintéticos** do simulador e descrevem o simulador, não a operação de Suape.
 
@@ -9,12 +12,14 @@ Item 2 do card **P9 — Comparar cenários e avaliar versões da IA**. Transform
 ```bash
 cd simulation-engine/backend_logitwin_2
 npm run evaluate:suite                       # resultado por categoria no terminal
-npm run evaluate:suite -- --save             # grava documentacao/ia-sla/avaliacoes/<versão>.json
+npm run evaluate:suite -- --check            # compara com a última versão gravada; sai com 1 se piorou
+npm run evaluate:suite -- --save             # grava o relatório e atualiza o histórico
+npm run evaluate:suite -- --history          # métricas de cada versão registrada
 node scripts/evaluate-suite.js --json relatorio.json   # relatório completo em outro lugar
-node --test tests/evaluation-suite.test.js   # os mesmos cenários como teste
+node --test tests/evaluation-suite.test.js tests/evaluation-history.test.js
 ```
 
-O comando sai com código 1 se um cenário deixou de testar o que diz ou se a referência (autoridade sobre os alertas) falhou uma expectativa. Falha do modelo não reprova: ele roda só em paralelo.
+O comando sai com código 1 se um cenário deixou de testar o que diz, se a referência (autoridade sobre os alertas) falhou uma expectativa ou, com `--check`, se alguma estratégia piorou em relação à versão anterior. Uma expectativa que o modelo não cumpre não reprova, porque ele roda só em paralelo; já a **piora** do modelo entre versões reprova, porque é regressão.
 
 A avaliação roda num processo próprio, como a da P7: ela para, reseta e reconfigura a simulação, então **não deve ser chamada dentro do servidor no ar**. Os cenários de conflito gravam telemetria; o comando usa um arquivo temporário e se recusa a gravar no `data/telemetry_events.json`.
 
@@ -62,7 +67,7 @@ As de **cenário** são fatos da rodada, iguais para as duas estratégias. As de
 
 ## Resultado da versão `p9-1.0.0`
 
-Gravado em [`avaliacoes/p9-1.0.0.json`](avaliacoes/p9-1.0.0.json).
+Gravado em [`avaliacoes/p9-1.0.0__deterministic-reference@1.2.0__stay-regression@1.0.0__p7-2026.11.0.json`](avaliacoes/p9-1.0.0__deterministic-reference@1.2.0__stay-regression@1.0.0__p7-2026.11.0.json).
 
 | Categoria | Referência (`deterministic-reference@1.2.0`) | Modelo (`stay-regression@1.0.0`) |
 |---|---|---|
@@ -83,11 +88,63 @@ Expectativas: cenários 32 de 32, referência 28 de 28, modelo 22 de 28. As 6 fa
 
 ## Quando subir a versão do catálogo
 
-Suba `suiteVersion` (ex.: `p9-1.0.0` → `p9-1.1.0`) sempre que mudar um cenário, uma expectativa, `ticksPerScenario` ou incluir/remover cenários. Depois rode `npm run evaluate:suite -- --save` e versione o novo arquivo em `avaliacoes/`.
+Suba `suiteVersion` (ex.: `p9-1.0.0` → `p9-1.1.0`) sempre que mudar um cenário, uma expectativa, `ticksPerScenario` ou incluir/remover cenários. Depois rode `npm run evaluate:suite -- --save` e versione o novo relatório e o `historico.json`.
 
-Avaliações de **versões diferentes do catálogo não são comparáveis** diretamente: os casos mudaram. A comparação de estratégias e versões ao longo do tempo é o item 3 do card.
+Avaliações de **versões diferentes do catálogo não são comparáveis** diretamente: os casos mudaram. O `--check` só compara avaliações do mesmo catálogo.
 
 Mudanças no código da IA (parâmetros, versão da referência ou do modelo) **não** sobem o catálogo: aparecem em `identity` (`parametersVersion`, `reference`, `model`) da avaliação gravada.
+
+## Item 3: modelo contra referência e métricas por versão
+
+### Nos mesmos casos
+
+Referência e modelo recebem **a mesma rodada** de cada cenário (mesma seed, mesmos passos, mesmos estouros reais) e passam pela mesma regra de alerta. O relatório traz `comparison`, com um veredito por cenário:
+
+| Veredito | Critério, nesta ordem |
+|---|---|
+| `model_better` / `model_worse` | Menos / mais expectativas falhas; no empate, menos / mais falsos negativos (estouro sem aviso é o erro mais caro); no empate, menos / mais falsos positivos |
+| `same` | Empate nos três |
+
+Na versão atual: **modelo melhor em 0, igual em 14 e pior em 6** dos 20 cenários.
+
+### Histórico por versão
+
+`npm run evaluate:suite -- --save` grava:
+
+- o relatório completo em `avaliacoes/<catálogo>__<referência>__<modelo>__<parâmetros>.json`, um arquivo por combinação de versões;
+- uma linha em [`avaliacoes/historico.json`](avaliacoes/historico.json) com a identidade, as métricas de cada estratégia (total e por categoria), as expectativas que falharam e o resumo da comparação. Salvar de novo a mesma combinação substitui a linha, sem duplicar.
+
+`--history` mostra a tabela por versão.
+
+### Detecção de regressão
+
+`--check` compara a avaliação atual com a **última do mesmo catálogo** no histórico, mesmo que as versões sejam iguais: números diferentes com as mesmas versões indicam código mudado sem subir a versão. Para cada estratégia, no total e por categoria:
+
+| Piorou quando | Melhorou quando |
+|---|---|
+| Falsos negativos ou falsos positivos aumentam | Diminuem |
+| `leadInWindowRate` cai | Sobe |
+| A antecedência média sai da meta de 30 a 45 min | Volta para a meta |
+| Uma expectativa que passava passa a falhar | Uma que falhava passa |
+
+A saída diz **quais versões mudaram** e **onde** piorou. Exemplo real, com o modelo treinado só no cenário de fila de 8 cargas como "versão nova" (`stay-regression@1.1.0-teste`, não gravada):
+
+```
+versão mudou: model stay-regression@1.0.0 → stay-regression@1.1.0-teste
+PIOROU   modelo / total / falseNegatives: 5 → 7
+PIOROU   modelo / total / falsePositives: 3 → 4
+PIOROU   modelo / picos / falseNegatives: 0 → 2
+PIOROU   modelo / expectativa / pico-com-fluxo-normal:allBreachesWarnedInWindow: "ok" → "falhou"
+```
+
+**Portão no `npm test`.** O teste `evaluation-history.test.js` compara a avaliação atual com o histórico versionado e **falha se houver regressão**, na referência ou no modelo. Uma mudança que piora a IA sem querer não passa despercebida. Se a mudança for intencional e melhorar, rode `--save` e versione o histórico junto com o código.
+
+### Como promover uma estratégia com evidência
+
+1. Mudar o código ou os parâmetros e **subir a versão** da estratégia (`strategyVersion`) ou dos parâmetros (`parametersVersion`).
+2. `npm run evaluate:suite -- --check`: nenhuma regressão, e as melhorias listadas são a evidência.
+3. `npm run evaluate:suite -- --save` e versionar o relatório e o `historico.json` no mesmo PR.
+4. A troca de autoridade (modelo no lugar da referência) continua exigindo o critério de promoção da [P7](avaliacao-p7.md) e a aprovação do squad.
 
 ## Limites
 
@@ -95,3 +152,5 @@ Mudanças no código da IA (parâmetros, versão da referência ou do modelo) **
 - **Falhas não cobertas:** fonte com erro (`SOURCE_ERROR`) e pausa pedida pelo operador (`SOURCE_PAUSED`) não são simuladas pelo relógio; seguem nos testes da P6.
 - **"Conflitos"** foi definido nesta entrega (proposta acima) e precisa de validação do squad.
 - Dados sintéticos, seed fixa e rodadas curtas, como na P7.
+- A regressão é detectada contra a **última** versão gravada. Uma piora gradual aparece a cada passo, desde que cada versão seja gravada.
+- Com poucos estouros (15 nos cenários que contam), uma diferença de 1 já aparece como regressão. É proposital: com dados sintéticos e determinísticos, qualquer mudança no resultado precisa ser explicada.

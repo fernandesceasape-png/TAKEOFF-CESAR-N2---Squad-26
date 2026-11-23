@@ -1,5 +1,5 @@
 {
-  "evaluatedAt": "2026-11-23T20:39:15.058Z",
+  "evaluatedAt": "2026-11-23T20:47:27.080Z",
   "suite": {
     "id": "logitwin-sla2-evaluation",
     "version": "p9-1.0.0",
@@ -401,6 +401,248 @@
     "scenariosValid": true,
     "referencePassed": true,
     "modelPassed": false
+  },
+  "comparison": {
+    "summary": {
+      "scenarios": 20,
+      "modelBetter": 0,
+      "same": 14,
+      "modelWorse": 6
+    },
+    "byCategory": {
+      "normal": {
+        "scenarios": 4,
+        "modelBetter": 0,
+        "same": 4,
+        "modelWorse": 0
+      },
+      "falhas": {
+        "scenarios": 7,
+        "modelBetter": 0,
+        "same": 4,
+        "modelWorse": 3
+      },
+      "picos": {
+        "scenarios": 3,
+        "modelBetter": 0,
+        "same": 3,
+        "modelWorse": 0
+      },
+      "extremos": {
+        "scenarios": 2,
+        "modelBetter": 0,
+        "same": 0,
+        "modelWorse": 2
+      },
+      "conflitos": {
+        "scenarios": 4,
+        "modelBetter": 0,
+        "same": 3,
+        "modelWorse": 1
+      }
+    },
+    "scenarios": [
+      {
+        "id": "controle-fila-curta",
+        "category": "normal",
+        "diff": {
+          "failedChecks": 0,
+          "falseNegatives": 0,
+          "falsePositives": 0
+        },
+        "verdict": "same"
+      },
+      {
+        "id": "normal-fluxo-seed-42",
+        "category": "normal",
+        "diff": {
+          "failedChecks": 0,
+          "falseNegatives": 0,
+          "falsePositives": 0
+        },
+        "verdict": "same"
+      },
+      {
+        "id": "normal-fluxo-seed-99",
+        "category": "normal",
+        "diff": {
+          "failedChecks": 0,
+          "falseNegatives": 0,
+          "falsePositives": 0
+        },
+        "verdict": "same"
+      },
+      {
+        "id": "normal-fluxo-baixo-seed-7",
+        "category": "normal",
+        "diff": {
+          "failedChecks": 0,
+          "falseNegatives": 0,
+          "falsePositives": 0
+        },
+        "verdict": "same"
+      },
+      {
+        "id": "fila-acumulada",
+        "category": "picos",
+        "diff": {
+          "failedChecks": 0,
+          "falseNegatives": 0,
+          "falsePositives": 0
+        },
+        "verdict": "same"
+      },
+      {
+        "id": "pico-com-fluxo-normal",
+        "category": "picos",
+        "diff": {
+          "failedChecks": 0,
+          "falseNegatives": 0,
+          "falsePositives": 0
+        },
+        "verdict": "same"
+      },
+      {
+        "id": "pico-duas-docas",
+        "category": "picos",
+        "diff": {
+          "failedChecks": 0,
+          "falseNegatives": 0,
+          "falsePositives": 0
+        },
+        "verdict": "same"
+      },
+      {
+        "id": "doca-fora-com-fila",
+        "category": "falhas",
+        "diff": {
+          "failedChecks": 2,
+          "falseNegatives": 2,
+          "falsePositives": 1
+        },
+        "verdict": "model_worse"
+      },
+      {
+        "id": "doca-cai-em-operacao",
+        "category": "falhas",
+        "diff": {
+          "failedChecks": 2,
+          "falseNegatives": 1,
+          "falsePositives": 1
+        },
+        "verdict": "model_worse"
+      },
+      {
+        "id": "controle-doca-volta-cedo",
+        "category": "falhas",
+        "diff": {
+          "failedChecks": 0,
+          "falseNegatives": 0,
+          "falsePositives": 0
+        },
+        "verdict": "same"
+      },
+      {
+        "id": "falha-telemetria-perdida",
+        "category": "falhas",
+        "diff": {
+          "failedChecks": 0,
+          "falseNegatives": 0,
+          "falsePositives": 0
+        },
+        "verdict": "same"
+      },
+      {
+        "id": "falha-telemetria-parada",
+        "category": "falhas",
+        "diff": {
+          "failedChecks": 0,
+          "falseNegatives": 0,
+          "falsePositives": 0
+        },
+        "verdict": "same"
+      },
+      {
+        "id": "falha-telemetria-recupera",
+        "category": "falhas",
+        "diff": {
+          "failedChecks": 0,
+          "falseNegatives": 0,
+          "falsePositives": 0
+        },
+        "verdict": "same"
+      },
+      {
+        "id": "limite-doca-cai-tarde",
+        "category": "falhas",
+        "diff": {
+          "failedChecks": 0,
+          "falseNegatives": 0,
+          "falsePositives": 1
+        },
+        "verdict": "model_worse"
+      },
+      {
+        "id": "extremo-duas-docas-fora",
+        "category": "extremos",
+        "diff": {
+          "failedChecks": 0,
+          "falseNegatives": 4,
+          "falsePositives": 2
+        },
+        "verdict": "model_worse"
+      },
+      {
+        "id": "extremo-tres-docas-com-fila",
+        "category": "extremos",
+        "diff": {
+          "failedChecks": 0,
+          "falseNegatives": 0,
+          "falsePositives": 2
+        },
+        "verdict": "model_worse"
+      },
+      {
+        "id": "conflito-doca-ja-parada",
+        "category": "conflitos",
+        "diff": {
+          "failedChecks": 2,
+          "falseNegatives": 2,
+          "falsePositives": 1
+        },
+        "verdict": "model_worse"
+      },
+      {
+        "id": "conflito-telemetria-contraditoria",
+        "category": "conflitos",
+        "diff": {
+          "failedChecks": 0,
+          "falseNegatives": 0,
+          "falsePositives": 0
+        },
+        "verdict": "same"
+      },
+      {
+        "id": "conflito-telemetria-duplicada",
+        "category": "conflitos",
+        "diff": {
+          "failedChecks": 0,
+          "falseNegatives": 0,
+          "falsePositives": 0
+        },
+        "verdict": "same"
+      },
+      {
+        "id": "conflito-telemetria-invalida",
+        "category": "conflitos",
+        "diff": {
+          "failedChecks": 0,
+          "falseNegatives": 0,
+          "falsePositives": 0
+        },
+        "verdict": "same"
+      }
+    ]
   },
   "scenarios": [
     {

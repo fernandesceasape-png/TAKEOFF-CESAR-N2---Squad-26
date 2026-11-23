@@ -1,0 +1,198 @@
+[
+  {
+    "evaluatedAt": "2026-11-23T20:47:27.080Z",
+    "identity": {
+      "suiteVersion": "p9-1.0.0",
+      "parametersVersion": "p7-2026.11.0",
+      "reference": "deterministic-reference@1.2.0",
+      "model": "stay-regression@1.0.0"
+    },
+    "reportFile": "p9-1.0.0__deterministic-reference@1.2.0__stay-regression@1.0.0__p7-2026.11.0.json",
+    "scenariosValid": true,
+    "strategies": {
+      "reference": {
+        "totals": {
+          "alertsSettled": 10,
+          "falsePositives": 0,
+          "falsePositiveRate": 0,
+          "sla2Breaches": 15,
+          "falseNegatives": 0,
+          "falseNegativeRate": 0,
+          "averageLeadMinutes": 40,
+          "leadInWindowRate": 1,
+          "withinTargets": {
+            "falsePositiveRate": true,
+            "falseNegativeRate": true,
+            "averageLeadMinutes": true
+          }
+        },
+        "categories": {
+          "normal": {
+            "alertsSettled": 0,
+            "falsePositives": 0,
+            "falsePositiveRate": null,
+            "sla2Breaches": 0,
+            "falseNegatives": 0,
+            "falseNegativeRate": null,
+            "averageLeadMinutes": null,
+            "leadInWindowRate": null,
+            "withinTargets": {
+              "falsePositiveRate": null,
+              "falseNegativeRate": null,
+              "averageLeadMinutes": null
+            }
+          },
+          "falhas": {
+            "alertsSettled": 3,
+            "falsePositives": 0,
+            "falsePositiveRate": 0,
+            "sla2Breaches": 4,
+            "falseNegatives": 0,
+            "falseNegativeRate": 0,
+            "averageLeadMinutes": 40,
+            "leadInWindowRate": 1,
+            "withinTargets": {
+              "falsePositiveRate": true,
+              "falseNegativeRate": true,
+              "averageLeadMinutes": true
+            }
+          },
+          "picos": {
+            "alertsSettled": 4,
+            "falsePositives": 0,
+            "falsePositiveRate": 0,
+            "sla2Breaches": 7,
+            "falseNegatives": 0,
+            "falseNegativeRate": 0,
+            "averageLeadMinutes": 40,
+            "leadInWindowRate": 1,
+            "withinTargets": {
+              "falsePositiveRate": true,
+              "falseNegativeRate": true,
+              "averageLeadMinutes": true
+            }
+          },
+          "extremos": null,
+          "conflitos": {
+            "alertsSettled": 3,
+            "falsePositives": 0,
+            "falsePositiveRate": 0,
+            "sla2Breaches": 4,
+            "falseNegatives": 0,
+            "falseNegativeRate": 0,
+            "averageLeadMinutes": 40,
+            "leadInWindowRate": 1,
+            "withinTargets": {
+              "falsePositiveRate": true,
+              "falseNegativeRate": true,
+              "averageLeadMinutes": true
+            }
+          }
+        },
+        "checks": {
+          "passed": 28,
+          "failed": 0,
+          "failedChecks": []
+        }
+      },
+      "model": {
+        "totals": {
+          "alertsSettled": 10,
+          "falsePositives": 3,
+          "falsePositiveRate": 0.3,
+          "sla2Breaches": 15,
+          "falseNegatives": 5,
+          "falseNegativeRate": 0.3333,
+          "averageLeadMinutes": 40,
+          "leadInWindowRate": 0.6667,
+          "withinTargets": {
+            "falsePositiveRate": false,
+            "falseNegativeRate": false,
+            "averageLeadMinutes": true
+          }
+        },
+        "categories": {
+          "normal": {
+            "alertsSettled": 0,
+            "falsePositives": 0,
+            "falsePositiveRate": null,
+            "sla2Breaches": 0,
+            "falseNegatives": 0,
+            "falseNegativeRate": null,
+            "averageLeadMinutes": null,
+            "leadInWindowRate": null,
+            "withinTargets": {
+              "falsePositiveRate": null,
+              "falseNegativeRate": null,
+              "averageLeadMinutes": null
+            }
+          },
+          "falhas": {
+            "alertsSettled": 3,
+            "falsePositives": 2,
+            "falsePositiveRate": 0.6667,
+            "sla2Breaches": 4,
+            "falseNegatives": 3,
+            "falseNegativeRate": 0.75,
+            "averageLeadMinutes": 40,
+            "leadInWindowRate": 0.25,
+            "withinTargets": {
+              "falsePositiveRate": false,
+              "falseNegativeRate": false,
+              "averageLeadMinutes": true
+            }
+          },
+          "picos": {
+            "alertsSettled": 4,
+            "falsePositives": 0,
+            "falsePositiveRate": 0,
+            "sla2Breaches": 7,
+            "falseNegatives": 0,
+            "falseNegativeRate": 0,
+            "averageLeadMinutes": 40,
+            "leadInWindowRate": 1,
+            "withinTargets": {
+              "falsePositiveRate": true,
+              "falseNegativeRate": true,
+              "averageLeadMinutes": true
+            }
+          },
+          "extremos": null,
+          "conflitos": {
+            "alertsSettled": 3,
+            "falsePositives": 1,
+            "falsePositiveRate": 0.3333,
+            "sla2Breaches": 4,
+            "falseNegatives": 2,
+            "falseNegativeRate": 0.5,
+            "averageLeadMinutes": 40,
+            "leadInWindowRate": 0.5,
+            "withinTargets": {
+              "falsePositiveRate": false,
+              "falseNegativeRate": false,
+              "averageLeadMinutes": true
+            }
+          }
+        },
+        "checks": {
+          "passed": 22,
+          "failed": 6,
+          "failedChecks": [
+            "conflito-doca-ja-parada:allBreachesWarnedInWindow",
+            "conflito-doca-ja-parada:noFalsePositives",
+            "doca-cai-em-operacao:allBreachesWarnedInWindow",
+            "doca-cai-em-operacao:noFalsePositives",
+            "doca-fora-com-fila:allBreachesWarnedInWindow",
+            "doca-fora-com-fila:noFalsePositives"
+          ]
+        }
+      }
+    },
+    "comparison": {
+      "scenarios": 20,
+      "modelBetter": 0,
+      "same": 14,
+      "modelWorse": 6
+    }
+  }
+]
