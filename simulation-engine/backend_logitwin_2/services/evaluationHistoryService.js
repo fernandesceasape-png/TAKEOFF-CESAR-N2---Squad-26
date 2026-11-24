@@ -46,7 +46,8 @@ function loadHistory(filePath = HISTORY_PATH) {
   if (!Array.isArray(history) || history.some(entry => !entry?.identity || !entry?.strategies)) {
     throw new Error(`Histórico de avaliações inválido: ${filePath}`);
   }
-  return history;
+  // O arquivo é versionado e pode ser editado/mergeado: não confie na ordem física dele.
+  return [...history].sort((a, b) => String(a.evaluatedAt ?? '').localeCompare(String(b.evaluatedAt ?? '')));
 }
 
 // Mesma identidade substitui a entrada anterior: salvar de novo a mesma versão não duplica a linha.
@@ -63,15 +64,26 @@ function saveHistory(history, filePath = HISTORY_PATH) {
 
 // Base de comparação: a avaliação mais recente do mesmo catálogo, inclusive com a mesma identidade.
 // Mesma identidade e números diferentes também é regressão: o código mudou sem subir a versão.
+// A data manda, não a posição no array: o histórico versionado pode chegar fora de ordem após um merge.
 function findBaseline(history, identity) {
-  return [...history].reverse().find(entry => entry.identity.suiteVersion === identity.suiteVersion) ?? null;
+  return history
+    .filter(entry => entry.identity.suiteVersion === identity.suiteVersion)
+    .reduce((latest, entry) => (!latest || String(entry.evaluatedAt ?? '') > String(latest.evaluatedAt ?? '') ? entry : latest), null);
 }
 
-// Contagens no mesmo conjunto de casos são comparáveis diretamente; taxas e médias também.
+// Contagens e taxas no mesmo conjunto de casos são comparáveis diretamente; a média entra pela meta.
 const RULES = Object.freeze([
   { metric: 'falseNegatives', worseWhen: (before, after) => after > before },
   { metric: 'falsePositives', worseWhen: (before, after) => after > before },
+  { metric: 'falseNegativeRate', worseWhen: (before, after) => after > before },
+  { metric: 'falsePositiveRate', worseWhen: (before, after) => after > before },
   { metric: 'leadInWindowRate', worseWhen: (before, after) => after < before },
+]);
+
+const TARGET_RULES = Object.freeze([
+  { metric: 'averageLeadMinutesWithinTarget', field: 'averageLeadMinutes' },
+  { metric: 'falseNegativeRateWithinTarget', field: 'falseNegativeRate' },
+  { metric: 'falsePositiveRateWithinTarget', field: 'falsePositiveRate' },
 ]);
 
 function compareMetrics(scope, before, after) {
@@ -82,9 +94,11 @@ function compareMetrics(scope, before, after) {
     if (a === null || b === null || a === undefined || b === undefined || a === b) continue;
     changes.push({ scope, metric, before: a, after: b, kind: worseWhen(a, b) ? 'regression' : 'improvement' });
   }
-  const [inBefore, inAfter] = [before.withinTargets?.averageLeadMinutes, after.withinTargets?.averageLeadMinutes];
-  if (typeof inBefore === 'boolean' && typeof inAfter === 'boolean' && inBefore !== inAfter) {
-    changes.push({ scope, metric: 'averageLeadMinutesWithinTarget', before: inBefore, after: inAfter, kind: inAfter ? 'improvement' : 'regression' });
+  for (const { metric, field } of TARGET_RULES) {
+    const [inBefore, inAfter] = [before.withinTargets?.[field], after.withinTargets?.[field]];
+    if (typeof inBefore === 'boolean' && typeof inAfter === 'boolean' && inBefore !== inAfter) {
+      changes.push({ scope, metric, before: inBefore, after: inAfter, kind: inAfter ? 'improvement' : 'regression' });
+    }
   }
   return changes;
 }

@@ -5,7 +5,8 @@ const path = require('path');
 // P9: roda o catálogo versionado de avaliação (config/evaluationSuite.json) com a referência e o modelo.
 // Uso: node scripts/evaluate-suite.js [--json caminho] [--check] [--save] [--history]
 //   --check   compara com a última avaliação do mesmo catálogo no histórico; sai com 1 se algo piorou
-//   --save    grava o relatório em documentacao/ia-sla/avaliacoes/ e atualiza historico.json
+//   --save    grava o relatório em documentacao/ia-sla/avaliacoes/ e atualiza historico.json;
+//             só grava avaliação válida e sem regressão
 //   --history mostra as métricas de cada versão registrada
 // Sai com código 1 se um cenário não testa mais o que diz ou se a referência (autoridade) falha.
 
@@ -111,25 +112,43 @@ function main() {
   let entries = history.loadHistory();
 
   // A comparação acontece antes de gravar: a base é sempre a avaliação anterior.
+  // `--save` também compara: gravar uma regressão apagaria a evidência e faria o portão do npm test passar.
   let regressed = false;
-  if (hasFlag('--check')) {
-    const result = history.compareEvaluations(history.findBaseline(entries, report.identity), entry);
-    printCheck(result);
-    regressed = result.regressions.length > 0;
+  let comparison = null;
+  if (hasFlag('--check') || hasFlag('--save')) {
+    comparison = history.compareEvaluations(history.findBaseline(entries, report.identity), entry);
+    regressed = comparison.comparable && comparison.regressions.length > 0;
+    if (hasFlag('--check') || regressed) printCheck(comparison);
+  }
+
+  const valid = report.verdict.scenariosValid && report.verdict.referencePassed;
+  const missingBaseline = Boolean(comparison) && !comparison.comparable;
+  if (hasFlag('--check') && missingBaseline && !hasFlag('--save')) {
+    console.error(`\nSem base para comparar: ${comparison.reason} Rode --save para criar a primeira avaliação deste catálogo.`);
+    process.exitCode = 1;
   }
 
   if (hasFlag('--save')) {
-    fs.mkdirSync(history.AVALIACOES_DIR, { recursive: true });
-    const target = path.join(history.AVALIACOES_DIR, history.reportFileName(report.identity));
-    fs.writeFileSync(target, `${JSON.stringify({ evaluatedAt, ...report }, null, 2)}\n`);
-    entries = history.upsertHistory(entries, entry);
-    history.saveHistory(entries);
-    console.log(`\nAvaliação gravada em ${path.relative(process.cwd(), target)} e no histórico.`);
+    if (!valid) {
+      const reason = !report.verdict.scenariosValid ? 'cenário não testa mais o que diz' : 'a referência falhou uma expectativa';
+      console.error(`\nAvaliação NÃO gravada: ${reason}.`);
+      process.exitCode = 1;
+    } else if (regressed) {
+      console.error('\nAvaliação NÃO gravada: regressão detectada. Corrija a IA ou revise o histórico antes de salvar.');
+      process.exitCode = 1;
+    } else {
+      fs.mkdirSync(history.AVALIACOES_DIR, { recursive: true });
+      const target = path.join(history.AVALIACOES_DIR, history.reportFileName(report.identity));
+      fs.writeFileSync(target, `${JSON.stringify({ evaluatedAt, ...report }, null, 2)}\n`);
+      entries = history.upsertHistory(entries, entry);
+      history.saveHistory(entries);
+      console.log(`\nAvaliação gravada em ${path.relative(process.cwd(), target)} e no histórico.`);
+    }
   }
 
   if (hasFlag('--history')) printHistory(entries);
 
-  if (!report.verdict.scenariosValid || !report.verdict.referencePassed || regressed) process.exitCode = 1;
+  if (!valid || regressed) process.exitCode = 1;
 }
 
 main();

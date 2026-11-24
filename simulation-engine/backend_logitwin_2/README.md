@@ -133,8 +133,8 @@ Calcula a referência de risco com SLA, permanência, fila, disponibilidade e te
 Catálogo de cenários em `config/evaluationSuite.json` (normal, falhas, picos, extremos e conflitos), com versão própria e o que deve acontecer em cada cenário. Detalhes e resultado: [avaliacao-p9.md](../../documentacao/ia-sla/avaliacao-p9.md).
 
 - `npm run evaluate:suite`: roda o catálogo com a referência e o modelo; sai com código 1 se um cenário deixou de testar o que diz ou se a referência falhou.
-- `npm run evaluate:suite -- --check`: compara com a última versão gravada e sai com código 1 se a referência ou o modelo piorou.
-- `npm run evaluate:suite -- --save`: grava o relatório em `documentacao/ia-sla/avaliacoes/` e atualiza `historico.json`; `--history` mostra as métricas por versão.
+- `npm run evaluate:suite -- --check`: compara com a última versão gravada e sai com código 1 se a referência ou o modelo piorou, ou se não houver base para comparar (sem `--save`).
+- `npm run evaluate:suite -- --save`: grava o relatório em `documentacao/ia-sla/avaliacoes/` e atualiza `historico.json`; só grava avaliação válida e sem regressão; `--history` mostra as métricas por versão.
 - O `npm test` falha se a avaliação atual regredir em relação ao histórico versionado.
 - Roda em processo próprio (reseta a simulação). A telemetria dos conflitos vai para um arquivo temporário, nunca para `data/telemetry_events.json`.
 

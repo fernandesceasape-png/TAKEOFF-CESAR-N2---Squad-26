@@ -97,6 +97,8 @@ test('catálogo inválido é recusado com o motivo', () => {
     [s => { scenario(s, 'conflito-doca-ja-parada').expect.stepStatuses = [200]; }, /um status por passo/],
     [s => { s.scenarios[0].steps[0].telemetry = { eventId: 'X' }; }, /stress ou telemetry/],
     [s => { scenario(s, 'falha-telemetria-perdida').faults[0].kind = 'blackout'; }, /falha desconhecida/],
+    [s => { scenario(s, 'falha-telemetria-perdida').faults = { kind: 'telemetry_lost' }; }, /faults deve ser uma lista/],
+    [s => { scenario(s, 'falha-telemetria-perdida').faults[0].fromTick = 60; }, /falha com fromTick <= toTick dentro da rodada/],
     [s => { s.scenarios[0].steps[0].atTick = 60; }, /atTick de 0 a 59/],
   ];
   for (const [mutate, pattern] of cases) {

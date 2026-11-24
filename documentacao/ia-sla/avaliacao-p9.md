@@ -12,14 +12,14 @@ Itens 2 e 3 do card **P9 — Comparar cenários e avaliar versões da IA**:
 ```bash
 cd simulation-engine/backend_logitwin_2
 npm run evaluate:suite                       # resultado por categoria no terminal
-npm run evaluate:suite -- --check            # compara com a última versão gravada; sai com 1 se piorou
-npm run evaluate:suite -- --save             # grava o relatório e atualiza o histórico
+npm run evaluate:suite -- --check            # compara com a última versão gravada; sai com 1 se piorou ou se não houver base
+npm run evaluate:suite -- --save             # grava o relatório e atualiza o histórico; só grava avaliação válida e sem regressão
 npm run evaluate:suite -- --history          # métricas de cada versão registrada
 node scripts/evaluate-suite.js --json relatorio.json   # relatório completo em outro lugar
 node --test tests/evaluation-suite.test.js tests/evaluation-history.test.js
 ```
 
-O comando sai com código 1 se um cenário deixou de testar o que diz, se a referência (autoridade sobre os alertas) falhou uma expectativa ou, com `--check`, se alguma estratégia piorou em relação à versão anterior. Uma expectativa que o modelo não cumpre não reprova, porque ele roda só em paralelo; já a **piora** do modelo entre versões reprova, porque é regressão.
+O comando sai com código 1 se um cenário deixou de testar o que diz ou se a referência (autoridade sobre os alertas) falhou uma expectativa. Com `--check`, também sai com 1 se não houver base para comparar (a menos que `--save` esteja criando a primeira) ou se alguma estratégia piorou. Com `--save`, não grava se a avaliação não for válida ou se houver regressão. Uma expectativa que o modelo não cumpre não reprova, porque ele roda só em paralelo; já a **piora** do modelo entre versões reprova, porque é regressão.
 
 A avaliação roda num processo próprio, como a da P7: ela para, reseta e reconfigura a simulação, então **não deve ser chamada dentro do servidor no ar**. Os cenários de conflito gravam telemetria; o comando usa um arquivo temporário e se recusa a gravar no `data/telemetry_events.json`.
 
@@ -123,8 +123,9 @@ Na versão atual: **modelo melhor em 0, igual em 14 e pior em 6** dos 20 cenári
 | Piorou quando | Melhorou quando |
 |---|---|
 | Falsos negativos ou falsos positivos aumentam | Diminuem |
+| A taxa de falso negativo ou de falso positivo aumenta | Diminui |
 | `leadInWindowRate` cai | Sobe |
-| A antecedência média sai da meta de 30 a 45 min | Volta para a meta |
+| A antecedência média ou uma taxa de FP/FN sai da meta da P1 | Volta para a meta |
 | Uma expectativa que passava passa a falhar | Uma que falhava passa |
 
 A saída diz **quais versões mudaram** e **onde** piorou. Exemplo real, com o modelo treinado só no cenário de fila de 8 cargas como "versão nova" (`stay-regression@1.1.0-teste`, não gravada):
@@ -137,7 +138,7 @@ PIOROU   modelo / picos / falseNegatives: 0 → 2
 PIOROU   modelo / expectativa / pico-com-fluxo-normal:allBreachesWarnedInWindow: "ok" → "falhou"
 ```
 
-**Portão no `npm test`.** O teste `evaluation-history.test.js` compara a avaliação atual com o histórico versionado e **falha se houver regressão**, na referência ou no modelo. Uma mudança que piora a IA sem querer não passa despercebida. Se a mudança for intencional e melhorar, rode `--save` e versione o histórico junto com o código.
+**Portão no `npm test`.** O teste `evaluation-history.test.js` compara a avaliação atual com o histórico versionado e **falha se houver regressão**, na referência ou no modelo. Uma mudança que piora a IA sem querer não passa despercebida. Se a mudança for intencional e melhorar, rode `--save` e versione o histórico junto com o código. O `--save` só grava avaliação válida e sem regressão.
 
 ### Como promover uma estratégia com evidência
 

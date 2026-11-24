@@ -44,10 +44,15 @@ function validateScenario(scenario, ticks, errors) {
     if (Boolean(step?.stress) === Boolean(step?.telemetry)) errors.push(`${where}: cada passo tem stress ou telemetry, não os dois`);
     if (step?.telemetry && !isText(step.telemetry.eventId)) errors.push(`${where}: telemetria do catálogo precisa de eventId`);
   }
-  for (const fault of scenario?.faults ?? []) {
-    if (!Object.hasOwn(evaluation.FAULT_CLOCK_OFFSET_MINUTES, fault?.kind)) errors.push(`${where}: falha desconhecida ${fault?.kind}`);
-    if (!isTick(fault?.fromTick, ticks + 1) || !isTick(fault?.toTick, ticks + 1) || fault.fromTick > fault.toTick) {
-      errors.push(`${where}: falha com fromTick <= toTick dentro da rodada`);
+  const faults = scenario?.faults ?? [];
+  if (!Array.isArray(faults)) {
+    errors.push(`${where}: faults deve ser uma lista`);
+  } else {
+    for (const fault of faults) {
+      if (!Object.hasOwn(evaluation.FAULT_CLOCK_OFFSET_MINUTES, fault?.kind)) errors.push(`${where}: falha desconhecida ${fault?.kind}`);
+      if (!isTick(fault?.fromTick, ticks) || !isTick(fault?.toTick, ticks + 1) || fault.fromTick > fault.toTick) {
+        errors.push(`${where}: falha com fromTick <= toTick dentro da rodada`);
+      }
     }
   }
   const expectEntries = Object.entries(scenario?.expect ?? {});

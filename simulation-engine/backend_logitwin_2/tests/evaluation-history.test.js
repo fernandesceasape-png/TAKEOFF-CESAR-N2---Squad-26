@@ -74,6 +74,26 @@ test('antecedência que sai da meta e expectativa que volta a passar', () => {
   assert.ok(result.improvements.some(c => c.strategy === 'model' && c.metric === 'fila-acumulada:noFalsePositives'));
 });
 
+test('taxa de falso positivo piora mesmo com a mesma contagem', () => {
+  const before = structuredClone(official);
+  const after = structuredClone(official);
+  const beforeTotals = before.strategies.model.totals;
+  const afterTotals = after.strategies.model.totals;
+  beforeTotals.falsePositives = 1;
+  beforeTotals.alertsSettled = 10;
+  beforeTotals.falsePositiveRate = 0.1;
+  beforeTotals.withinTargets.falsePositiveRate = true;
+  afterTotals.falsePositives = 1;
+  afterTotals.alertsSettled = 4;
+  afterTotals.falsePositiveRate = 0.25;
+  afterTotals.withinTargets.falsePositiveRate = false;
+
+  const metrics = history.compareEvaluations(before, after).regressions
+    .filter(change => change.strategy === 'model').map(change => change.metric);
+  assert.ok(metrics.includes('falsePositiveRate'), 'a taxa piorou, ainda que a contagem não');
+  assert.ok(metrics.includes('falsePositiveRateWithinTarget'), 'a taxa saiu da meta da P1');
+});
+
 test('sem base ou com catálogo diferente não há comparação', () => {
   assert.equal(history.compareEvaluations(null, official).comparable, false);
   const otherSuite = structuredClone(official);
@@ -97,6 +117,18 @@ test('histórico: mesma identidade substitui, ordem por data e gravação com le
   fs.writeFileSync(filePath, '[{"sem":"identidade"}]');
   assert.throws(() => history.loadHistory(filePath), /Histórico de avaliações inválido/);
   assert.deepEqual(history.loadHistory(path.join(TEMP_DIR, 'nao-existe.json')), []);
+});
+
+test('base e leitura usam a data, não a ordem física do histórico', () => {
+  const older = { ...structuredClone(official), evaluatedAt: '2026-11-01T00:00:00.000Z' };
+  const newer = { ...structuredClone(official), evaluatedAt: '2026-11-23T12:00:00.000Z' };
+
+  // O merge pode deixar a entrada mais nova antes da mais antiga no arquivo.
+  assert.equal(history.findBaseline([newer, older], official.identity).evaluatedAt, newer.evaluatedAt);
+
+  const filePath = path.join(TEMP_DIR, 'historico-fora-de-ordem.json');
+  fs.writeFileSync(filePath, JSON.stringify([newer, older]));
+  assert.deepEqual(history.loadHistory(filePath).map(entry => entry.evaluatedAt), [older.evaluatedAt, newer.evaluatedAt]);
 });
 
 // Portão de regressão: a avaliação atual não pode piorar em relação à última versão gravada no repositório.
