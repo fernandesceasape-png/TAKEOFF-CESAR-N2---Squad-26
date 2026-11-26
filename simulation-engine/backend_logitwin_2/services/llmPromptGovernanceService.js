@@ -1,13 +1,53 @@
+const fs = require('fs');
+const path = require('path');
 const { isObject, isText } = require('../validation/primitives');
 
 const SEMVER_REGEX = /^\d+\.\d+\.\d+$/;
 const SUPPORTED_TYPES = new Set(['string', 'number', 'boolean', 'object', 'array']);
+const PROMPTS_PATH = path.join(__dirname, '../config/prompts.json');
+const TEMPLATE_TOKEN_REGEX = /\{\{\s*([a-zA-Z0-9_]+)\s*\}\}/g;
 
 function matchesType(value, expectedType) {
   if (expectedType === 'array') return Array.isArray(value);
   if (expectedType === 'object') return isObject(value);
   if (expectedType === 'number') return typeof value === 'number' && Number.isFinite(value);
   return typeof value === expectedType;
+}
+
+function validateSchema(schema, label) {
+  const errors = [];
+  if (!isObject(schema)) {
+    errors.push(`${label} deve ser um objeto`);
+    return errors;
+  }
+
+  const required = schema.required ?? [];
+  if (!Array.isArray(required) || !required.every(isText)) {
+    errors.push(`${label}.required deve ser uma lista de textos`);
+  }
+
+  const fields = schema.fields ?? {};
+  if (!isObject(fields)) {
+    errors.push(`${label}.fields deve ser um objeto`);
+  } else {
+    for (const [key, expectedType] of Object.entries(fields)) {
+      if (!SUPPORTED_TYPES.has(expectedType)) {
+        errors.push(`tipo não suportado no schema para ${label}.${key}: ${expectedType}`);
+      }
+    }
+  }
+
+  if (schema.allowAdditionalFields !== undefined && typeof schema.allowAdditionalFields !== 'boolean') {
+    errors.push(`${label}.allowAdditionalFields deve ser booleano`);
+  }
+
+  if (Array.isArray(required) && isObject(fields)) {
+    for (const key of required) {
+      if (!Object.hasOwn(fields, key)) errors.push(`${label}.${key} é obrigatório mas não tem tipo em fields`);
+    }
+  }
+
+  return errors;
 }
 
 /**
@@ -19,8 +59,9 @@ function validateAgainstSchema(payload, schema, label = 'payload') {
   if (!isObject(payload)) {
     return { valid: false, errors: [`${label} deve ser um objeto`] };
   }
-  if (!isObject(schema)) {
-    return { valid: false, errors: [`schema de ${label} inválido`] };
+  const schemaErrors = validateSchema(schema, `schema de ${label}`);
+  if (schemaErrors.length > 0) {
+    return { valid: false, errors: schemaErrors };
   }
 
   const required = Array.isArray(schema.required) ? schema.required : [];
@@ -34,10 +75,6 @@ function validateAgainstSchema(payload, schema, label = 'payload') {
 
   for (const [key, expectedType] of Object.entries(fields)) {
     if (payload[key] === undefined || payload[key] === null) continue;
-    if (!SUPPORTED_TYPES.has(expectedType)) {
-      errors.push(`tipo não suportado no schema para ${label}.${key}: ${expectedType}`);
-      continue;
-    }
     if (!matchesType(payload[key], expectedType)) {
       errors.push(`${label}.${key} deve ser do tipo ${expectedType}`);
     }
@@ -62,6 +99,18 @@ function validatePromptDefinition(definition) {
   if (!isText(definition.template)) errors.push('template obrigatório');
   if (!isObject(definition.contextSchema)) errors.push('contextSchema obrigatório');
   if (!isObject(definition.outputSchema)) errors.push('outputSchema obrigatório');
+
+  if (isObject(definition.contextSchema)) {
+    errors.push(...validateSchema(definition.contextSchema, 'contextSchema'));
+    const fields = isObject(definition.contextSchema.fields) ? definition.contextSchema.fields : {};
+    const tokens = [...String(definition.template ?? '').matchAll(TEMPLATE_TOKEN_REGEX)].map(match => match[1]);
+    for (const token of new Set(tokens)) {
+      if (!Object.hasOwn(fields, token)) errors.push(`template usa {{${token}}} sem tipo em contextSchema.fields`);
+    }
+  }
+  if (isObject(definition.outputSchema)) {
+    errors.push(...validateSchema(definition.outputSchema, 'outputSchema'));
+  }
 
   if (errors.length > 0) {
     throw new Error(`Prompt inválido: ${errors.join('; ')}`);
@@ -109,7 +158,7 @@ function createPromptRegistry(initialDefinitions = []) {
       throw new Error(`Contexto inválido para ${id}@${version}: ${check.errors.join('; ')}`);
     }
 
-    const rendered = prompt.template.replace(/\{\{\s*([a-zA-Z0-9_]+)\s*\}\}/g, (_, token) =>
+    const rendered = prompt.template.replace(TEMPLATE_TOKEN_REGEX, (_, token) =>
       Object.hasOwn(context, token) ? String(context[token]) : ''
     );
 
@@ -139,8 +188,48 @@ function createPromptRegistry(initialDefinitions = []) {
   return { register, get, listVersions, prepareRequest, validateResponse };
 }
 
+function validatePromptCatalog(catalog) {
+  if (!isObject(catalog)) throw new Error('Catálogo de prompts inválido: o arquivo deve ser um objeto');
+  if (!SEMVER_REGEX.test(catalog.catalogVersion ?? '')) {
+    throw new Error('Catálogo de prompts inválido: catalogVersion deve seguir semver');
+  }
+  if (!Array.isArray(catalog.prompts) || catalog.prompts.length === 0) {
+    throw new Error('Catálogo de prompts inválido: prompts deve ser uma lista não vazia');
+  }
+
+  const seen = new Set();
+  for (const definition of catalog.prompts) {
+    const validated = validatePromptDefinition(definition);
+    const key = `${validated.id}@${validated.version}`;
+    if (seen.has(key)) throw new Error(`Catálogo de prompts inválido: versão repetida ${key}`);
+    seen.add(key);
+  }
+  return catalog;
+}
+
+function loadPromptCatalog(filePath = PROMPTS_PATH) {
+  if (!fs.existsSync(filePath)) throw new Error(`Catálogo de prompts não encontrado: ${filePath}`);
+  let catalog;
+  try {
+    catalog = JSON.parse(fs.readFileSync(filePath, 'utf8'));
+  } catch (error) {
+    throw new Error(`Catálogo de prompts inválido: ${filePath} (${error.message})`);
+  }
+  return validatePromptCatalog(catalog);
+}
+
+function createPromptRegistryFromCatalog(catalog = loadPromptCatalog()) {
+  const validated = validatePromptCatalog(catalog);
+  return createPromptRegistry(validated.prompts);
+}
+
 module.exports = {
+  PROMPTS_PATH,
+  validateSchema,
   validateAgainstSchema,
   validatePromptDefinition,
+  validatePromptCatalog,
+  loadPromptCatalog,
   createPromptRegistry,
+  createPromptRegistryFromCatalog,
 };

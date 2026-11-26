@@ -11,7 +11,10 @@
     "test": "node --test tests/*.test.js",
     "audit:data": "node scripts/audit-data.js",
     "evaluate:sla": "node scripts/compare-sla-strategies.js",
-    "evaluate:suite": "node scripts/evaluate-suite.js"
+    "evaluate:suite": "node scripts/evaluate-suite.js",
+    "promote:check": "node scripts/promote-strategy.js",
+    "prompts:check": "node scripts/check-prompts.js",
+    "review:check": "node scripts/review-strategy.js"
   },
   "keywords": [],
   "author": "",

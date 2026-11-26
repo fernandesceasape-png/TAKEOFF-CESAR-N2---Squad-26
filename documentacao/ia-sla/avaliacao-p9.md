@@ -6,6 +6,8 @@ Itens 2 e 3 do card **P9 — Comparar cenários e avaliar versões da IA**:
 - **Item 3:** compara modelo e referência **nos mesmos casos**, guarda as métricas de cada versão num **histórico** e **detecta regressão** quando uma versão nova piora.
 
 > Status: **entregue para revisão do squad.** Todos os números vêm de dados **sintéticos** do simulador e descrevem o simulador, não a operação de Suape.
+>
+> Este documento também cobre a governança de promoção/recalibração, prompts e revisão/rollback (itens 3, 4 e 5 do recorte de revisão), nas seções “Portão de promoção/recalibração”, “Prompts versionados” e “Gatilhos de revisão e rollback”.
 
 ## Como rodar
 
@@ -145,13 +147,66 @@ PIOROU   modelo / expectativa / pico-com-fluxo-normal:allBreachesWarnedInWindow:
 1. Mudar o código ou os parâmetros e **subir a versão** da estratégia (`strategyVersion`) ou dos parâmetros (`parametersVersion`).
 2. `npm run evaluate:suite -- --check`: nenhuma regressão, e as melhorias listadas são a evidência.
 3. `npm run evaluate:suite -- --save` e versionar o relatório e o `historico.json` no mesmo PR.
-4. A troca de autoridade (modelo no lugar da referência) continua exigindo o critério de promoção da [P7](avaliacao-p7.md) e a aprovação do squad.
+4. Rodar o portão de promoção antes de trocar a autoridade (abaixo).
+
+### Portão de promoção/recalibração (item 3)
+
+`services/promotionGateService.js` exige avaliação válida, identidade alinhada, comparação com o histórico, ausência de regressão e metas da P1 cumpridas. As metas padrão vêm de `config/riskParameters.json`; um conjunto de metas ausente ou inválido **bloqueia** em vez de liberar por omissão.
+
+| Tipo | O que precisa passar |
+|---|---|
+| `model` | `verdict.modelPassed === true`, FP/FN/antecedência do modelo dentro da meta |
+| `rules` / `parameters` | referência aprovada, FP/FN/antecedência da referência dentro da meta |
+| `all` | referência e modelo aprovados e dentro da meta |
+
+O `promotionService` lê o relatório salvo, compara com a última avaliação do mesmo catálogo e só executa uma aplicação programática via `applyPromotion` depois que o gate libera. A porta operacional é:
+
+```bash
+cd simulation-engine/backend_logitwin_2
+npm run promote:check -- --report ../../documentacao/ia-sla/avaliacoes/<relatorio>.json --type model --target-model <modelo@versao>
+npm run promote:check -- --report ../../documentacao/ia-sla/avaliacoes/<relatorio>.json --type parameters --target-parameters <parametersVersion> --record
+```
+
+O comando sai com código 1 quando bloqueia. `--record` grava a decisão em `data/promotions.json` (ignorado no git). A troca de autoridade continua manual e exige a aprovação do squad; o que muda é que ela agora tem uma evidência obrigatória e um registro.
+
+O `npm test` inclui `promotion-flow.test.js`: ele exige uma avaliação salva para a versão atual de parâmetros/referência e confirma que o modelo atual (`stay-regression@1.0.0`) está bloqueado para promoção por falhar expectativas e metas.
+
+### Prompts versionados e validação de schema/contexto (item 4)
+
+O catálogo oficial fica em `config/prompts.json`, com `id@versão`, template, `contextSchema` e `outputSchema`. `services/llmPromptGovernanceService.js` valida o catálogo (semver, campos obrigatórios com tipo, variáveis do template e versões duplicadas) e renderiza o prompt. `npm run prompts:check` valida o catálogo.
+
+`services/llmService.js` é o ponto único para uma chamada de LLM: ele resolve o prompt versionado, valida o contexto antes da chamada, chama `client.complete(...)` e valida a saída estruturada antes de devolver. Sem provedor configurado, a resposta é `available: false` e nenhum texto é inventado. O `promptRef` (`id@versão`) deve ser registrado junto da resposta. Detalhes: [prompts-llm.md](prompts-llm.md).
+
+### Gatilhos de revisão e rollback (item 5)
+
+`services/reviewPolicyService.js` classifica a versão atual em `continue`, `review` ou `rollback`. Ele reutiliza as metas do gate de promoção e o histórico versionado, mas não troca autoridade sozinho. A política completa está em [revisao-rollback.md](revisao-rollback.md).
+
+| Situação | Resultado |
+|---|---|
+| referência autoritativa falha expectativa, meta ou regride, quando está no escopo (`rules`/`parameters`/`all`) | rollback |
+| modelo em shadow falha expectativa, meta ou regride | revisão |
+| modelo já promovido (`authoritativeRole: model`) falha ou regride | rollback |
+| incidente crítico informado | rollback |
+| evidência ausente, vencida (padrão: 30 dias) ou sem base de comparação | revisão |
+| incidente warning ou revisão manual | revisão |
+
+O destino do rollback é a **versão anterior elegível mais recente** do mesmo catálogo, com versão diferente no campo revertido, sem expectativas falhas e dentro das metas atuais. Se não houver essa versão, o serviço marca `NO_ROLLBACK_TARGET`, mantém a referência/fallback e escala para decisão humana.
+
+```bash
+npm run review:check -- --report ../../documentacao/ia-sla/avaliacoes/<relatorio>.json --type model
+npm run review:check -- --report ../../documentacao/ia-sla/avaliacoes/<relatorio>.json --type rules
+npm run review:check -- --report ../../documentacao/ia-sla/avaliacoes/<relatorio>.json --type model --authoritative-role model --incident critical --incident-note "falso negativo confirmado"
+```
+
+O comando sai com código `1` quando a revisão ou o rollback é necessário. Com o relatório atual, `model` exige revisão (FP 30%, FN 33%) e `rules` não exige ação.
 
 ## Limites
 
 - **Cobertura de extremo:** `QUEUE_OUTLIER` exige 30 visitas e 30 amostras por gate, mais do que uma rodada de 60 ticks produz. Continua coberto pelos testes de unidade da P6 (`risk-guards.test.js`), não pelo catálogo.
 - **Falhas não cobertas:** fonte com erro (`SOURCE_ERROR`) e pausa pedida pelo operador (`SOURCE_PAUSED`) não são simuladas pelo relógio; seguem nos testes da P6.
 - **"Conflitos"** foi definido nesta entrega (proposta acima) e precisa de validação do squad.
+- **LLM:** a governança de prompts e schemas está pronta, mas nenhum provedor está conectado. `llmService` responde `available: false` e não participa de alerta.
+- **Rollback:** a política recomenda a versão anterior e aponta o destino, mas a troca de autoridade continua manual. Incidentes de produção ainda são entradas explícitas (`--incident`), não um feed automático.
 - Dados sintéticos, seed fixa e rodadas curtas, como na P7.
 - A regressão é detectada contra a **última** versão gravada. Uma piora gradual aparece a cada passo, desde que cada versão seja gravada.
 - Com poucos estouros (15 nos cenários que contam), uma diferença de 1 já aparece como regressão. É proposital: com dados sintéticos e determinísticos, qualquer mudança no resultado precisa ser explicada.

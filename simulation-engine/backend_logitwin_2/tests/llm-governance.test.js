@@ -1,6 +1,11 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { createPromptRegistry } = require('../services/llmPromptGovernanceService');
+const {
+  createPromptRegistry,
+  createPromptRegistryFromCatalog,
+  loadPromptCatalog,
+  validatePromptDefinition,
+} = require('../services/llmPromptGovernanceService');
 
 function samplePrompt(version = '1.0.0') {
   return {
@@ -86,5 +91,37 @@ test('valida saída estruturada da LLM e bloqueia resposta fora do schema', () =
         output: { summary: 'Apenas texto sem disclaimer' },
       }),
     /output\.disclaimer é obrigatório/
+  );
+});
+
+test('catálogo oficial de prompts é versionado e válido', () => {
+  const catalog = loadPromptCatalog();
+  assert.equal(catalog.catalogVersion, '1.0.0');
+  assert.ok(catalog.prompts.some(prompt => prompt.id === 'sla-alert-explanation' && prompt.version === '1.0.0'));
+
+  const registry = createPromptRegistryFromCatalog(catalog);
+  assert.deepEqual(registry.listVersions('sla-alert-explanation'), ['1.0.0']);
+});
+
+test('schema precisa declarar tipo para campo obrigatório', () => {
+  const definition = samplePrompt('1.0.0');
+  delete definition.contextSchema.fields.waitMinutes;
+  assert.throws(() => validatePromptDefinition(definition), /contextSchema\.waitMinutes é obrigatório mas não tem tipo/);
+});
+
+test('template não pode usar variável fora do contextSchema', () => {
+  const definition = samplePrompt('1.0.0');
+  definition.template += ' Token: {{tokenNaoDeclarado}}.';
+  assert.throws(() => validatePromptDefinition(definition), /tokenNaoDeclarado/);
+});
+
+test('catálogo não aceita a mesma versão duas vezes', () => {
+  const definition = samplePrompt('1.0.0');
+  assert.throws(
+    () => createPromptRegistryFromCatalog({
+      catalogVersion: '1.0.0',
+      prompts: [definition, definition],
+    }),
+    /versão repetida/
   );
 });

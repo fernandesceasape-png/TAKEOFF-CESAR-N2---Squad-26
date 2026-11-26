@@ -1,0 +1,29 @@
+{
+  "catalogVersion": "1.0.0",
+  "prompts": [
+    {
+      "id": "sla-alert-explanation",
+      "version": "1.0.0",
+      "purpose": "advisory_explanation",
+      "template": "Explique em linguagem operacional o risco {{riskLevel}} do gate {{gateId}}. Causa principal: {{primaryCause}}. Espera estimada: {{waitMinutes}} min. Não tome decisões: a explicação é consultiva.",
+      "contextSchema": {
+        "required": ["gateId", "riskLevel", "primaryCause", "waitMinutes"],
+        "fields": {
+          "gateId": "string",
+          "riskLevel": "string",
+          "primaryCause": "string",
+          "waitMinutes": "number"
+        },
+        "allowAdditionalFields": false
+      },
+      "outputSchema": {
+        "required": ["summary", "disclaimer"],
+        "fields": {
+          "summary": "string",
+          "disclaimer": "string"
+        },
+        "allowAdditionalFields": false
+      }
+    }
+  ]
+}
