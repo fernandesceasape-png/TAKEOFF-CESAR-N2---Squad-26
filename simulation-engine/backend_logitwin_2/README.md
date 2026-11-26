@@ -128,6 +128,20 @@ Calcula a referência de risco com SLA, permanência, fila, disponibilidade e te
 - `data/risk_decisions.json`: registro gravado só em `npm start` e ignorado no git.
 - `/simulation/gates` continua com a regra do S02; a permanência entra apenas em `/risk/state`.
 
+## Avaliação versionada da IA — P9
+
+Catálogo de cenários em `config/evaluationSuite.json` (normal, falhas, picos, extremos e conflitos), com versão própria e o que deve acontecer em cada cenário. Detalhes e resultado: [avaliacao-p9.md](../../documentacao/ia-sla/avaliacao-p9.md).
+
+- `npm run evaluate:suite`: roda o catálogo com a referência e o modelo; sai com código 1 se um cenário deixou de testar o que diz ou se a referência falhou.
+- `npm run evaluate:suite -- --check`: compara com a última versão gravada e sai com código 1 se a referência ou o modelo piorou, ou se não houver base para comparar (sem `--save`).
+- `npm run evaluate:suite -- --save`: grava o relatório em `documentacao/ia-sla/avaliacoes/` e atualiza `historico.json`; só grava avaliação válida e sem regressão; `--history` mostra as métricas por versão.
+- O `npm test` falha se a avaliação atual regredir em relação ao histórico versionado.
+- Roda em processo próprio (reseta a simulação). A telemetria dos conflitos vai para um arquivo temporário, nunca para `data/telemetry_events.json`.
+- `npm run promote:check -- --report <arquivo> --type model|rules|parameters|all`: porta obrigatória para promover modelo ou recalibrar regras/parâmetros. Usa as metas de `config/riskParameters.json`, exige identidade alinhada, ausência de regressão e `modelPassed` quando o tipo é `model`; `--record` grava a decisão em `data/promotions.json`.
+- O `npm test` também exige uma avaliação salva para a versão atual de parâmetros/referência; mudar `config/riskParameters.json` sem rodar `evaluate:suite -- --save` reprova.
+- `config/prompts.json` guarda os prompts oficiais versionados; `npm run prompts:check` valida o catálogo. O ponto único para uma chamada de LLM é `services/llmService.js`, que valida contexto e saída pelo schema antes de devolver a resposta. Enquanto não houver provedor, ele responde `available: false`. Detalhes: [prompts-llm.md](../../documentacao/ia-sla/prompts-llm.md).
+- `npm run review:check -- --report <arquivo> --type model|rules|parameters|all`: classifica gatilhos de revisão e rollback, aponta a versão anterior elegível e sai com código 1 quando exige ação. Detalhes: [revisao-rollback.md](../../documentacao/ia-sla/revisao-rollback.md).
+
 ## Ingestão de telemetria e histórico persistido — P3
 
 `POST /events/telemetry` recebe um evento externo, valida, processa e persiste o resultado. O `eventId` é a chave de idempotência: o mesmo evento não altera o estado duas vezes.

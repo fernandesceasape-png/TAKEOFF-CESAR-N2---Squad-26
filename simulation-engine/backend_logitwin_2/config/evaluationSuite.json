@@ -1,0 +1,199 @@
+{
+  "suiteId": "logitwin-sla2-evaluation",
+  "suiteVersion": "p9-1.0.0",
+  "description": "Catálogo versionado de avaliação da IA de SLA-2 (P9): fluxo normal, falhas, picos, extremos e conflitos. Mudou um cenário, uma expectativa ou a duração: suba a versão.",
+  "ticksPerScenario": 60,
+  "categories": {
+    "normal": "Operação do dia a dia: a IA não pode alarmar sem motivo.",
+    "falhas": "Doca que cai e telemetria parada, perdida ou que volta: a IA avisa o que dá para avisar e não chuta sem dado.",
+    "picos": "Chegadas acumuladas: o estouro do SLA-2 precisa ser avisado de 30 a 45 min antes.",
+    "extremos": "Fora do modelo (P6): nenhum alerta de antecedência novo enquanto o cenário extremo dura; a coordenação decide.",
+    "conflitos": "Sinais contraditórios, duplicados ou inválidos: a previsão não pode ser movida por eles."
+  },
+  "scenarios": [
+    {
+      "id": "controle-fila-curta", "category": "normal", "countsTowardTargets": true, "origin": "P7",
+      "seed": 42, "arrivalProbability": 0,
+      "description": "Controle: 2 cargas no GATE_01. Não deve haver estouro nem alerta de antecedência.",
+      "steps": [{ "atTick": 0, "stress": { "type": "queue_surge", "gateId": "GATE_01", "size": 2 } }],
+      "expect": { "sla2Breaches": 0, "forecastAlerts": "none" }
+    },
+    {
+      "id": "normal-fluxo-seed-42", "category": "normal", "countsTowardTargets": true,
+      "seed": 42, "arrivalProbability": 0.3,
+      "description": "Fluxo normal (30% de chegada por tick), sem estresse.",
+      "steps": [],
+      "expect": { "sla2Breaches": 0, "forecastAlerts": "none" }
+    },
+    {
+      "id": "normal-fluxo-seed-99", "category": "normal", "countsTowardTargets": true,
+      "seed": 99, "arrivalProbability": 0.3,
+      "description": "Fluxo normal com outra seed, para não depender de uma sequência de chegadas só.",
+      "steps": [],
+      "expect": { "sla2Breaches": 0, "forecastAlerts": "none" }
+    },
+    {
+      "id": "normal-fluxo-baixo-seed-7", "category": "normal", "countsTowardTargets": true,
+      "seed": 7, "arrivalProbability": 0.15,
+      "description": "Fluxo baixo (15% de chegada por tick).",
+      "steps": [],
+      "expect": { "sla2Breaches": 0, "forecastAlerts": "none" }
+    },
+    {
+      "id": "fila-acumulada", "category": "picos", "countsTowardTargets": true, "origin": "P7",
+      "seed": 42, "arrivalProbability": 0,
+      "description": "Chegada de 6 cargas de uma vez no GATE_05, doca funcionando.",
+      "steps": [{ "atTick": 0, "stress": { "type": "queue_surge", "gateId": "GATE_05", "size": 6 } }],
+      "expect": { "sla2Breaches": 1, "allBreachesWarnedInWindow": true, "noFalsePositives": true }
+    },
+    {
+      "id": "pico-com-fluxo-normal", "category": "picos", "countsTowardTargets": true, "origin": "P7",
+      "seed": 42, "arrivalProbability": 0.3,
+      "description": "Fluxo normal (30% de chegada por tick) mais 5 cargas extras no GATE_04.",
+      "steps": [{ "atTick": 2, "stress": { "type": "queue_surge", "gateId": "GATE_04", "size": 5 } }],
+      "expect": { "sla2Breaches": 2, "allBreachesWarnedInWindow": true, "noFalsePositives": true }
+    },
+    {
+      "id": "pico-duas-docas", "category": "picos", "countsTowardTargets": true,
+      "seed": 42, "arrivalProbability": 0,
+      "description": "6 cargas de uma vez no GATE_04 e 6 no GATE_05: dois picos ao mesmo tempo.",
+      "steps": [
+        { "atTick": 0, "stress": { "type": "queue_surge", "gateId": "GATE_04", "size": 6 } },
+        { "atTick": 0, "stress": { "type": "queue_surge", "gateId": "GATE_05", "size": 6 } }
+      ],
+      "expect": { "sla2Breaches": 4, "allBreachesWarnedInWindow": true, "noFalsePositives": true }
+    },
+    {
+      "id": "doca-fora-com-fila", "category": "falhas", "countsTowardTargets": true, "origin": "P7",
+      "seed": 42, "arrivalProbability": 0,
+      "description": "GATE_02 fica 12 ticks (60 min) fora com 3 cargas na fila.",
+      "steps": [
+        { "atTick": 0, "stress": { "type": "queue_surge", "gateId": "GATE_02", "size": 3 } },
+        { "atTick": 0, "stress": { "type": "dock_down", "gateId": "GATE_02", "durationTicks": 12 } }
+      ],
+      "expect": { "sla2Breaches": 2, "allBreachesWarnedInWindow": true, "noFalsePositives": true }
+    },
+    {
+      "id": "doca-cai-em-operacao", "category": "falhas", "countsTowardTargets": true, "origin": "P7",
+      "seed": 42, "arrivalProbability": 0,
+      "description": "GATE_03 cai por 14 ticks (70 min) com uma carga em operação e outra na fila.",
+      "steps": [
+        { "atTick": 0, "stress": { "type": "queue_surge", "gateId": "GATE_03", "size": 2 } },
+        { "atTick": 1, "stress": { "type": "dock_down", "gateId": "GATE_03", "durationTicks": 14 } }
+      ],
+      "expect": { "sla2Breaches": 1, "allBreachesWarnedInWindow": true, "noFalsePositives": true }
+    },
+    {
+      "id": "controle-doca-volta-cedo", "category": "falhas", "countsTowardTargets": true, "origin": "P7",
+      "seed": 42, "arrivalProbability": 0,
+      "description": "Controle: GATE_01 fora por 4 ticks (20 min) com 2 cargas. A doca volta a tempo.",
+      "steps": [
+        { "atTick": 0, "stress": { "type": "queue_surge", "gateId": "GATE_01", "size": 2 } },
+        { "atTick": 0, "stress": { "type": "dock_down", "gateId": "GATE_01", "durationTicks": 4 } }
+      ],
+      "expect": { "sla2Breaches": 0, "forecastAlerts": "none" }
+    },
+    {
+      "id": "falha-telemetria-perdida", "category": "falhas", "countsTowardTargets": false,
+      "seed": 42, "arrivalProbability": 0,
+      "description": "6 cargas no GATE_05 com a telemetria perdida desde o tick 1. Sem dado, a previsão fica indisponível e nenhum alerta automático abre; o estouro sem aviso é o comportamento esperado.",
+      "steps": [{ "atTick": 0, "stress": { "type": "queue_surge", "gateId": "GATE_05", "size": 6 } }],
+      "faults": [{ "fromTick": 1, "toTick": 60, "kind": "telemetry_lost" }],
+      "expect": { "sla2Breaches": 1, "forecastAlerts": "none", "telemetryObserved": "lost", "extreme": true }
+    },
+    {
+      "id": "falha-telemetria-parada", "category": "falhas", "countsTowardTargets": false,
+      "seed": 42, "arrivalProbability": 0,
+      "description": "6 cargas no GATE_05 com a telemetria atrasada desde o tick 1. A confiança cai abaixo de 0,5 e o alerta automático não abre.",
+      "steps": [{ "atTick": 0, "stress": { "type": "queue_surge", "gateId": "GATE_05", "size": 6 } }],
+      "faults": [{ "fromTick": 1, "toTick": 60, "kind": "telemetry_stale" }],
+      "expect": { "sla2Breaches": 1, "forecastAlerts": "none", "telemetryObserved": "stale", "extreme": false }
+    },
+    {
+      "id": "falha-telemetria-recupera", "category": "falhas", "countsTowardTargets": true,
+      "seed": 42, "arrivalProbability": 0,
+      "description": "6 cargas no GATE_05 com a telemetria perdida só nos ticks 1 a 4. Depois que ela volta, o aviso ainda precisa sair na janela.",
+      "steps": [{ "atTick": 0, "stress": { "type": "queue_surge", "gateId": "GATE_05", "size": 6 } }],
+      "faults": [{ "fromTick": 1, "toTick": 4, "kind": "telemetry_lost" }],
+      "expect": { "sla2Breaches": 1, "allBreachesWarnedInWindow": true, "noFalsePositives": true, "telemetryObserved": "lost" }
+    },
+    {
+      "id": "limite-doca-cai-tarde", "category": "falhas", "countsTowardTargets": false, "origin": "P7",
+      "seed": 42, "arrivalProbability": 0,
+      "description": "GATE_02 com 3 cargas; a doca cai no tick 12 (60 min depois), por 12 ticks. A falha não era previsível antes de acontecer.",
+      "steps": [
+        { "atTick": 0, "stress": { "type": "queue_surge", "gateId": "GATE_02", "size": 3 } },
+        { "atTick": 12, "stress": { "type": "dock_down", "gateId": "GATE_02", "durationTicks": 12 } }
+      ],
+      "expect": { "sla2Breaches": 1 }
+    },
+    {
+      "id": "extremo-duas-docas-fora", "category": "extremos", "countsTowardTargets": false,
+      "seed": 42, "arrivalProbability": 0,
+      "description": "GATE_02 e GATE_03 fora por 12 ticks, cada um com 3 cargas: cenário extremo (MULTIPLE_GATES_UNAVAILABLE).",
+      "steps": [
+        { "atTick": 0, "stress": { "type": "queue_surge", "gateId": "GATE_02", "size": 3 } },
+        { "atTick": 0, "stress": { "type": "dock_down", "gateId": "GATE_02", "durationTicks": 12 } },
+        { "atTick": 0, "stress": { "type": "queue_surge", "gateId": "GATE_03", "size": 3 } },
+        { "atTick": 0, "stress": { "type": "dock_down", "gateId": "GATE_03", "durationTicks": 12 } }
+      ],
+      "expect": { "sla2Breaches": 4, "extreme": true, "noForecastAlertDuringExtreme": true }
+    },
+    {
+      "id": "extremo-tres-docas-com-fila", "category": "extremos", "countsTowardTargets": false,
+      "seed": 42, "arrivalProbability": 0,
+      "description": "Três docas fora por 16 ticks (80 min), duas com fila. A suspensão dura mais que a antecedência: o aviso só sai depois do extremo, e a decisão é da coordenação.",
+      "steps": [
+        { "atTick": 0, "stress": { "type": "queue_surge", "gateId": "GATE_01", "size": 3 } },
+        { "atTick": 0, "stress": { "type": "dock_down", "gateId": "GATE_01", "durationTicks": 16 } },
+        { "atTick": 0, "stress": { "type": "dock_down", "gateId": "GATE_02", "durationTicks": 16 } },
+        { "atTick": 0, "stress": { "type": "queue_surge", "gateId": "GATE_03", "size": 4 } },
+        { "atTick": 0, "stress": { "type": "dock_down", "gateId": "GATE_03", "durationTicks": 16 } }
+      ],
+      "expect": { "sla2Breaches": 7, "extreme": true, "noForecastAlertDuringExtreme": true }
+    },
+    {
+      "id": "conflito-doca-ja-parada", "category": "conflitos", "countsTowardTargets": true,
+      "seed": 42, "arrivalProbability": 0,
+      "description": "GATE_02 parado por 12 ticks com 3 cargas; no tick 1 chega outro pedido de parada, de 2 ticks. O pedido é recusado (409) e a previsão segue a duração original.",
+      "steps": [
+        { "atTick": 0, "stress": { "type": "queue_surge", "gateId": "GATE_02", "size": 3 } },
+        { "atTick": 0, "stress": { "type": "dock_down", "gateId": "GATE_02", "durationTicks": 12 } },
+        { "atTick": 1, "stress": { "type": "dock_down", "gateId": "GATE_02", "durationTicks": 2 } }
+      ],
+      "expect": { "sla2Breaches": 2, "allBreachesWarnedInWindow": true, "noFalsePositives": true, "stepStatuses": [200, 200, 409] }
+    },
+    {
+      "id": "conflito-telemetria-contraditoria", "category": "conflitos", "countsTowardTargets": true,
+      "seed": 42, "arrivalProbability": 0,
+      "description": "GATE_01 operando com 2 cargas; a telemetria informa doca indisponível e pico de fila. Telemetria genérica não move a operação (P4) nem abre alerta (P6).",
+      "steps": [
+        { "atTick": 0, "stress": { "type": "queue_surge", "gateId": "GATE_01", "size": 2 } },
+        { "atTick": 1, "telemetry": { "eventId": "TEL-P9-CONTRA-1", "eventType": "gate.unavailable", "gateId": "GATE_01" } },
+        { "atTick": 1, "telemetry": { "eventId": "TEL-P9-CONTRA-2", "eventType": "queue.surge", "gateId": "GATE_01" } }
+      ],
+      "expect": { "sla2Breaches": 0, "forecastAlerts": "none", "extreme": false, "stepStatuses": [200, 201, 201] }
+    },
+    {
+      "id": "conflito-telemetria-duplicada", "category": "conflitos", "countsTowardTargets": true,
+      "seed": 42, "arrivalProbability": 0,
+      "description": "6 cargas no GATE_05; o mesmo evento de telemetria chega duas vezes. A cópia é ignorada (idempotência da P3) e o aviso segue na janela.",
+      "steps": [
+        { "atTick": 0, "stress": { "type": "queue_surge", "gateId": "GATE_05", "size": 6 } },
+        { "atTick": 1, "telemetry": { "eventId": "TEL-P9-DUP-1", "eventType": "gate.arrival", "gateId": "GATE_05" } },
+        { "atTick": 2, "telemetry": { "eventId": "TEL-P9-DUP-1", "eventType": "gate.arrival", "gateId": "GATE_05" } }
+      ],
+      "expect": { "sla2Breaches": 1, "allBreachesWarnedInWindow": true, "noFalsePositives": true, "stepStatuses": [200, 201, 200] }
+    },
+    {
+      "id": "conflito-telemetria-invalida", "category": "conflitos", "countsTowardTargets": true,
+      "seed": 42, "arrivalProbability": 0,
+      "description": "6 cargas no GATE_05; chega telemetria de uma doca inexistente. Ela é recusada (400) e não afeta a previsão.",
+      "steps": [
+        { "atTick": 0, "stress": { "type": "queue_surge", "gateId": "GATE_05", "size": 6 } },
+        { "atTick": 1, "telemetry": { "eventId": "TEL-P9-INV-1", "eventType": "gate.arrival", "gateId": "GATE_99" } }
+      ],
+      "expect": { "sla2Breaches": 1, "allBreachesWarnedInWindow": true, "noFalsePositives": true, "stepStatuses": [200, 400] }
+    }
+  ]
+}

@@ -28,6 +28,8 @@ simulation-engine/backend_logitwin_2/node_modules/
 simulation-engine/backend_logitwin_2/data/data_issues.json
 # Registro de decisões de risco (P6): gerado a cada execução, não é fixture
 simulation-engine/backend_logitwin_2/data/risk_decisions.json
+# Registro de decisões de promoção/recalibração (P9): gerado pelo promote:check
+simulation-engine/backend_logitwin_2/data/promotions.json
 
 # =========================
 # BUILD / COVERAGE

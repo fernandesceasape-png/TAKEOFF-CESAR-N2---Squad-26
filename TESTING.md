@@ -19,6 +19,8 @@ Se mexeu em dados, parâmetros ou capacidade, rode também `npm run audit:data`.
 
 Se mexeu na previsão do SLA-2, nos alertas ou em `config/riskParameters.json`, rode também `npm run evaluate:sla`. A referência deve ficar dentro das três metas (FP, FN e antecedência). Detalhes em [avaliacao-p7.md](./documentacao/ia-sla/avaliacao-p7.md).
 
+Se mexeu em modelo, regra ou parâmetro da P9, rode `npm run evaluate:suite -- --check` e, se a mudança for intencional, `--save`. Antes de promover/recalibrar, use `npm run promote:check -- --report <relatorio> --type model|rules|parameters|all`. Para classificar revisão/rollback, use `npm run review:check -- --report <relatorio> --type model|rules|parameters|all`. Se mexeu em prompt, rode `npm run prompts:check`. Detalhes em [avaliacao-p9.md](./documentacao/ia-sla/avaliacao-p9.md), [prompts-llm.md](./documentacao/ia-sla/prompts-llm.md) e [revisao-rollback.md](./documentacao/ia-sla/revisao-rollback.md).
+
 ## 🎨 Frontend alterado
 
 ```bash

@@ -1,0 +1,2426 @@
+{
+  "evaluatedAt": "2026-11-23T20:47:27.080Z",
+  "suite": {
+    "id": "logitwin-sla2-evaluation",
+    "version": "p9-1.0.0",
+    "description": "Catálogo versionado de avaliação da IA de SLA-2 (P9): fluxo normal, falhas, picos, extremos e conflitos. Mudou um cenário, uma expectativa ou a duração: suba a versão.",
+    "ticksPerScenario": 60
+  },
+  "identity": {
+    "suiteVersion": "p9-1.0.0",
+    "parametersVersion": "p7-2026.11.0",
+    "reference": "deterministic-reference@1.2.0",
+    "model": "stay-regression@1.0.0"
+  },
+  "targets": {
+    "maxFalsePositiveRate": 0.2,
+    "maxFalseNegativeRate": 0.1,
+    "minLeadMinutes": 30,
+    "maxLeadMinutes": 45
+  },
+  "strategies": {
+    "reference": {
+      "id": "deterministic-reference",
+      "version": "1.2.0"
+    },
+    "model": {
+      "id": "stay-regression",
+      "version": "1.0.0",
+      "features": [
+        "queueSizeAtArrival",
+        "weightTons"
+      ],
+      "coefficients": [
+        1.4827,
+        17.1876,
+        0.8761
+      ],
+      "fallbackToMean": false,
+      "training": {
+        "visits": 50,
+        "meanStayMinutes": 43.9,
+        "maeMinutes": 11.04
+      }
+    }
+  },
+  "data": {
+    "synthetic": true,
+    "training": [
+      "treino-fluxo-normal",
+      "treino-fila-4",
+      "treino-fila-8",
+      "treino-doca-fora"
+    ]
+  },
+  "categories": {
+    "normal": {
+      "description": "Operação do dia a dia: a IA não pode alarmar sem motivo.",
+      "scenarios": 4,
+      "countedTowardTargets": 4,
+      "reference": {
+        "alerts": 0,
+        "alertsSettled": 0,
+        "falsePositives": 0,
+        "sla2Breaches": 0,
+        "falseNegatives": 0,
+        "leads": [],
+        "falsePositiveRate": null,
+        "falseNegativeRate": null,
+        "averageLeadMinutes": null,
+        "leadInWindowRate": null,
+        "withinTargets": {
+          "falsePositiveRate": null,
+          "falseNegativeRate": null,
+          "averageLeadMinutes": null
+        }
+      },
+      "model": {
+        "alerts": 0,
+        "alertsSettled": 0,
+        "falsePositives": 0,
+        "sla2Breaches": 0,
+        "falseNegatives": 0,
+        "leads": [],
+        "falsePositiveRate": null,
+        "falseNegativeRate": null,
+        "averageLeadMinutes": null,
+        "leadInWindowRate": null,
+        "withinTargets": {
+          "falsePositiveRate": null,
+          "falseNegativeRate": null,
+          "averageLeadMinutes": null
+        }
+      },
+      "checks": {
+        "scenario": {
+          "passed": 4,
+          "failed": 0
+        },
+        "reference": {
+          "passed": 4,
+          "failed": 0
+        },
+        "model": {
+          "passed": 4,
+          "failed": 0
+        }
+      }
+    },
+    "falhas": {
+      "description": "Doca que cai e telemetria parada, perdida ou que volta: a IA avisa o que dá para avisar e não chuta sem dado.",
+      "scenarios": 7,
+      "countedTowardTargets": 4,
+      "reference": {
+        "alerts": 3,
+        "alertsSettled": 3,
+        "falsePositives": 0,
+        "sla2Breaches": 4,
+        "falseNegatives": 0,
+        "leads": [
+          40,
+          40,
+          40,
+          40
+        ],
+        "falsePositiveRate": 0,
+        "falseNegativeRate": 0,
+        "averageLeadMinutes": 40,
+        "leadInWindowRate": 1,
+        "withinTargets": {
+          "falsePositiveRate": true,
+          "falseNegativeRate": true,
+          "averageLeadMinutes": true
+        }
+      },
+      "model": {
+        "alerts": 3,
+        "alertsSettled": 3,
+        "falsePositives": 2,
+        "sla2Breaches": 4,
+        "falseNegatives": 3,
+        "leads": [
+          40
+        ],
+        "falsePositiveRate": 0.6667,
+        "falseNegativeRate": 0.75,
+        "averageLeadMinutes": 40,
+        "leadInWindowRate": 0.25,
+        "withinTargets": {
+          "falsePositiveRate": false,
+          "falseNegativeRate": false,
+          "averageLeadMinutes": true
+        }
+      },
+      "checks": {
+        "scenario": {
+          "passed": 12,
+          "failed": 0
+        },
+        "reference": {
+          "passed": 9,
+          "failed": 0
+        },
+        "model": {
+          "passed": 5,
+          "failed": 4
+        }
+      }
+    },
+    "picos": {
+      "description": "Chegadas acumuladas: o estouro do SLA-2 precisa ser avisado de 30 a 45 min antes.",
+      "scenarios": 3,
+      "countedTowardTargets": 3,
+      "reference": {
+        "alerts": 4,
+        "alertsSettled": 4,
+        "falsePositives": 0,
+        "sla2Breaches": 7,
+        "falseNegatives": 0,
+        "leads": [
+          40,
+          40,
+          40,
+          40,
+          40,
+          40,
+          40
+        ],
+        "falsePositiveRate": 0,
+        "falseNegativeRate": 0,
+        "averageLeadMinutes": 40,
+        "leadInWindowRate": 1,
+        "withinTargets": {
+          "falsePositiveRate": true,
+          "falseNegativeRate": true,
+          "averageLeadMinutes": true
+        }
+      },
+      "model": {
+        "alerts": 4,
+        "alertsSettled": 4,
+        "falsePositives": 0,
+        "sla2Breaches": 7,
+        "falseNegatives": 0,
+        "leads": [
+          40,
+          40,
+          40,
+          40,
+          40,
+          40,
+          40
+        ],
+        "falsePositiveRate": 0,
+        "falseNegativeRate": 0,
+        "averageLeadMinutes": 40,
+        "leadInWindowRate": 1,
+        "withinTargets": {
+          "falsePositiveRate": true,
+          "falseNegativeRate": true,
+          "averageLeadMinutes": true
+        }
+      },
+      "checks": {
+        "scenario": {
+          "passed": 3,
+          "failed": 0
+        },
+        "reference": {
+          "passed": 6,
+          "failed": 0
+        },
+        "model": {
+          "passed": 6,
+          "failed": 0
+        }
+      }
+    },
+    "extremos": {
+      "description": "Fora do modelo (P6): nenhum alerta de antecedência novo enquanto o cenário extremo dura; a coordenação decide.",
+      "scenarios": 2,
+      "countedTowardTargets": 0,
+      "reference": null,
+      "model": null,
+      "checks": {
+        "scenario": {
+          "passed": 4,
+          "failed": 0
+        },
+        "reference": {
+          "passed": 2,
+          "failed": 0
+        },
+        "model": {
+          "passed": 2,
+          "failed": 0
+        }
+      }
+    },
+    "conflitos": {
+      "description": "Sinais contraditórios, duplicados ou inválidos: a previsão não pode ser movida por eles.",
+      "scenarios": 4,
+      "countedTowardTargets": 4,
+      "reference": {
+        "alerts": 3,
+        "alertsSettled": 3,
+        "falsePositives": 0,
+        "sla2Breaches": 4,
+        "falseNegatives": 0,
+        "leads": [
+          40,
+          40,
+          40,
+          40
+        ],
+        "falsePositiveRate": 0,
+        "falseNegativeRate": 0,
+        "averageLeadMinutes": 40,
+        "leadInWindowRate": 1,
+        "withinTargets": {
+          "falsePositiveRate": true,
+          "falseNegativeRate": true,
+          "averageLeadMinutes": true
+        }
+      },
+      "model": {
+        "alerts": 3,
+        "alertsSettled": 3,
+        "falsePositives": 1,
+        "sla2Breaches": 4,
+        "falseNegatives": 2,
+        "leads": [
+          40,
+          40
+        ],
+        "falsePositiveRate": 0.3333,
+        "falseNegativeRate": 0.5,
+        "averageLeadMinutes": 40,
+        "leadInWindowRate": 0.5,
+        "withinTargets": {
+          "falsePositiveRate": false,
+          "falseNegativeRate": false,
+          "averageLeadMinutes": true
+        }
+      },
+      "checks": {
+        "scenario": {
+          "passed": 9,
+          "failed": 0
+        },
+        "reference": {
+          "passed": 7,
+          "failed": 0
+        },
+        "model": {
+          "passed": 5,
+          "failed": 2
+        }
+      }
+    }
+  },
+  "totals": {
+    "scenarios": 20,
+    "countedTowardTargets": 15,
+    "reference": {
+      "alerts": 10,
+      "alertsSettled": 10,
+      "falsePositives": 0,
+      "sla2Breaches": 15,
+      "falseNegatives": 0,
+      "leads": [
+        40,
+        40,
+        40,
+        40,
+        40,
+        40,
+        40,
+        40,
+        40,
+        40,
+        40,
+        40,
+        40,
+        40,
+        40
+      ],
+      "falsePositiveRate": 0,
+      "falseNegativeRate": 0,
+      "averageLeadMinutes": 40,
+      "leadInWindowRate": 1,
+      "withinTargets": {
+        "falsePositiveRate": true,
+        "falseNegativeRate": true,
+        "averageLeadMinutes": true
+      }
+    },
+    "model": {
+      "alerts": 10,
+      "alertsSettled": 10,
+      "falsePositives": 3,
+      "sla2Breaches": 15,
+      "falseNegatives": 5,
+      "leads": [
+        40,
+        40,
+        40,
+        40,
+        40,
+        40,
+        40,
+        40,
+        40,
+        40
+      ],
+      "falsePositiveRate": 0.3,
+      "falseNegativeRate": 0.3333,
+      "averageLeadMinutes": 40,
+      "leadInWindowRate": 0.6667,
+      "withinTargets": {
+        "falsePositiveRate": false,
+        "falseNegativeRate": false,
+        "averageLeadMinutes": true
+      }
+    },
+    "checks": {
+      "scenario": {
+        "passed": 32,
+        "failed": 0
+      },
+      "reference": {
+        "passed": 28,
+        "failed": 0
+      },
+      "model": {
+        "passed": 22,
+        "failed": 6
+      }
+    }
+  },
+  "verdict": {
+    "scenariosValid": true,
+    "referencePassed": true,
+    "modelPassed": false
+  },
+  "comparison": {
+    "summary": {
+      "scenarios": 20,
+      "modelBetter": 0,
+      "same": 14,
+      "modelWorse": 6
+    },
+    "byCategory": {
+      "normal": {
+        "scenarios": 4,
+        "modelBetter": 0,
+        "same": 4,
+        "modelWorse": 0
+      },
+      "falhas": {
+        "scenarios": 7,
+        "modelBetter": 0,
+        "same": 4,
+        "modelWorse": 3
+      },
+      "picos": {
+        "scenarios": 3,
+        "modelBetter": 0,
+        "same": 3,
+        "modelWorse": 0
+      },
+      "extremos": {
+        "scenarios": 2,
+        "modelBetter": 0,
+        "same": 0,
+        "modelWorse": 2
+      },
+      "conflitos": {
+        "scenarios": 4,
+        "modelBetter": 0,
+        "same": 3,
+        "modelWorse": 1
+      }
+    },
+    "scenarios": [
+      {
+        "id": "controle-fila-curta",
+        "category": "normal",
+        "diff": {
+          "failedChecks": 0,
+          "falseNegatives": 0,
+          "falsePositives": 0
+        },
+        "verdict": "same"
+      },
+      {
+        "id": "normal-fluxo-seed-42",
+        "category": "normal",
+        "diff": {
+          "failedChecks": 0,
+          "falseNegatives": 0,
+          "falsePositives": 0
+        },
+        "verdict": "same"
+      },
+      {
+        "id": "normal-fluxo-seed-99",
+        "category": "normal",
+        "diff": {
+          "failedChecks": 0,
+          "falseNegatives": 0,
+          "falsePositives": 0
+        },
+        "verdict": "same"
+      },
+      {
+        "id": "normal-fluxo-baixo-seed-7",
+        "category": "normal",
+        "diff": {
+          "failedChecks": 0,
+          "falseNegatives": 0,
+          "falsePositives": 0
+        },
+        "verdict": "same"
+      },
+      {
+        "id": "fila-acumulada",
+        "category": "picos",
+        "diff": {
+          "failedChecks": 0,
+          "falseNegatives": 0,
+          "falsePositives": 0
+        },
+        "verdict": "same"
+      },
+      {
+        "id": "pico-com-fluxo-normal",
+        "category": "picos",
+        "diff": {
+          "failedChecks": 0,
+          "falseNegatives": 0,
+          "falsePositives": 0
+        },
+        "verdict": "same"
+      },
+      {
+        "id": "pico-duas-docas",
+        "category": "picos",
+        "diff": {
+          "failedChecks": 0,
+          "falseNegatives": 0,
+          "falsePositives": 0
+        },
+        "verdict": "same"
+      },
+      {
+        "id": "doca-fora-com-fila",
+        "category": "falhas",
+        "diff": {
+          "failedChecks": 2,
+          "falseNegatives": 2,
+          "falsePositives": 1
+        },
+        "verdict": "model_worse"
+      },
+      {
+        "id": "doca-cai-em-operacao",
+        "category": "falhas",
+        "diff": {
+          "failedChecks": 2,
+          "falseNegatives": 1,
+          "falsePositives": 1
+        },
+        "verdict": "model_worse"
+      },
+      {
+        "id": "controle-doca-volta-cedo",
+        "category": "falhas",
+        "diff": {
+          "failedChecks": 0,
+          "falseNegatives": 0,
+          "falsePositives": 0
+        },
+        "verdict": "same"
+      },
+      {
+        "id": "falha-telemetria-perdida",
+        "category": "falhas",
+        "diff": {
+          "failedChecks": 0,
+          "falseNegatives": 0,
+          "falsePositives": 0
+        },
+        "verdict": "same"
+      },
+      {
+        "id": "falha-telemetria-parada",
+        "category": "falhas",
+        "diff": {
+          "failedChecks": 0,
+          "falseNegatives": 0,
+          "falsePositives": 0
+        },
+        "verdict": "same"
+      },
+      {
+        "id": "falha-telemetria-recupera",
+        "category": "falhas",
+        "diff": {
+          "failedChecks": 0,
+          "falseNegatives": 0,
+          "falsePositives": 0
+        },
+        "verdict": "same"
+      },
+      {
+        "id": "limite-doca-cai-tarde",
+        "category": "falhas",
+        "diff": {
+          "failedChecks": 0,
+          "falseNegatives": 0,
+          "falsePositives": 1
+        },
+        "verdict": "model_worse"
+      },
+      {
+        "id": "extremo-duas-docas-fora",
+        "category": "extremos",
+        "diff": {
+          "failedChecks": 0,
+          "falseNegatives": 4,
+          "falsePositives": 2
+        },
+        "verdict": "model_worse"
+      },
+      {
+        "id": "extremo-tres-docas-com-fila",
+        "category": "extremos",
+        "diff": {
+          "failedChecks": 0,
+          "falseNegatives": 0,
+          "falsePositives": 2
+        },
+        "verdict": "model_worse"
+      },
+      {
+        "id": "conflito-doca-ja-parada",
+        "category": "conflitos",
+        "diff": {
+          "failedChecks": 2,
+          "falseNegatives": 2,
+          "falsePositives": 1
+        },
+        "verdict": "model_worse"
+      },
+      {
+        "id": "conflito-telemetria-contraditoria",
+        "category": "conflitos",
+        "diff": {
+          "failedChecks": 0,
+          "falseNegatives": 0,
+          "falsePositives": 0
+        },
+        "verdict": "same"
+      },
+      {
+        "id": "conflito-telemetria-duplicada",
+        "category": "conflitos",
+        "diff": {
+          "failedChecks": 0,
+          "falseNegatives": 0,
+          "falsePositives": 0
+        },
+        "verdict": "same"
+      },
+      {
+        "id": "conflito-telemetria-invalida",
+        "category": "conflitos",
+        "diff": {
+          "failedChecks": 0,
+          "falseNegatives": 0,
+          "falsePositives": 0
+        },
+        "verdict": "same"
+      }
+    ]
+  },
+  "scenarios": [
+    {
+      "id": "controle-fila-curta",
+      "category": "normal",
+      "countsTowardTargets": true,
+      "origin": "P7",
+      "description": "Controle: 2 cargas no GATE_01. Não deve haver estouro nem alerta de antecedência.",
+      "observed": {
+        "sla2Breaches": 0,
+        "extremeTicks": 0,
+        "extremeCauses": [],
+        "telemetry": [
+          "healthy"
+        ],
+        "stepStatuses": [
+          200
+        ]
+      },
+      "checks": [
+        {
+          "expectation": "sla2Breaches",
+          "expected": 0,
+          "actual": 0,
+          "passed": true
+        }
+      ],
+      "reference": {
+        "alerts": 0,
+        "alertsSettled": 0,
+        "falsePositives": 0,
+        "falsePositiveRate": null,
+        "sla2Breaches": 0,
+        "falseNegatives": 0,
+        "falseNegativeRate": null,
+        "leads": [],
+        "averageLeadMinutes": null,
+        "leadInWindowRate": null,
+        "openedAlerts": [],
+        "checks": [
+          {
+            "expectation": "forecastAlerts",
+            "expected": "none",
+            "actual": "none",
+            "passed": true
+          }
+        ]
+      },
+      "model": {
+        "alerts": 0,
+        "alertsSettled": 0,
+        "falsePositives": 0,
+        "falsePositiveRate": null,
+        "sla2Breaches": 0,
+        "falseNegatives": 0,
+        "falseNegativeRate": null,
+        "leads": [],
+        "averageLeadMinutes": null,
+        "leadInWindowRate": null,
+        "openedAlerts": [],
+        "checks": [
+          {
+            "expectation": "forecastAlerts",
+            "expected": "none",
+            "actual": "none",
+            "passed": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "normal-fluxo-seed-42",
+      "category": "normal",
+      "countsTowardTargets": true,
+      "origin": "P9",
+      "description": "Fluxo normal (30% de chegada por tick), sem estresse.",
+      "observed": {
+        "sla2Breaches": 0,
+        "extremeTicks": 0,
+        "extremeCauses": [],
+        "telemetry": [
+          "healthy"
+        ],
+        "stepStatuses": []
+      },
+      "checks": [
+        {
+          "expectation": "sla2Breaches",
+          "expected": 0,
+          "actual": 0,
+          "passed": true
+        }
+      ],
+      "reference": {
+        "alerts": 0,
+        "alertsSettled": 0,
+        "falsePositives": 0,
+        "falsePositiveRate": null,
+        "sla2Breaches": 0,
+        "falseNegatives": 0,
+        "falseNegativeRate": null,
+        "leads": [],
+        "averageLeadMinutes": null,
+        "leadInWindowRate": null,
+        "openedAlerts": [],
+        "checks": [
+          {
+            "expectation": "forecastAlerts",
+            "expected": "none",
+            "actual": "none",
+            "passed": true
+          }
+        ]
+      },
+      "model": {
+        "alerts": 0,
+        "alertsSettled": 0,
+        "falsePositives": 0,
+        "falsePositiveRate": null,
+        "sla2Breaches": 0,
+        "falseNegatives": 0,
+        "falseNegativeRate": null,
+        "leads": [],
+        "averageLeadMinutes": null,
+        "leadInWindowRate": null,
+        "openedAlerts": [],
+        "checks": [
+          {
+            "expectation": "forecastAlerts",
+            "expected": "none",
+            "actual": "none",
+            "passed": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "normal-fluxo-seed-99",
+      "category": "normal",
+      "countsTowardTargets": true,
+      "origin": "P9",
+      "description": "Fluxo normal com outra seed, para não depender de uma sequência de chegadas só.",
+      "observed": {
+        "sla2Breaches": 0,
+        "extremeTicks": 0,
+        "extremeCauses": [],
+        "telemetry": [
+          "healthy"
+        ],
+        "stepStatuses": []
+      },
+      "checks": [
+        {
+          "expectation": "sla2Breaches",
+          "expected": 0,
+          "actual": 0,
+          "passed": true
+        }
+      ],
+      "reference": {
+        "alerts": 0,
+        "alertsSettled": 0,
+        "falsePositives": 0,
+        "falsePositiveRate": null,
+        "sla2Breaches": 0,
+        "falseNegatives": 0,
+        "falseNegativeRate": null,
+        "leads": [],
+        "averageLeadMinutes": null,
+        "leadInWindowRate": null,
+        "openedAlerts": [],
+        "checks": [
+          {
+            "expectation": "forecastAlerts",
+            "expected": "none",
+            "actual": "none",
+            "passed": true
+          }
+        ]
+      },
+      "model": {
+        "alerts": 0,
+        "alertsSettled": 0,
+        "falsePositives": 0,
+        "falsePositiveRate": null,
+        "sla2Breaches": 0,
+        "falseNegatives": 0,
+        "falseNegativeRate": null,
+        "leads": [],
+        "averageLeadMinutes": null,
+        "leadInWindowRate": null,
+        "openedAlerts": [],
+        "checks": [
+          {
+            "expectation": "forecastAlerts",
+            "expected": "none",
+            "actual": "none",
+            "passed": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "normal-fluxo-baixo-seed-7",
+      "category": "normal",
+      "countsTowardTargets": true,
+      "origin": "P9",
+      "description": "Fluxo baixo (15% de chegada por tick).",
+      "observed": {
+        "sla2Breaches": 0,
+        "extremeTicks": 0,
+        "extremeCauses": [],
+        "telemetry": [
+          "healthy"
+        ],
+        "stepStatuses": []
+      },
+      "checks": [
+        {
+          "expectation": "sla2Breaches",
+          "expected": 0,
+          "actual": 0,
+          "passed": true
+        }
+      ],
+      "reference": {
+        "alerts": 0,
+        "alertsSettled": 0,
+        "falsePositives": 0,
+        "falsePositiveRate": null,
+        "sla2Breaches": 0,
+        "falseNegatives": 0,
+        "falseNegativeRate": null,
+        "leads": [],
+        "averageLeadMinutes": null,
+        "leadInWindowRate": null,
+        "openedAlerts": [],
+        "checks": [
+          {
+            "expectation": "forecastAlerts",
+            "expected": "none",
+            "actual": "none",
+            "passed": true
+          }
+        ]
+      },
+      "model": {
+        "alerts": 0,
+        "alertsSettled": 0,
+        "falsePositives": 0,
+        "falsePositiveRate": null,
+        "sla2Breaches": 0,
+        "falseNegatives": 0,
+        "falseNegativeRate": null,
+        "leads": [],
+        "averageLeadMinutes": null,
+        "leadInWindowRate": null,
+        "openedAlerts": [],
+        "checks": [
+          {
+            "expectation": "forecastAlerts",
+            "expected": "none",
+            "actual": "none",
+            "passed": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "fila-acumulada",
+      "category": "picos",
+      "countsTowardTargets": true,
+      "origin": "P7",
+      "description": "Chegada de 6 cargas de uma vez no GATE_05, doca funcionando.",
+      "observed": {
+        "sla2Breaches": 1,
+        "extremeTicks": 0,
+        "extremeCauses": [],
+        "telemetry": [
+          "healthy"
+        ],
+        "stepStatuses": [
+          200
+        ]
+      },
+      "checks": [
+        {
+          "expectation": "sla2Breaches",
+          "expected": 1,
+          "actual": 1,
+          "passed": true
+        }
+      ],
+      "reference": {
+        "alerts": 1,
+        "alertsSettled": 1,
+        "falsePositives": 0,
+        "falsePositiveRate": 0,
+        "sla2Breaches": 1,
+        "falseNegatives": 0,
+        "falseNegativeRate": 0,
+        "leads": [
+          40
+        ],
+        "averageLeadMinutes": 40,
+        "leadInWindowRate": 1,
+        "openedAlerts": [
+          {
+            "gateId": "GATE_05",
+            "openedAtTick": 11
+          }
+        ],
+        "checks": [
+          {
+            "expectation": "allBreachesWarnedInWindow",
+            "expected": true,
+            "actual": true,
+            "passed": true
+          },
+          {
+            "expectation": "noFalsePositives",
+            "expected": true,
+            "actual": true,
+            "passed": true
+          }
+        ]
+      },
+      "model": {
+        "alerts": 1,
+        "alertsSettled": 1,
+        "falsePositives": 0,
+        "falsePositiveRate": 0,
+        "sla2Breaches": 1,
+        "falseNegatives": 0,
+        "falseNegativeRate": 0,
+        "leads": [
+          40
+        ],
+        "averageLeadMinutes": 40,
+        "leadInWindowRate": 1,
+        "openedAlerts": [
+          {
+            "gateId": "GATE_05",
+            "openedAtTick": 11
+          }
+        ],
+        "checks": [
+          {
+            "expectation": "allBreachesWarnedInWindow",
+            "expected": true,
+            "actual": true,
+            "passed": true
+          },
+          {
+            "expectation": "noFalsePositives",
+            "expected": true,
+            "actual": true,
+            "passed": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "pico-com-fluxo-normal",
+      "category": "picos",
+      "countsTowardTargets": true,
+      "origin": "P7",
+      "description": "Fluxo normal (30% de chegada por tick) mais 5 cargas extras no GATE_04.",
+      "observed": {
+        "sla2Breaches": 2,
+        "extremeTicks": 0,
+        "extremeCauses": [],
+        "telemetry": [
+          "healthy"
+        ],
+        "stepStatuses": [
+          200
+        ]
+      },
+      "checks": [
+        {
+          "expectation": "sla2Breaches",
+          "expected": 2,
+          "actual": 2,
+          "passed": true
+        }
+      ],
+      "reference": {
+        "alerts": 1,
+        "alertsSettled": 1,
+        "falsePositives": 0,
+        "falsePositiveRate": 0,
+        "sla2Breaches": 2,
+        "falseNegatives": 0,
+        "falseNegativeRate": 0,
+        "leads": [
+          40,
+          40
+        ],
+        "averageLeadMinutes": 40,
+        "leadInWindowRate": 1,
+        "openedAlerts": [
+          {
+            "gateId": "GATE_04",
+            "openedAtTick": 13
+          }
+        ],
+        "checks": [
+          {
+            "expectation": "allBreachesWarnedInWindow",
+            "expected": true,
+            "actual": true,
+            "passed": true
+          },
+          {
+            "expectation": "noFalsePositives",
+            "expected": true,
+            "actual": true,
+            "passed": true
+          }
+        ]
+      },
+      "model": {
+        "alerts": 1,
+        "alertsSettled": 1,
+        "falsePositives": 0,
+        "falsePositiveRate": 0,
+        "sla2Breaches": 2,
+        "falseNegatives": 0,
+        "falseNegativeRate": 0,
+        "leads": [
+          40,
+          40
+        ],
+        "averageLeadMinutes": 40,
+        "leadInWindowRate": 1,
+        "openedAlerts": [
+          {
+            "gateId": "GATE_04",
+            "openedAtTick": 13
+          }
+        ],
+        "checks": [
+          {
+            "expectation": "allBreachesWarnedInWindow",
+            "expected": true,
+            "actual": true,
+            "passed": true
+          },
+          {
+            "expectation": "noFalsePositives",
+            "expected": true,
+            "actual": true,
+            "passed": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "pico-duas-docas",
+      "category": "picos",
+      "countsTowardTargets": true,
+      "origin": "P9",
+      "description": "6 cargas de uma vez no GATE_04 e 6 no GATE_05: dois picos ao mesmo tempo.",
+      "observed": {
+        "sla2Breaches": 4,
+        "extremeTicks": 0,
+        "extremeCauses": [],
+        "telemetry": [
+          "healthy"
+        ],
+        "stepStatuses": [
+          200,
+          200
+        ]
+      },
+      "checks": [
+        {
+          "expectation": "sla2Breaches",
+          "expected": 4,
+          "actual": 4,
+          "passed": true
+        }
+      ],
+      "reference": {
+        "alerts": 2,
+        "alertsSettled": 2,
+        "falsePositives": 0,
+        "falsePositiveRate": 0,
+        "sla2Breaches": 4,
+        "falseNegatives": 0,
+        "falseNegativeRate": 0,
+        "leads": [
+          40,
+          40,
+          40,
+          40
+        ],
+        "averageLeadMinutes": 40,
+        "leadInWindowRate": 1,
+        "openedAlerts": [
+          {
+            "gateId": "GATE_05",
+            "openedAtTick": 11
+          },
+          {
+            "gateId": "GATE_04",
+            "openedAtTick": 11
+          }
+        ],
+        "checks": [
+          {
+            "expectation": "allBreachesWarnedInWindow",
+            "expected": true,
+            "actual": true,
+            "passed": true
+          },
+          {
+            "expectation": "noFalsePositives",
+            "expected": true,
+            "actual": true,
+            "passed": true
+          }
+        ]
+      },
+      "model": {
+        "alerts": 2,
+        "alertsSettled": 2,
+        "falsePositives": 0,
+        "falsePositiveRate": 0,
+        "sla2Breaches": 4,
+        "falseNegatives": 0,
+        "falseNegativeRate": 0,
+        "leads": [
+          40,
+          40,
+          40,
+          40
+        ],
+        "averageLeadMinutes": 40,
+        "leadInWindowRate": 1,
+        "openedAlerts": [
+          {
+            "gateId": "GATE_05",
+            "openedAtTick": 11
+          },
+          {
+            "gateId": "GATE_04",
+            "openedAtTick": 11
+          }
+        ],
+        "checks": [
+          {
+            "expectation": "allBreachesWarnedInWindow",
+            "expected": true,
+            "actual": true,
+            "passed": true
+          },
+          {
+            "expectation": "noFalsePositives",
+            "expected": true,
+            "actual": true,
+            "passed": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "doca-fora-com-fila",
+      "category": "falhas",
+      "countsTowardTargets": true,
+      "origin": "P7",
+      "description": "GATE_02 fica 12 ticks (60 min) fora com 3 cargas na fila.",
+      "observed": {
+        "sla2Breaches": 2,
+        "extremeTicks": 0,
+        "extremeCauses": [],
+        "telemetry": [
+          "healthy"
+        ],
+        "stepStatuses": [
+          200,
+          200
+        ]
+      },
+      "checks": [
+        {
+          "expectation": "sla2Breaches",
+          "expected": 2,
+          "actual": 2,
+          "passed": true
+        }
+      ],
+      "reference": {
+        "alerts": 1,
+        "alertsSettled": 1,
+        "falsePositives": 0,
+        "falsePositiveRate": 0,
+        "sla2Breaches": 2,
+        "falseNegatives": 0,
+        "falseNegativeRate": 0,
+        "leads": [
+          40,
+          40
+        ],
+        "averageLeadMinutes": 40,
+        "leadInWindowRate": 1,
+        "openedAlerts": [
+          {
+            "gateId": "GATE_02",
+            "openedAtTick": 11
+          }
+        ],
+        "checks": [
+          {
+            "expectation": "allBreachesWarnedInWindow",
+            "expected": true,
+            "actual": true,
+            "passed": true
+          },
+          {
+            "expectation": "noFalsePositives",
+            "expected": true,
+            "actual": true,
+            "passed": true
+          }
+        ]
+      },
+      "model": {
+        "alerts": 1,
+        "alertsSettled": 1,
+        "falsePositives": 1,
+        "falsePositiveRate": 1,
+        "sla2Breaches": 2,
+        "falseNegatives": 2,
+        "falseNegativeRate": 1,
+        "leads": [],
+        "averageLeadMinutes": null,
+        "leadInWindowRate": 0,
+        "openedAlerts": [
+          {
+            "gateId": "GATE_02",
+            "openedAtTick": 20
+          }
+        ],
+        "checks": [
+          {
+            "expectation": "allBreachesWarnedInWindow",
+            "expected": true,
+            "actual": false,
+            "passed": false
+          },
+          {
+            "expectation": "noFalsePositives",
+            "expected": true,
+            "actual": false,
+            "passed": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "doca-cai-em-operacao",
+      "category": "falhas",
+      "countsTowardTargets": true,
+      "origin": "P7",
+      "description": "GATE_03 cai por 14 ticks (70 min) com uma carga em operação e outra na fila.",
+      "observed": {
+        "sla2Breaches": 1,
+        "extremeTicks": 0,
+        "extremeCauses": [],
+        "telemetry": [
+          "healthy"
+        ],
+        "stepStatuses": [
+          200,
+          200
+        ]
+      },
+      "checks": [
+        {
+          "expectation": "sla2Breaches",
+          "expected": 1,
+          "actual": 1,
+          "passed": true
+        }
+      ],
+      "reference": {
+        "alerts": 1,
+        "alertsSettled": 1,
+        "falsePositives": 0,
+        "falsePositiveRate": 0,
+        "sla2Breaches": 1,
+        "falseNegatives": 0,
+        "falseNegativeRate": 0,
+        "leads": [
+          40
+        ],
+        "averageLeadMinutes": 40,
+        "leadInWindowRate": 1,
+        "openedAlerts": [
+          {
+            "gateId": "GATE_03",
+            "openedAtTick": 11
+          }
+        ],
+        "checks": [
+          {
+            "expectation": "allBreachesWarnedInWindow",
+            "expected": true,
+            "actual": true,
+            "passed": true
+          },
+          {
+            "expectation": "noFalsePositives",
+            "expected": true,
+            "actual": true,
+            "passed": true
+          }
+        ]
+      },
+      "model": {
+        "alerts": 1,
+        "alertsSettled": 1,
+        "falsePositives": 1,
+        "falsePositiveRate": 1,
+        "sla2Breaches": 1,
+        "falseNegatives": 1,
+        "falseNegativeRate": 1,
+        "leads": [],
+        "averageLeadMinutes": null,
+        "leadInWindowRate": 0,
+        "openedAlerts": [
+          {
+            "gateId": "GATE_03",
+            "openedAtTick": 20
+          }
+        ],
+        "checks": [
+          {
+            "expectation": "allBreachesWarnedInWindow",
+            "expected": true,
+            "actual": false,
+            "passed": false
+          },
+          {
+            "expectation": "noFalsePositives",
+            "expected": true,
+            "actual": false,
+            "passed": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "controle-doca-volta-cedo",
+      "category": "falhas",
+      "countsTowardTargets": true,
+      "origin": "P7",
+      "description": "Controle: GATE_01 fora por 4 ticks (20 min) com 2 cargas. A doca volta a tempo.",
+      "observed": {
+        "sla2Breaches": 0,
+        "extremeTicks": 0,
+        "extremeCauses": [],
+        "telemetry": [
+          "healthy"
+        ],
+        "stepStatuses": [
+          200,
+          200
+        ]
+      },
+      "checks": [
+        {
+          "expectation": "sla2Breaches",
+          "expected": 0,
+          "actual": 0,
+          "passed": true
+        }
+      ],
+      "reference": {
+        "alerts": 0,
+        "alertsSettled": 0,
+        "falsePositives": 0,
+        "falsePositiveRate": null,
+        "sla2Breaches": 0,
+        "falseNegatives": 0,
+        "falseNegativeRate": null,
+        "leads": [],
+        "averageLeadMinutes": null,
+        "leadInWindowRate": null,
+        "openedAlerts": [],
+        "checks": [
+          {
+            "expectation": "forecastAlerts",
+            "expected": "none",
+            "actual": "none",
+            "passed": true
+          }
+        ]
+      },
+      "model": {
+        "alerts": 0,
+        "alertsSettled": 0,
+        "falsePositives": 0,
+        "falsePositiveRate": null,
+        "sla2Breaches": 0,
+        "falseNegatives": 0,
+        "falseNegativeRate": null,
+        "leads": [],
+        "averageLeadMinutes": null,
+        "leadInWindowRate": null,
+        "openedAlerts": [],
+        "checks": [
+          {
+            "expectation": "forecastAlerts",
+            "expected": "none",
+            "actual": "none",
+            "passed": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "falha-telemetria-perdida",
+      "category": "falhas",
+      "countsTowardTargets": false,
+      "origin": "P9",
+      "description": "6 cargas no GATE_05 com a telemetria perdida desde o tick 1. Sem dado, a previsão fica indisponível e nenhum alerta automático abre; o estouro sem aviso é o comportamento esperado.",
+      "observed": {
+        "sla2Breaches": 1,
+        "extremeTicks": 60,
+        "extremeCauses": [
+          "TELEMETRY_LOST"
+        ],
+        "telemetry": [
+          "lost"
+        ],
+        "stepStatuses": [
+          200
+        ]
+      },
+      "checks": [
+        {
+          "expectation": "sla2Breaches",
+          "expected": 1,
+          "actual": 1,
+          "passed": true
+        },
+        {
+          "expectation": "extreme",
+          "expected": true,
+          "actual": true,
+          "passed": true
+        },
+        {
+          "expectation": "telemetryObserved",
+          "expected": "lost",
+          "actual": "lost",
+          "passed": true
+        }
+      ],
+      "reference": {
+        "alerts": 0,
+        "alertsSettled": 0,
+        "falsePositives": 0,
+        "falsePositiveRate": null,
+        "sla2Breaches": 1,
+        "falseNegatives": 1,
+        "falseNegativeRate": 1,
+        "leads": [],
+        "averageLeadMinutes": null,
+        "leadInWindowRate": 0,
+        "openedAlerts": [],
+        "checks": [
+          {
+            "expectation": "forecastAlerts",
+            "expected": "none",
+            "actual": "none",
+            "passed": true
+          }
+        ]
+      },
+      "model": {
+        "alerts": 0,
+        "alertsSettled": 0,
+        "falsePositives": 0,
+        "falsePositiveRate": null,
+        "sla2Breaches": 1,
+        "falseNegatives": 1,
+        "falseNegativeRate": 1,
+        "leads": [],
+        "averageLeadMinutes": null,
+        "leadInWindowRate": 0,
+        "openedAlerts": [],
+        "checks": [
+          {
+            "expectation": "forecastAlerts",
+            "expected": "none",
+            "actual": "none",
+            "passed": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "falha-telemetria-parada",
+      "category": "falhas",
+      "countsTowardTargets": false,
+      "origin": "P9",
+      "description": "6 cargas no GATE_05 com a telemetria atrasada desde o tick 1. A confiança cai abaixo de 0,5 e o alerta automático não abre.",
+      "observed": {
+        "sla2Breaches": 1,
+        "extremeTicks": 0,
+        "extremeCauses": [],
+        "telemetry": [
+          "stale"
+        ],
+        "stepStatuses": [
+          200
+        ]
+      },
+      "checks": [
+        {
+          "expectation": "sla2Breaches",
+          "expected": 1,
+          "actual": 1,
+          "passed": true
+        },
+        {
+          "expectation": "extreme",
+          "expected": false,
+          "actual": false,
+          "passed": true
+        },
+        {
+          "expectation": "telemetryObserved",
+          "expected": "stale",
+          "actual": "stale",
+          "passed": true
+        }
+      ],
+      "reference": {
+        "alerts": 0,
+        "alertsSettled": 0,
+        "falsePositives": 0,
+        "falsePositiveRate": null,
+        "sla2Breaches": 1,
+        "falseNegatives": 1,
+        "falseNegativeRate": 1,
+        "leads": [],
+        "averageLeadMinutes": null,
+        "leadInWindowRate": 0,
+        "openedAlerts": [],
+        "checks": [
+          {
+            "expectation": "forecastAlerts",
+            "expected": "none",
+            "actual": "none",
+            "passed": true
+          }
+        ]
+      },
+      "model": {
+        "alerts": 0,
+        "alertsSettled": 0,
+        "falsePositives": 0,
+        "falsePositiveRate": null,
+        "sla2Breaches": 1,
+        "falseNegatives": 1,
+        "falseNegativeRate": 1,
+        "leads": [],
+        "averageLeadMinutes": null,
+        "leadInWindowRate": 0,
+        "openedAlerts": [],
+        "checks": [
+          {
+            "expectation": "forecastAlerts",
+            "expected": "none",
+            "actual": "none",
+            "passed": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "falha-telemetria-recupera",
+      "category": "falhas",
+      "countsTowardTargets": true,
+      "origin": "P9",
+      "description": "6 cargas no GATE_05 com a telemetria perdida só nos ticks 1 a 4. Depois que ela volta, o aviso ainda precisa sair na janela.",
+      "observed": {
+        "sla2Breaches": 1,
+        "extremeTicks": 4,
+        "extremeCauses": [
+          "TELEMETRY_LOST"
+        ],
+        "telemetry": [
+          "healthy",
+          "lost"
+        ],
+        "stepStatuses": [
+          200
+        ]
+      },
+      "checks": [
+        {
+          "expectation": "sla2Breaches",
+          "expected": 1,
+          "actual": 1,
+          "passed": true
+        },
+        {
+          "expectation": "telemetryObserved",
+          "expected": "lost",
+          "actual": "lost",
+          "passed": true
+        }
+      ],
+      "reference": {
+        "alerts": 1,
+        "alertsSettled": 1,
+        "falsePositives": 0,
+        "falsePositiveRate": 0,
+        "sla2Breaches": 1,
+        "falseNegatives": 0,
+        "falseNegativeRate": 0,
+        "leads": [
+          40
+        ],
+        "averageLeadMinutes": 40,
+        "leadInWindowRate": 1,
+        "openedAlerts": [
+          {
+            "gateId": "GATE_05",
+            "openedAtTick": 11
+          }
+        ],
+        "checks": [
+          {
+            "expectation": "allBreachesWarnedInWindow",
+            "expected": true,
+            "actual": true,
+            "passed": true
+          },
+          {
+            "expectation": "noFalsePositives",
+            "expected": true,
+            "actual": true,
+            "passed": true
+          }
+        ]
+      },
+      "model": {
+        "alerts": 1,
+        "alertsSettled": 1,
+        "falsePositives": 0,
+        "falsePositiveRate": 0,
+        "sla2Breaches": 1,
+        "falseNegatives": 0,
+        "falseNegativeRate": 0,
+        "leads": [
+          40
+        ],
+        "averageLeadMinutes": 40,
+        "leadInWindowRate": 1,
+        "openedAlerts": [
+          {
+            "gateId": "GATE_05",
+            "openedAtTick": 11
+          }
+        ],
+        "checks": [
+          {
+            "expectation": "allBreachesWarnedInWindow",
+            "expected": true,
+            "actual": true,
+            "passed": true
+          },
+          {
+            "expectation": "noFalsePositives",
+            "expected": true,
+            "actual": true,
+            "passed": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "limite-doca-cai-tarde",
+      "category": "falhas",
+      "countsTowardTargets": false,
+      "origin": "P7",
+      "description": "GATE_02 com 3 cargas; a doca cai no tick 12 (60 min depois), por 12 ticks. A falha não era previsível antes de acontecer.",
+      "observed": {
+        "sla2Breaches": 1,
+        "extremeTicks": 0,
+        "extremeCauses": [],
+        "telemetry": [
+          "healthy"
+        ],
+        "stepStatuses": [
+          200,
+          200
+        ]
+      },
+      "checks": [
+        {
+          "expectation": "sla2Breaches",
+          "expected": 1,
+          "actual": 1,
+          "passed": true
+        }
+      ],
+      "reference": {
+        "alerts": 1,
+        "alertsSettled": 1,
+        "falsePositives": 0,
+        "falsePositiveRate": 0,
+        "sla2Breaches": 1,
+        "falseNegatives": 1,
+        "falseNegativeRate": 1,
+        "leads": [
+          25
+        ],
+        "averageLeadMinutes": 25,
+        "leadInWindowRate": 0,
+        "openedAlerts": [
+          {
+            "gateId": "GATE_02",
+            "openedAtTick": 14
+          }
+        ],
+        "checks": []
+      },
+      "model": {
+        "alerts": 1,
+        "alertsSettled": 1,
+        "falsePositives": 1,
+        "falsePositiveRate": 1,
+        "sla2Breaches": 1,
+        "falseNegatives": 1,
+        "falseNegativeRate": 1,
+        "leads": [],
+        "averageLeadMinutes": null,
+        "leadInWindowRate": 0,
+        "openedAlerts": [
+          {
+            "gateId": "GATE_02",
+            "openedAtTick": 20
+          }
+        ],
+        "checks": []
+      }
+    },
+    {
+      "id": "extremo-duas-docas-fora",
+      "category": "extremos",
+      "countsTowardTargets": false,
+      "origin": "P9",
+      "description": "GATE_02 e GATE_03 fora por 12 ticks, cada um com 3 cargas: cenário extremo (MULTIPLE_GATES_UNAVAILABLE).",
+      "observed": {
+        "sla2Breaches": 4,
+        "extremeTicks": 11,
+        "extremeCauses": [
+          "MULTIPLE_GATES_UNAVAILABLE"
+        ],
+        "telemetry": [
+          "healthy"
+        ],
+        "stepStatuses": [
+          200,
+          200,
+          200,
+          200
+        ]
+      },
+      "checks": [
+        {
+          "expectation": "sla2Breaches",
+          "expected": 4,
+          "actual": 4,
+          "passed": true
+        },
+        {
+          "expectation": "extreme",
+          "expected": true,
+          "actual": true,
+          "passed": true
+        }
+      ],
+      "reference": {
+        "alerts": 2,
+        "alertsSettled": 2,
+        "falsePositives": 0,
+        "falsePositiveRate": 0,
+        "sla2Breaches": 4,
+        "falseNegatives": 0,
+        "falseNegativeRate": 0,
+        "leads": [
+          30,
+          30,
+          30,
+          30
+        ],
+        "averageLeadMinutes": 30,
+        "leadInWindowRate": 1,
+        "openedAlerts": [
+          {
+            "gateId": "GATE_03",
+            "openedAtTick": 13
+          },
+          {
+            "gateId": "GATE_02",
+            "openedAtTick": 13
+          }
+        ],
+        "checks": [
+          {
+            "expectation": "noForecastAlertDuringExtreme",
+            "expected": true,
+            "actual": true,
+            "passed": true
+          }
+        ]
+      },
+      "model": {
+        "alerts": 2,
+        "alertsSettled": 2,
+        "falsePositives": 2,
+        "falsePositiveRate": 1,
+        "sla2Breaches": 4,
+        "falseNegatives": 4,
+        "falseNegativeRate": 1,
+        "leads": [],
+        "averageLeadMinutes": null,
+        "leadInWindowRate": 0,
+        "openedAlerts": [
+          {
+            "gateId": "GATE_03",
+            "openedAtTick": 20
+          },
+          {
+            "gateId": "GATE_02",
+            "openedAtTick": 20
+          }
+        ],
+        "checks": [
+          {
+            "expectation": "noForecastAlertDuringExtreme",
+            "expected": true,
+            "actual": true,
+            "passed": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "extremo-tres-docas-com-fila",
+      "category": "extremos",
+      "countsTowardTargets": false,
+      "origin": "P9",
+      "description": "Três docas fora por 16 ticks (80 min), duas com fila. A suspensão dura mais que a antecedência: o aviso só sai depois do extremo, e a decisão é da coordenação.",
+      "observed": {
+        "sla2Breaches": 7,
+        "extremeTicks": 15,
+        "extremeCauses": [
+          "MULTIPLE_GATES_UNAVAILABLE"
+        ],
+        "telemetry": [
+          "healthy"
+        ],
+        "stepStatuses": [
+          200,
+          200,
+          200,
+          200,
+          200
+        ]
+      },
+      "checks": [
+        {
+          "expectation": "sla2Breaches",
+          "expected": 7,
+          "actual": 7,
+          "passed": true
+        },
+        {
+          "expectation": "extreme",
+          "expected": true,
+          "actual": true,
+          "passed": true
+        }
+      ],
+      "reference": {
+        "alerts": 2,
+        "alertsSettled": 2,
+        "falsePositives": 0,
+        "falsePositiveRate": 0,
+        "sla2Breaches": 7,
+        "falseNegatives": 7,
+        "falseNegativeRate": 1,
+        "leads": [
+          10,
+          10,
+          10,
+          10,
+          10,
+          10,
+          10
+        ],
+        "averageLeadMinutes": 10,
+        "leadInWindowRate": 0,
+        "openedAlerts": [
+          {
+            "gateId": "GATE_03",
+            "openedAtTick": 17
+          },
+          {
+            "gateId": "GATE_01",
+            "openedAtTick": 17
+          }
+        ],
+        "checks": [
+          {
+            "expectation": "noForecastAlertDuringExtreme",
+            "expected": true,
+            "actual": true,
+            "passed": true
+          }
+        ]
+      },
+      "model": {
+        "alerts": 2,
+        "alertsSettled": 2,
+        "falsePositives": 2,
+        "falsePositiveRate": 1,
+        "sla2Breaches": 7,
+        "falseNegatives": 7,
+        "falseNegativeRate": 1,
+        "leads": [],
+        "averageLeadMinutes": null,
+        "leadInWindowRate": 0,
+        "openedAlerts": [
+          {
+            "gateId": "GATE_03",
+            "openedAtTick": 20
+          },
+          {
+            "gateId": "GATE_01",
+            "openedAtTick": 20
+          }
+        ],
+        "checks": [
+          {
+            "expectation": "noForecastAlertDuringExtreme",
+            "expected": true,
+            "actual": true,
+            "passed": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "conflito-doca-ja-parada",
+      "category": "conflitos",
+      "countsTowardTargets": true,
+      "origin": "P9",
+      "description": "GATE_02 parado por 12 ticks com 3 cargas; no tick 1 chega outro pedido de parada, de 2 ticks. O pedido é recusado (409) e a previsão segue a duração original.",
+      "observed": {
+        "sla2Breaches": 2,
+        "extremeTicks": 0,
+        "extremeCauses": [],
+        "telemetry": [
+          "healthy"
+        ],
+        "stepStatuses": [
+          200,
+          200,
+          409
+        ]
+      },
+      "checks": [
+        {
+          "expectation": "sla2Breaches",
+          "expected": 2,
+          "actual": 2,
+          "passed": true
+        },
+        {
+          "expectation": "stepStatuses",
+          "expected": [
+            200,
+            200,
+            409
+          ],
+          "actual": [
+            200,
+            200,
+            409
+          ],
+          "passed": true
+        }
+      ],
+      "reference": {
+        "alerts": 1,
+        "alertsSettled": 1,
+        "falsePositives": 0,
+        "falsePositiveRate": 0,
+        "sla2Breaches": 2,
+        "falseNegatives": 0,
+        "falseNegativeRate": 0,
+        "leads": [
+          40,
+          40
+        ],
+        "averageLeadMinutes": 40,
+        "leadInWindowRate": 1,
+        "openedAlerts": [
+          {
+            "gateId": "GATE_02",
+            "openedAtTick": 11
+          }
+        ],
+        "checks": [
+          {
+            "expectation": "allBreachesWarnedInWindow",
+            "expected": true,
+            "actual": true,
+            "passed": true
+          },
+          {
+            "expectation": "noFalsePositives",
+            "expected": true,
+            "actual": true,
+            "passed": true
+          }
+        ]
+      },
+      "model": {
+        "alerts": 1,
+        "alertsSettled": 1,
+        "falsePositives": 1,
+        "falsePositiveRate": 1,
+        "sla2Breaches": 2,
+        "falseNegatives": 2,
+        "falseNegativeRate": 1,
+        "leads": [],
+        "averageLeadMinutes": null,
+        "leadInWindowRate": 0,
+        "openedAlerts": [
+          {
+            "gateId": "GATE_02",
+            "openedAtTick": 20
+          }
+        ],
+        "checks": [
+          {
+            "expectation": "allBreachesWarnedInWindow",
+            "expected": true,
+            "actual": false,
+            "passed": false
+          },
+          {
+            "expectation": "noFalsePositives",
+            "expected": true,
+            "actual": false,
+            "passed": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "conflito-telemetria-contraditoria",
+      "category": "conflitos",
+      "countsTowardTargets": true,
+      "origin": "P9",
+      "description": "GATE_01 operando com 2 cargas; a telemetria informa doca indisponível e pico de fila. Telemetria genérica não move a operação (P4) nem abre alerta (P6).",
+      "observed": {
+        "sla2Breaches": 0,
+        "extremeTicks": 0,
+        "extremeCauses": [],
+        "telemetry": [
+          "healthy"
+        ],
+        "stepStatuses": [
+          200,
+          201,
+          201
+        ]
+      },
+      "checks": [
+        {
+          "expectation": "sla2Breaches",
+          "expected": 0,
+          "actual": 0,
+          "passed": true
+        },
+        {
+          "expectation": "extreme",
+          "expected": false,
+          "actual": false,
+          "passed": true
+        },
+        {
+          "expectation": "stepStatuses",
+          "expected": [
+            200,
+            201,
+            201
+          ],
+          "actual": [
+            200,
+            201,
+            201
+          ],
+          "passed": true
+        }
+      ],
+      "reference": {
+        "alerts": 0,
+        "alertsSettled": 0,
+        "falsePositives": 0,
+        "falsePositiveRate": null,
+        "sla2Breaches": 0,
+        "falseNegatives": 0,
+        "falseNegativeRate": null,
+        "leads": [],
+        "averageLeadMinutes": null,
+        "leadInWindowRate": null,
+        "openedAlerts": [],
+        "checks": [
+          {
+            "expectation": "forecastAlerts",
+            "expected": "none",
+            "actual": "none",
+            "passed": true
+          }
+        ]
+      },
+      "model": {
+        "alerts": 0,
+        "alertsSettled": 0,
+        "falsePositives": 0,
+        "falsePositiveRate": null,
+        "sla2Breaches": 0,
+        "falseNegatives": 0,
+        "falseNegativeRate": null,
+        "leads": [],
+        "averageLeadMinutes": null,
+        "leadInWindowRate": null,
+        "openedAlerts": [],
+        "checks": [
+          {
+            "expectation": "forecastAlerts",
+            "expected": "none",
+            "actual": "none",
+            "passed": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "conflito-telemetria-duplicada",
+      "category": "conflitos",
+      "countsTowardTargets": true,
+      "origin": "P9",
+      "description": "6 cargas no GATE_05; o mesmo evento de telemetria chega duas vezes. A cópia é ignorada (idempotência da P3) e o aviso segue na janela.",
+      "observed": {
+        "sla2Breaches": 1,
+        "extremeTicks": 0,
+        "extremeCauses": [],
+        "telemetry": [
+          "healthy"
+        ],
+        "stepStatuses": [
+          200,
+          201,
+          200
+        ]
+      },
+      "checks": [
+        {
+          "expectation": "sla2Breaches",
+          "expected": 1,
+          "actual": 1,
+          "passed": true
+        },
+        {
+          "expectation": "stepStatuses",
+          "expected": [
+            200,
+            201,
+            200
+          ],
+          "actual": [
+            200,
+            201,
+            200
+          ],
+          "passed": true
+        }
+      ],
+      "reference": {
+        "alerts": 1,
+        "alertsSettled": 1,
+        "falsePositives": 0,
+        "falsePositiveRate": 0,
+        "sla2Breaches": 1,
+        "falseNegatives": 0,
+        "falseNegativeRate": 0,
+        "leads": [
+          40
+        ],
+        "averageLeadMinutes": 40,
+        "leadInWindowRate": 1,
+        "openedAlerts": [
+          {
+            "gateId": "GATE_05",
+            "openedAtTick": 11
+          }
+        ],
+        "checks": [
+          {
+            "expectation": "allBreachesWarnedInWindow",
+            "expected": true,
+            "actual": true,
+            "passed": true
+          },
+          {
+            "expectation": "noFalsePositives",
+            "expected": true,
+            "actual": true,
+            "passed": true
+          }
+        ]
+      },
+      "model": {
+        "alerts": 1,
+        "alertsSettled": 1,
+        "falsePositives": 0,
+        "falsePositiveRate": 0,
+        "sla2Breaches": 1,
+        "falseNegatives": 0,
+        "falseNegativeRate": 0,
+        "leads": [
+          40
+        ],
+        "averageLeadMinutes": 40,
+        "leadInWindowRate": 1,
+        "openedAlerts": [
+          {
+            "gateId": "GATE_05",
+            "openedAtTick": 11
+          }
+        ],
+        "checks": [
+          {
+            "expectation": "allBreachesWarnedInWindow",
+            "expected": true,
+            "actual": true,
+            "passed": true
+          },
+          {
+            "expectation": "noFalsePositives",
+            "expected": true,
+            "actual": true,
+            "passed": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "conflito-telemetria-invalida",
+      "category": "conflitos",
+      "countsTowardTargets": true,
+      "origin": "P9",
+      "description": "6 cargas no GATE_05; chega telemetria de uma doca inexistente. Ela é recusada (400) e não afeta a previsão.",
+      "observed": {
+        "sla2Breaches": 1,
+        "extremeTicks": 0,
+        "extremeCauses": [],
+        "telemetry": [
+          "healthy"
+        ],
+        "stepStatuses": [
+          200,
+          400
+        ]
+      },
+      "checks": [
+        {
+          "expectation": "sla2Breaches",
+          "expected": 1,
+          "actual": 1,
+          "passed": true
+        },
+        {
+          "expectation": "stepStatuses",
+          "expected": [
+            200,
+            400
+          ],
+          "actual": [
+            200,
+            400
+          ],
+          "passed": true
+        }
+      ],
+      "reference": {
+        "alerts": 1,
+        "alertsSettled": 1,
+        "falsePositives": 0,
+        "falsePositiveRate": 0,
+        "sla2Breaches": 1,
+        "falseNegatives": 0,
+        "falseNegativeRate": 0,
+        "leads": [
+          40
+        ],
+        "averageLeadMinutes": 40,
+        "leadInWindowRate": 1,
+        "openedAlerts": [
+          {
+            "gateId": "GATE_05",
+            "openedAtTick": 11
+          }
+        ],
+        "checks": [
+          {
+            "expectation": "allBreachesWarnedInWindow",
+            "expected": true,
+            "actual": true,
+            "passed": true
+          },
+          {
+            "expectation": "noFalsePositives",
+            "expected": true,
+            "actual": true,
+            "passed": true
+          }
+        ]
+      },
+      "model": {
+        "alerts": 1,
+        "alertsSettled": 1,
+        "falsePositives": 0,
+        "falsePositiveRate": 0,
+        "sla2Breaches": 1,
+        "falseNegatives": 0,
+        "falseNegativeRate": 0,
+        "leads": [
+          40
+        ],
+        "averageLeadMinutes": 40,
+        "leadInWindowRate": 1,
+        "openedAlerts": [
+          {
+            "gateId": "GATE_05",
+            "openedAtTick": 11
+          }
+        ],
+        "checks": [
+          {
+            "expectation": "allBreachesWarnedInWindow",
+            "expected": true,
+            "actual": true,
+            "passed": true
+          },
+          {
+            "expectation": "noFalsePositives",
+            "expected": true,
+            "actual": true,
+            "passed": true
+          }
+        ]
+      }
+    }
+  ]
+}
