@@ -192,4 +192,4 @@ npm start
 
 No frontend: `npm run type-check` e `node src/lib/simulation.test.mjs`. Com ambos os servidores, abra o painel, vá a “Sugestões de Alocação de Contentores”, expanda “inconsistências nos dados” e abra uma entrega sem capacidade para conferir seu motivo.
 
-Consulte a [auditoria das amostras](../qualidade-dados/auditoria-fixtures-p2.md). A revisão da squad e o double check de contratos pelo mentor seguem o `CONTRIBUTING.md` antes do merge.
+Consulte a [auditoria das amostras](./auditoria-fixtures-p2.md). A revisão da squad e o double check de contratos pelo mentor seguem o `CONTRIBUTING.md` antes do merge.
