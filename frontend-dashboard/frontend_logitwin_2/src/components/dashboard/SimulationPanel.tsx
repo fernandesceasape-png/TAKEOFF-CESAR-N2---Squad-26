@@ -1,5 +1,6 @@
 "use client";
 
+import { PanelHeader } from "@/components/ui/PanelHeader";
 import { useEffect, useState } from "react";
 import { useSimulation } from "@/hooks/useSimulation";
 import { OperationalOverview } from './OperationalOverview';
@@ -40,7 +41,7 @@ const riskAppearance: Record<RiskLevel, { label: string; badge: string; border: 
   },
 };
 
-export function SimulationPanel() {
+export function SimulationPanel({ visible = true }: { visible?: boolean }) {
   const { gates, notices, config, connection, retry, alertLatencies, reportAlertVisible,
     operations, health, queryError, streamError } = useSimulation();
   const criticalCount = gates.filter((gate) => gate.riskLevel === "high").length;
@@ -48,6 +49,7 @@ export function SimulationPanel() {
 
   // Mede depois da pintura: o rAF roda antes do próximo frame e o setTimeout logo após ele.
   useEffect(() => {
+    if (!visible) return;
     const critical = notices.filter((notice) => notice.level === "critical");
     if (critical.length === 0) return;
     let timeout: ReturnType<typeof setTimeout> | undefined;
@@ -58,22 +60,14 @@ export function SimulationPanel() {
       cancelAnimationFrame(frame);
       clearTimeout(timeout);
     };
-  }, [notices, reportAlertVisible]);
+  }, [notices, reportAlertVisible, visible]);
 
   return (
     <section
       aria-label="Monitor de docas e SLA"
       className="mb-6 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"
     >
-      <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-900 px-4 py-4 text-white sm:px-5">
-        <div className="min-w-0">
-          <p className="text-xs font-semibold uppercase tracking-wider text-slate-300">
-            Monitor de docas
-          </p>
-          <h2 className="text-base font-semibold sm:text-lg">
-            Docas e risco de SLA em tempo real
-          </h2>
-        </div>
+      <PanelHeader icon="dock" title="Docas e risco de SLA em tempo real">
         <span
           className="inline-flex items-center gap-2 rounded-full border border-white/20 px-3 py-1 text-xs font-medium"
           role="status"
@@ -90,7 +84,7 @@ export function SimulationPanel() {
                 ? "Reconectando"
                 : "Conectando"}
         </span>
-      </div>
+      </PanelHeader>
 
       {connection === "disconnected" && (
         <p role="alert" className="border-b border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 sm:px-5">

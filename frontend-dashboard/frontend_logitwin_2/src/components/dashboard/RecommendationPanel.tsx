@@ -1,7 +1,8 @@
 "use client";
 
+import { PanelHeader } from "@/components/ui/PanelHeader";
 import { useCallback, useEffect, useState } from "react";
-import { groupRecommendationWarnings, isRecommendationView } from "@/lib/recommendations";
+import { groupRecommendationWarnings, isRecommendationView, recommendationText } from "@/lib/recommendations";
 import type {
   RecommendationAction,
   RecommendationDecision as Decision,
@@ -14,7 +15,7 @@ import type {
 const base = (process.env.NEXT_PUBLIC_SIMULATION_API_URL || "http://localhost:3001").replace(/\/$/, "") + "/recommendations";
 const labels: Record<RecommendationAction,string> = {accept:"Aceitar", ignore:"Ignorar", reject:"Rejeitar", change:"Alterar", another:"Pedir outra sugestão"};
 const outcomes: Record<RecommendationOutcome,string> = {completed:"Aplicada com sucesso", not_applied:"Não aplicada", unsuccessful:"Aplicada sem sucesso"};
-const inputLabels: Record<string,string> = {weight:"Peso", material:"Material", location:"Local", delivery:"Entrega", origin:"Origem da visita", risk:"Risco na origem", forecast:"Previsão de risco"};
+const inputLabels: Record<string,string> = {weight:"Peso", material:"Material", unit:"Unidade", location:"Local", delivery:"Entrega", origin:"Origem da visita", risk:"Risco na origem", forecast:"Previsão de risco"};
 const riskLabels: Record<string,string> = {low:"baixo", medium:"médio", high:"alto"};
 
 const button = "rounded border px-3 py-1 text-sm hover:bg-slate-100 disabled:opacity-50";
@@ -22,19 +23,19 @@ const button = "rounded border px-3 py-1 text-sm hover:bg-slate-100 disabled:opa
 function formatInput(key:string, value:unknown) {
   if (typeof value === "boolean") return value ? "sim" : "não";
   if (key === "weight" && typeof value === "number") return value + " t";
-  if (key === "risk") return riskLabels[String(value)] ?? String(value);
-  return String(value);
+  if (key === "risk") return riskLabels[String(value)] ?? "Não informado";
+  return recommendationText(String(value));
 }
 function subjectLabel(subject:string) {
   if (subject.startsWith("delivery:")) return "Entrega " + subject.slice(9);
   if (subject.startsWith("visit:")) return "Visita " + subject.slice(6);
-  return subject;
+  return "Registro da operação";
 }
 function InputsList({inputs}:{inputs?:Inputs}) {
-  const entries = Object.entries(inputs ?? {});
+  const entries = Object.entries(inputs ?? {}).filter(([key]) => Object.hasOwn(inputLabels, key));
   if (!entries.length) return <p className="text-xs text-slate-500">Entradas indisponíveis.</p>;
   return <dl className="flex flex-wrap gap-x-4 gap-y-1 text-xs">
-    {entries.map(([k,v]) => <div key={k}><dt className="inline text-slate-500">{inputLabels[k] ?? k}: </dt><dd className="inline font-medium">{formatInput(k,v)}</dd></div>)}
+    {entries.map(([k,v]) => <div key={k}><dt className="inline text-slate-500">{inputLabels[k]}: </dt><dd className="inline font-medium">{formatInput(k,v)}</dd></div>)}
   </dl>;
 }
 
@@ -92,14 +93,14 @@ export function RecommendationPanel() {
   function historyRow(r:Decision, current:boolean) {
     const canRecord = current && !r.outcome && ["accept","change"].includes(r.action);
     return <li key={r.id} className="border-t py-2 text-sm">
-      <p>{new Date(r.at).toLocaleString("pt-BR")} · {subjectLabel(r.subject)} · {labels[r.action]} → <strong>{r.selected}</strong></p>
+      <p>{new Date(r.at).toLocaleString("pt-BR")} · {subjectLabel(r.subject)} · {labels[r.action]} → <strong>{recommendationText(r.selected)}</strong></p>
       {r.inputs && <InputsList inputs={r.inputs} />}
       {r.alternatives && r.alternatives.length > 0 &&
-        <p className="text-xs text-slate-600">Alternativas oferecidas: {r.alternatives.map(a => a.resource).join(", ")}</p>}
+        <p className="text-xs text-slate-600">Alternativas oferecidas: {r.alternatives.map(a => recommendationText(a.resource)).join(", ")}</p>}
       {(r.strategy || r.confidence) && <details className="mt-1 text-xs text-slate-600">
         <summary>Detalhes técnicos</summary>
         <p>
-          {r.strategy ? `Estratégia: ${r.strategy}` : ""}
+          {r.strategy ? (/^h3-regras-v\d+$/.test(r.strategy) ? "Regra determinística" : "Estratégia registrada") : ""}
           {r.strategy && r.confidence ? " · " : ""}
           {r.confidence ? `Confiança: ${r.confidence}` : ""}
         </p>
@@ -113,7 +114,7 @@ export function RecommendationPanel() {
   }
 
   return <section className="my-5 rounded-xl border bg-white p-4 text-slate-900" aria-label="Recomendações operacionais">
-    <h2 className="text-lg font-semibold">Recomendações operacionais</h2>
+    <PanelHeader title="Recomendações operacionais" icon="route" className="-mx-4 -mt-4 mb-4" />
     <p className="text-sm">Confira as alternativas antes de decidir.</p>
     <p className="my-2 rounded border border-slate-300 bg-slate-50 p-2 text-sm font-medium">
       Aceitar apenas reserva a sugestão nesta sessão; a doca não é alterada automaticamente.
@@ -162,11 +163,11 @@ export function RecommendationPanel() {
         {!actionable.length && <p className="text-sm">Nenhuma oportunidade com alternativa neste momento.</p>}
         <ul>
           {actionable.map(g => <li key={g.id} className="mt-2 rounded-lg border border-slate-300 p-3">
-            <p className="font-semibold">{g.label}</p>
+            <p className="font-semibold">{recommendationText(g.label)}</p>
             <p className="text-xs text-slate-600">{g.options.length} alternativa(s)</p>
             <InputsList inputs={g.inputs} />
             {g.options.map((o,i) => <div key={o.resource} className="my-2">
-              <p><span className="text-xs uppercase text-slate-500">{i === 0 ? "Sugestão principal" : "Alternativa"}</span> · <strong>{o.resource}</strong> · {o.reason}</p>
+              <p><span className="text-xs uppercase text-slate-500">{i === 0 ? "Sugestão principal" : "Alternativa"}</span> · <strong>{recommendationText(o.resource)}</strong> · {recommendationText(o.reason)}</p>
               <div className="flex flex-wrap gap-2">
                 {(i === 0 ? ["accept","ignore","reject","another"] as const : ["change"] as const).map(a =>
                   <button key={a} disabled={busy} className={button} onClick={() => decide(g,a,o.resource)}>{labels[a]}</button>)}
@@ -179,8 +180,8 @@ export function RecommendationPanel() {
           <p className="text-xs">Restrição atual, não há ação possível. O motivo vale para cada item abaixo.</p>
           <div className="mt-1 max-h-48 overflow-y-auto">
             {Array.from(byReason.entries()).map(([reason,groups]) => <div key={reason} className="mt-2">
-              <p className="text-xs font-medium">{reason} ({groups.length})</p>
-              <p className="text-xs text-slate-500">{groups.map(g => g.label).join(" · ")}</p>
+              <p className="text-xs font-medium">{recommendationText(reason)} ({groups.length})</p>
+              <p className="text-xs text-slate-500">{groups.map(g => recommendationText(g.label)).join(" · ")}</p>
             </div>)}
           </div>
         </div>}

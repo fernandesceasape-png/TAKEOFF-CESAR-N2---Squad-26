@@ -16,9 +16,9 @@ export function OrdersTable({ orders, onRowClick }: OrdersTableProps) {
             <tr className="bg-slate-50 border-b border-slate-200">
               {[
                 "Número do Pedido",
-                "Status",
+                "Situação",
                 "Localização",
-                "Container",
+                "Contêiner",
                 "Entregas",
                 "Peso Total",
                 "",

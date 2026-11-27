@@ -1,5 +1,6 @@
 "use client";
 
+import { PanelHeader } from "@/components/ui/PanelHeader";
 import { useEffect, useRef } from "react";
 import type { Order } from "@/types";
 import { topOrdersByWeight } from "@/lib/stats";
@@ -83,9 +84,9 @@ export function WeightChart({ orders }: WeightChartProps) {
 
   return (
     <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-4">
-      <h3 className="text-sm font-semibold text-slate-800">Peso por Pedido</h3>
-      <p className="text-xs text-slate-400 mb-4">Top pedidos por peso da carga</p>
-      <div style={{ position: "relative", height: chartHeight }}>
+      <PanelHeader title="Peso por Pedido" icon="weight" className="-mx-4 -mt-4 mb-3" />
+      <p className="text-xs text-slate-400 mb-4">Pedidos com maior peso</p>
+      <div className="relative min-w-0 overflow-hidden" style={{ height: chartHeight }}>
         <canvas ref={canvasRef} />
       </div>
     </div>

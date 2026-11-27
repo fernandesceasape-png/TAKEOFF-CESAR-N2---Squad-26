@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { fieldLabel, tableLabel, typeLabel, validationMessage } from "@/lib/dataIssues";
+import { recommendationText } from "@/lib/recommendations";
 import { clsx } from "clsx";
 import { useContainerSuggestions } from "@/hooks/useContainerSuggestions";
 import type { ContainerSuggestion, DataQualityIssue, RecommendationSuspension } from "@/types";
@@ -191,10 +193,10 @@ function SuggestionRow({ suggestion, expanded, onToggle }: SuggestionRowProps) {
       {/* Detalhes expandidos */}
       {expanded && (
         <div className="mt-3 ml-11 space-y-1 border-l-2 border-blue-200 pl-3">
-          {suggestion.reason ? <p className="text-xs text-amber-800">{suggestion.reason}</p> : null}
-          {(suggestion.issues ?? []).map((issue, index) => <p key={index} className="text-xs text-amber-800">{issue.field}: {issue.reason}</p>)}
+          {suggestion.reason ? <p className="text-xs text-amber-800">{recommendationText(suggestion.reason)}</p> : null}
+          {(suggestion.issues ?? []).map((issue, index) => <p key={index} className="text-xs text-amber-800">{fieldLabel(issue.field)}: {validationMessage(issue.reason)}</p>)}
           {candidates.length > 0 ? <p className="text-[10px] font-semibold text-slate-500 uppercase tracking-widest mb-2">
-            Top 3 candidatos
+            Até três candidatos
           </p> : null}
           {candidates.map((c, i) => (
             <div
@@ -231,7 +233,7 @@ function SuspensionNotice({ suspension }: { suspension?: RecommendationSuspensio
   if (!suspension?.active) return null;
   return <div role="alert" className="bg-red-50 border-b border-red-200 px-5 py-3 text-xs text-red-900">
     <p className="font-semibold">Cenário extremo: sugestões automáticas suspensas</p>
-    <p className="mt-1">A situação está fora do modelo. A decisão fica com a coordenação logística{suspension.episodeId ? ` (episódio ${suspension.episodeId})` : ''}.</p>
+    <p className="mt-1">A situação está fora do modelo. A decisão fica com a coordenação logística.</p>
   </div>;
 }
 
@@ -242,8 +244,8 @@ function QualityNotice({ issues }: { issues: DataQualityIssue[] }) {
     <p className="mt-2">Os registros são preservados. As operações que dependem de dados inválidos ficam bloqueadas.</p>
     <ul className="mt-2 max-h-40 overflow-y-auto space-y-2">
       {issues.map((issue, index) => <li key={index}>
-        <strong>{issue.recordId ?? `Registro ${issue.index ?? 'sem índice'}`}</strong>: {issue.reason}
-        <span className="block text-amber-700">{issue.entity} · {issue.field} · {issue.code}</span>
+        <strong>{issue.recordId ?? `Registro ${issue.index ?? 'sem índice'}`}</strong>: {validationMessage(issue.reason)}
+        <span className="block text-amber-700">{tableLabel(issue.entity)} · {fieldLabel(issue.field)} · {typeLabel(issue.code)}</span>
       </li>)}
     </ul>
   </details>;

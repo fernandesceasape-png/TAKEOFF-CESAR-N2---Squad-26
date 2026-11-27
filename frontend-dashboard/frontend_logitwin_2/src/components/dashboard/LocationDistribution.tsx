@@ -1,3 +1,4 @@
+import { PanelHeader } from "@/components/ui/PanelHeader";
 import type { Order } from "@/types";
 import { groupWeightByLocation, formatWeight } from "@/lib/stats";
 
@@ -11,9 +12,7 @@ export function LocationDistribution({ orders }: LocationDistributionProps) {
 
   return (
     <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-4">
-      <h3 className="text-sm font-semibold text-slate-800">
-        Distribuição por Armazém
-      </h3>
+      <PanelHeader title="Distribuição por Armazém" icon="warehouse" className="-mx-4 -mt-4 mb-3" />
       <p className="text-xs text-slate-400 mb-4">Peso acumulado por localização</p>
 
       <div className="space-y-3">

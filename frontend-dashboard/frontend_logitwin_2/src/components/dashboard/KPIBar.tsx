@@ -31,9 +31,9 @@ export function KPIBar({ stats }: KPIBarProps) {
       icon:  <ScaleIcon />,
     },
     {
-      label: "Containers Ativos",
+      label: "Contêineres ativos",
       value: stats.activeContainers,
-      sub:   "containers únicos atribuídos",
+      sub:   "contêineres únicos atribuídos",
       color: "amber",
       icon:  <ContainerIcon />,
     },

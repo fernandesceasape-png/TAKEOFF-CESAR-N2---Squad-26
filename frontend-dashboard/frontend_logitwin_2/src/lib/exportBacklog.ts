@@ -25,7 +25,7 @@ function toBacklogRow(order: Order): BacklogRow {
   const level = getPendingAlertLevel(order);
   const labelMap = {
     critical:    "CRITICO (>30d)",
-    approaching: "AGING (15-29d)",
+    approaching: "Tempo em aberto (15-29d)",
     warning:     "ATENCAO (7-14d)",
     none:        "OK",
   };
@@ -33,7 +33,7 @@ function toBacklogRow(order: Order): BacklogRow {
   return {
     pedido:      order.orderNumber,
     cliente:     "—",
-    status:      order.status,
+    status:      { "in-transit": "Em trânsito", delivered: "Entregue", pending: "Pendente" }[order.status],
     diasParado:  getPendingDays(order),
     nivel:       labelMap[level],
     peso:        formatWeight(order.totalWeight),
@@ -69,7 +69,7 @@ export function exportBacklogCSV(orders: Order[]) {
   const headers = [
     "Pedido", "Cliente", "Status", "Dias Parado",
     "Nivel", "Peso Total", "Entregas", "Localizacao",
-    "Container", "Criado Em",
+    "Contêiner", "Criado Em",
   ];
 
   const csv = [
@@ -82,7 +82,7 @@ export function exportBacklogCSV(orders: Order[]) {
   ].join("\n");
 
   const ts = new Date().toISOString().slice(0, 10);
-  downloadFile(`﻿${csv}`, `logitwin-backlog-${ts}.csv`, "text/csv;charset=utf-8");
+  downloadFile(`﻿${csv}`, `logitwin-pendencias-${ts}.csv`, "text/csv;charset=utf-8");
 }
 
 export function exportBacklogPDF(orders: Order[]) {
@@ -93,7 +93,7 @@ export function exportBacklogPDF(orders: Order[]) {
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<title>Relatório de Backlog — LogiTwin</title>
+<title>Relatório de pendências — LogiTwin</title>
 <style>
   @page { size: A4 landscape; margin: 1.2cm; }
   * { box-sizing: border-box; }
@@ -125,7 +125,7 @@ export function exportBacklogPDF(orders: Order[]) {
 <body>
 <header>
   <div>
-    <h1>LogiTwin · Relatório de Backlog</h1>
+    <h1>LogiTwin · Relatório de pendências</h1>
     <div class="subtitle">Conformidade ITIL · Auditoria de Pedidos Pendentes</div>
   </div>
   <div class="meta">
@@ -141,8 +141,8 @@ export function exportBacklogPDF(orders: Order[]) {
     <div class="kpi-value">${rows.filter(r => r.nivel.startsWith("CRITICO")).length}</div>
   </div>
   <div class="kpi">
-    <div class="kpi-label">Aging (15–29d)</div>
-    <div class="kpi-value">${rows.filter(r => r.nivel.startsWith("AGING")).length}</div>
+    <div class="kpi-label">Tempo em aberto (15–29d)</div>
+    <div class="kpi-value">${rows.filter(r => r.nivel.startsWith("Tempo em aberto")).length}</div>
   </div>
   <div class="kpi">
     <div class="kpi-label">Atenção (7–14d)</div>
@@ -159,16 +159,16 @@ export function exportBacklogPDF(orders: Order[]) {
 <tr>
   <th>Pedido</th><th>Status</th><th>Dias</th><th>Nível</th>
   <th>Peso</th><th>Entregas</th><th>Localização</th>
-  <th>Container</th><th>Criado em</th>
+  <th>Contêiner</th><th>Criado em</th>
 </tr>
 </thead>
 <tbody>
 ${rows.map(r => {
   const cssClass = r.nivel.startsWith("CRITICO") ? "critical"
-    : r.nivel.startsWith("AGING") ? "approaching"
+    : r.nivel.startsWith("Tempo em aberto") ? "approaching"
     : r.nivel.startsWith("ATENCAO") ? "warning" : "";
   const tagClass = r.nivel.startsWith("CRITICO") ? "nivel-critical"
-    : r.nivel.startsWith("AGING") ? "nivel-approaching"
+    : r.nivel.startsWith("Tempo em aberto") ? "nivel-approaching"
     : r.nivel.startsWith("ATENCAO") ? "nivel-warning" : "nivel-none";
   return `<tr class="${cssClass}">
     <td><strong>${r.pedido}</strong></td>
@@ -192,7 +192,7 @@ ${rows.map(r => {
 </div>
 
 <footer>
-  <span>LogiTwin Dashboard · Documento gerado automaticamente</span>
+  <span>Painel LogiTwin · Documento gerado automaticamente</span>
   <span>Relatório de auditoria — Conformidade com padrões ITIL</span>
 </footer>
 

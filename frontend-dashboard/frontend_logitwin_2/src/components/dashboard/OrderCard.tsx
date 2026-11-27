@@ -44,7 +44,7 @@ export function OrderCard({ order, onClick }: OrderCardProps) {
           {alertLevel === "critical"
             ? `CRITICO — Pendente há ${pendingDays} dias`
             : alertLevel === "approaching"
-              ? `AGING — ${pendingDays} dias (faltam ${30 - pendingDays} para crítico)`
+              ? `Tempo em aberto — ${pendingDays} dias (faltam ${30 - pendingDays} para crítico)`
               : `ATENCAO — Pendente há ${pendingDays} dias`}
         </div>
       )}
@@ -108,12 +108,12 @@ export function OrderCard({ order, onClick }: OrderCardProps) {
           </Metric>
 
           {/* Container — destaque visual */}
-          <Metric label="Container" className="col-span-2">
+          <Metric label="Contêiner" className="col-span-2">
             <div className="mt-1">
               {order.primaryContainer ? (
                 <ContainerBadge id={order.primaryContainer} />
               ) : (
-                <span className="text-sm text-slate-300">Sem container atribuído</span>
+                <span className="text-sm text-slate-300">Sem contêiner atribuído</span>
               )}
             </div>
           </Metric>

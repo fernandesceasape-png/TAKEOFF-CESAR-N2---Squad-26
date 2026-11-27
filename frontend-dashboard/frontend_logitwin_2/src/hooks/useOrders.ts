@@ -53,7 +53,7 @@ export function useOrders(): UseOrdersReturn {
       setLastUpdated(new Date());
     } catch (err) {
       const message = err instanceof Error ? err.message : "Erro desconhecido";
-      setError(message);
+      setError('Não foi possível consultar os pedidos. Tente novamente.');
       console.error("[useOrders]", message);
     } finally {
       if (!silent) setLoading(false);

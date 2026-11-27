@@ -118,7 +118,7 @@ export function OrderDetailModal({ order, onClose }: OrderDetailModalProps) {
               </span>
               <p className="text-xs mt-0.5 opacity-80">
                 {alertLevel === "critical"
-                  ? "Este pedido está parado há mais de 30 dias. Contate o responsável e verifique o container."
+                  ? "Este pedido está parado há mais de 30 dias. Contate o responsável e verifique o contêiner."
                   : "Este pedido está aguardando há mais de uma semana. Considere acompanhar sua evolução."}
               </p>
             </div>
@@ -137,7 +137,7 @@ export function OrderDetailModal({ order, onClose }: OrderDetailModalProps) {
 
           {/* ── Container ────────────────────────────────────────────── */}
           <section>
-            <SectionTitle icon="container" label="Container" />
+            <SectionTitle icon="container" label="Contêiner" />
             {order.primaryContainer ? (
               <div className="mt-2 inline-flex items-center gap-2 bg-slate-900 text-blue-300 font-mono text-sm px-4 py-2 rounded-xl border border-blue-900/40">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
@@ -150,7 +150,7 @@ export function OrderDetailModal({ order, onClose }: OrderDetailModalProps) {
                 {order.primaryContainer}
               </div>
             ) : (
-              <p className="mt-2 text-sm text-slate-400 italic">Nenhum container atribuído a este pedido.</p>
+              <p className="mt-2 text-sm text-slate-400 italic">Nenhum contêiner atribuído a este pedido.</p>
             )}
           </section>
 
@@ -161,7 +161,7 @@ export function OrderDetailModal({ order, onClose }: OrderDetailModalProps) {
               <table className="w-full text-sm">
                 <thead>
                   <tr className="bg-slate-50 border-b border-slate-200">
-                    {["ID Entrega", "Material", "Local", "Container", "Peso"].map(h => (
+                    {["ID Entrega", "Material", "Local", "Contêiner", "Peso"].map(h => (
                       <th key={h} className="px-3 py-2 text-left text-[10px] font-bold text-slate-500 uppercase tracking-wider whitespace-nowrap">
                         {h}
                       </th>

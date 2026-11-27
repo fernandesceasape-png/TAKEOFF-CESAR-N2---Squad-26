@@ -1,5 +1,6 @@
 "use client";
 
+import { PanelHeader } from "@/components/ui/PanelHeader";
 import { clsx } from "clsx";
 import { useSapSync } from "@/hooks/useSapSync";
 import type { SapTableStatus } from "@/types";
@@ -10,6 +11,7 @@ export function SapSyncPanel() {
   if (loading && !status) {
     return (
       <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+        <PanelHeader icon="database" title="Integração SAP" className="-mx-5 -mt-5 mb-4" />
         <div className="flex items-center gap-2 text-sm text-slate-400">
           <span className="w-2 h-2 rounded-full bg-slate-300 animate-pulse" />
           Consultando SAP simulado…
@@ -21,6 +23,7 @@ export function SapSyncPanel() {
   if (error || !status) {
     return (
       <div className="bg-red-50 border border-red-200 rounded-2xl p-5">
+        <PanelHeader icon="database" title="Integração SAP" className="-mx-5 -mt-5 mb-4" />
         <div className="flex items-start justify-between gap-3">
           <div>
             <p className="text-sm font-semibold text-red-700">
@@ -52,21 +55,7 @@ export function SapSyncPanel() {
 
   return (
     <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-      {/* Cabeçalho */}
-      <div className="flex items-center justify-between px-5 py-4 bg-gradient-to-r from-slate-900 to-slate-800 text-white">
-        <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-lg bg-blue-600/20 border border-blue-500/30 flex items-center justify-center">
-            <SapIcon />
-          </div>
-          <div>
-            <p className="text-[10px] font-semibold text-slate-400 uppercase tracking-widest">
-              Integração ERP · SAP simulado
-            </p>
-            <p className="text-sm font-semibold">
-              {connection.system} · cliente {connection.client} · dados de demonstração
-            </p>
-          </div>
-        </div>
+      <PanelHeader icon="database" title="Integração SAP">
         <div className="flex items-center gap-2 px-2.5 py-1 bg-white/5 border border-white/10 rounded-full">
           <span className={clsx("w-2 h-2 rounded-full animate-pulse", dotClass)} />
           <span className="text-[10px] font-bold uppercase tracking-wider text-slate-200">
@@ -74,13 +63,14 @@ export function SapSyncPanel() {
              connection.status === "degraded"  ? "Degradado" : "Desconectado"}
           </span>
         </div>
-      </div>
+      </PanelHeader>
+      <p className="px-5 py-2 text-xs text-slate-600">{connection.system} · cliente {connection.client} · dados de demonstração</p>
 
       {/* Métricas globais */}
       <div className="grid grid-cols-3 divide-x divide-slate-100 border-b border-slate-100">
-        <Metric label="Host simulado" value={connection.host} mono />
+        <Metric label="Servidor simulado" value={connection.host} mono />
         <Metric label="Latência simulada" value={`${connection.avgLatencyMs} ms`} />
-        <Metric label="Última sync simulada" value={lastSyncStr} mono />
+        <Metric label="Última sincronização simulada" value={lastSyncStr} mono />
       </div>
 
       {/* Tabelas SAP */}
@@ -127,8 +117,7 @@ function TableRow({ table }: { table: SapTableStatus }) {
       <div className="flex items-center gap-3 min-w-0">
         <span className={clsx("w-1.5 h-1.5 rounded-full flex-shrink-0", dot)} />
         <div className="min-w-0">
-          <span className="font-mono text-xs font-bold text-slate-800">{table.name}</span>
-          <span className="text-[11px] text-slate-500 ml-2">{table.description}</span>
+          <span className="text-xs font-semibold text-slate-700">{table.description.replace(/Containers/gi, "Contêineres")}</span>
         </div>
       </div>
       <div className="flex items-center gap-4 text-[11px] flex-shrink-0">
@@ -138,16 +127,5 @@ function TableRow({ table }: { table: SapTableStatus }) {
         <span className="font-mono text-slate-400">{table.latencyMs}ms</span>
       </div>
     </div>
-  );
-}
-
-function SapIcon() {
-  return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
-      stroke="#60a5fa" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-      <ellipse cx="12" cy="5" rx="9" ry="3"/>
-      <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/>
-      <path d="M3 12c0 1.66 4 3 9 3s9-1.34 9-3"/>
-    </svg>
   );
 }

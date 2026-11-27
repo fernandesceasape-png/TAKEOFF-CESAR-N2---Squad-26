@@ -2,9 +2,8 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title:       "LogiTwin — Central de Logística",
+  title:       "LogiTwin",
   description: "Rastreamento logístico em tempo real com dados SAP",
-  icons:       { icon: "/favicon.ico" },
 };
 
 export default function RootLayout({

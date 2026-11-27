@@ -31,6 +31,17 @@ const WARNING_PATTERNS: ReadonlyArray<readonly [RecommendationWarningKind, RegEx
   ["allocation", /sem confirma[çc][ãa]o de carregamento/i],
 ];
 
+// A tradução é apenas visual. Identificadores de recursos e decisões seguem intactos na API.
+export function recommendationText(text: string): string {
+  return text
+    .replace(/quarentena(?: P2| \(P2\))/gi, "quarentena")
+    .replace(/decisões da P8(?: nesta sessão)?/gi, "decisões desta sessão")
+    .replace(/GATE_(\d+)/g, "Doca $1")
+    .replace(/Entrega em loading/g, "Entrega em carregamento")
+    .replace(/Entrega em completed/g, "Entrega liberada")
+    .replace(/fora do grid/g, "fora da grade");
+}
+
 export function recommendationWarningKind(message: string): RecommendationWarningKind {
   const rule = WARNING_PATTERNS.find(([, pattern]) => pattern.test(message));
   return rule ? rule[0] : "other";
