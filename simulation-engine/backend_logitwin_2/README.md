@@ -94,7 +94,7 @@ Repetindo o bloco, os eventos (tipo, gate, `visitId`, `queueSize`, `waitMinutes`
 
 ## Validação de dados — P2
 
-O backend valida a fonte operacional antes de usá-la nos pedidos, no simulador e nas recomendações. Consulte o [contrato v1.0.0](../../documentacao/api-contracts/operational-data-v1.md) e a [auditoria das amostras](../../documentacao/qualidade-dados/auditoria-fixtures-p2.md).
+O backend valida a fonte operacional antes de usá-la nos pedidos, no simulador e nas recomendações. Consulte o [contrato v1.0.0](../../documentacao/api-contracts/operational-data-v1.md) e a [auditoria das amostras](../../documentacao/api-contracts/auditoria-fixtures-p2.md).
 
 - `GET /data-quality`: lista registros inconsistentes, campos, motivos e operações bloqueadas.
 - `npm test`: testes de dados, fórmula, riscos, HTTP e SSE; servidor temporário em loopback.
