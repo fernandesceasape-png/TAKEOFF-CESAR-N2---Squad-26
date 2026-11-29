@@ -80,3 +80,15 @@ test('plano nunca passa da folga nem repete contêiner', () => {
   }
   assert.ok(Math.abs(7.9 - plan.allocations.reduce((total, a) => total + a.quantityTon, 0)) <= 0.001 + 1e-12);
 });
+
+test('dump versionado: a entrega 0080099921 (7 t, SUAPE_P1) recebe o plano dividido de demonstração', () => {
+  const state = getOperationalState();
+  state.source.status = 'healthy';
+  const group = buildRecommendations(state, { active: false }, []).groups.find(g => g.id === 'delivery:0080099921');
+  assert.equal(group.options.length, 1);
+  const [plan] = group.options;
+  assert.equal(plan.split, true);
+  assert.deepEqual(plan.allocations, [{ resource: 'CONT_998878', quantityTon: 6.5 }, { resource: 'CONT_100163', quantityTon: 0.5 }]);
+  assert.match(plan.reason, /Plano dividido: 6\.5 t em CONT_998878 e 0\.5 t em CONT_100163/);
+});
+
