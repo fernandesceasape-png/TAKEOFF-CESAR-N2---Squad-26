@@ -61,8 +61,9 @@ test('contêiner exige mesma unidade, local válido, disponibilidade e capacidad
   assert.ok(candidates().some(o => o.resource === 'CONT_998878' && /mesma unidade/.test(o.reason) && !/material/.test(o.reason)));
   // Carga ainda não chegou: nada a conferir antes da saída.
   assert.ok(!run().warnings.some(w => w.includes('CONT_998878')));
+  // P10: 20 t não cabe sozinha nem somando as folgas (6,5 t + 1,5 t): sem plano, e o motivo diz quanto falta.
   item.lfimg=20; assert.equal(candidates().length,0);
-  assert.match(run().groups.find(g => g.id === 'delivery:'+item.vbeln_delivery).reason,/sem capacidade útil/);
+  assert.match(run().groups.find(g => g.id === 'delivery:'+item.vbeln_delivery).reason,/faltam 12 t/);
   item.lfimg=1;
   item.werks='SUAPE_P5'; assert.equal(candidates().length,0);
   assert.match(run().groups.find(g => g.id === 'delivery:'+item.vbeln_delivery).reason,/de outra unidade/);

@@ -6,6 +6,7 @@ const { parameters } = require('./operationalParametersService');
 const { getOperationalState } = require('./operationalStateService');
 const { getRecommendationSuspension, getRiskState } = require('./riskMonitorService');
 const { FORECAST_CAUSE } = require('./riskAlertService');
+const { planSplit } = require('./splitPlanService');
 
 const STRATEGY = 'h3-regras-v3';
 const AVAILABLE = ['not_arrived', 'queued'];
@@ -17,10 +18,16 @@ function fingerprint(value) {
 
 // Regra única de reserva da P8, reutilizada por /containers/suggestions.
 // accept/change sem desfecho reservam; alocação de entrega concluída segue reservada na sessão.
+// P10: um plano dividido reserva todos os seus contêineres (`resources`); registros antigos reservam só `selected`.
 function reservedResources(records, sessionId) {
   return new Set(records.filter(r => r.sessionId === sessionId && ['accept','change'].includes(r.action) &&
-    (!r.outcome || (r.subject.startsWith('delivery:') && r.outcome === 'completed'))).map(r => r.selected));
+    (!r.outcome || (r.subject.startsWith('delivery:') && r.outcome === 'completed'))).flatMap(r => r.resources ?? [r.selected]));
 }
+
+// Contêineres (ou docas) de uma opção: a opção simples tem um; o plano dividido tem vários.
+const optionResources = option => option.allocations?.map(a => a.resource) ?? [option.resource];
+// Identificador da opção na decisão: `id` quando existe (plano), senão o próprio recurso.
+const optionId = option => option.id ?? option.resource;
 
 // Previsão P7 lida no servidor no mesmo instante síncrono do snapshot: docas com alerta de antecedência
 // do SLA-2 aberto e ainda não vencido. Risco de outra sessão ou de outro tick é descartado.
@@ -33,6 +40,26 @@ function serverForecast(state, risk) {
 }
 
 function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
+
+// Toneladas para o texto: no máximo 3 casas, sem zeros à direita.
+const ton = n => Number(n.toFixed(3)) + ' t';
+
+// P10: opção que divide a carga entre vários contêineres. O `id` é estável (contêineres em ordem alfabética);
+// `resource` lista na ordem da alocação, e `distance` é a maior entre os contêineres do plano.
+function splitOption(plan, candidates) {
+  const byId = new Map(candidates.map(c => [c.resource, c]));
+  const names = plan.allocations.map(a => a.resource);
+  const detail = plan.allocations.map(a => ton(a.quantityTon) + ' em ' + a.resource);
+  const list = detail.length > 1 ? detail.slice(0, -1).join(', ') + ' e ' + detail[detail.length - 1] : detail[0];
+  return {
+    id: 'plan:' + [...names].sort().join('+'),
+    resource: names.join(' + '),
+    split: true,
+    allocations: plan.allocations.map(a => ({ ...a })),
+    distance: Math.max(...names.map(name => byId.get(name).distance)),
+    reason: 'Plano dividido: ' + list + '.',
+  };
+}
 
 // O risco atual das docas vem de classifyRisk (riskService) pelo snapshot operacional.
 // A previsão opcional pertence ao servidor e só é válida para o mesmo snapshot.
@@ -56,7 +83,7 @@ function buildRecommendations(state, suspension, records = [], forecast = null, 
     const previous = current.filter(r => r.subject === id);
     if (previous.some(r => r.action !== 'another')) return;
     const skipped = new Set(previous.map(r => r.selected));
-    const choices = blocked ? [] : options.filter(c => !reserved.has(c.resource) && !skipped.has(c.resource));
+    const choices = blocked ? [] : options.filter(c => !optionResources(c).some(r => reserved.has(r)) && !skipped.has(optionId(c)));
     const version = fingerprint([state.sessionId,id,inputs,choices,previous.length]);
     const emptyReason = options.length ? 'Alternativas viáveis já reservadas ou descartadas nesta sessão.' : reason;
     groups.push({ id, label, inputs, options: choices, version, reason: blocked || (choices.length ? null : emptyReason) });
@@ -96,8 +123,8 @@ function buildRecommendations(state, suspension, records = [], forecast = null, 
     else if (!AVAILABLE.includes(status)) reason = 'Entrega em ' + (status ?? 'estado desconhecido') + '; alocação só antes do carregamento.';
     else if (!parameters.warehouseGrid[item.lgort]) reason = 'Local da entrega (' + item.lgort + ') fora do grid do armazém.';
     else {
-      const rejected = { quarantine:0, status:0, unit:0, location:0, capacity:0 };
-      let bestFree = null;
+      const rejected = { quarantine:0, status:0, unit:0, location:0, capacity:0, reserved:0 };
+      const everything = [], available = [];
       for (const c of containers) {
         const unit = c.record;
         const loaded = validItems.get(unit?.vbeln_delivery);
@@ -108,24 +135,37 @@ function buildRecommendations(state, suspension, records = [], forecast = null, 
         const from = parameters.warehouseGrid[item.lgort], to = parameters.warehouseGrid[loaded.lgort];
         if (!to) { rejected.location++; continue; }
         const free = parameters.containerCapacityTon[unit.vhilm] - unit.brgew;
-        if (!Number.isFinite(free) || free < item.lfimg) {
-          rejected.capacity++;
-          if (Number.isFinite(free)) bestFree = Math.max(bestFree ?? free, free);
-          continue;
-        }
-        const distance = Math.hypot(from.x-to.x, from.y-to.y);
-        options.push({ resource:c.id, distance,
-          reason: free.toFixed(1) + ' t livres; mesma unidade; deslocamento de ' + distance.toFixed(1) + ' unidades.' });
+        if (!Number.isFinite(free) || free <= 0) { rejected.capacity++; continue; }
+        const candidate = { resource:c.id, free, distance:Math.hypot(from.x-to.x, from.y-to.y) };
+        everything.push(candidate);
+        if (reserved.has(c.id)) { rejected.reserved++; continue; }
+        available.push(candidate);
       }
-      const parts = [];
-      if (rejected.capacity) parts.push(plural(rejected.capacity,'sem capacidade útil','sem capacidade útil') +
-        (bestFree !== null ? ' (maior folga ' + Math.max(0, bestFree).toFixed(1) + ' t)' : ''));
-      if (rejected.unit) parts.push(plural(rejected.unit,'de outra unidade','de outra unidade'));
-      if (rejected.status) parts.push(plural(rejected.status,'já em carregamento ou concluído','já em carregamento ou concluídos'));
-      if (rejected.location) parts.push(plural(rejected.location,'com local fora do grid','com local fora do grid'));
-      if (rejected.quarantine) parts.push(plural(rejected.quarantine,'em quarentena P2','em quarentena P2'));
-      reason = 'Nenhum contêiner viável para ' + item.lfimg + ' t em ' + item.werks + ': ' +
-        (parts.length ? parts.join('; ') : 'nenhum contêiner cadastrado') + '.';
+      // P10: cabe em um contêiner → opções simples (como na P8); não cabe → um plano dividido; não fecha → motivo.
+      const plan = planSplit(item.lfimg, available);
+      if (plan.kind === 'single') {
+        for (const o of plan.options) {
+          options.push({ id:o.resource, resource:o.resource, split:false, allocations:[{ resource:o.resource, quantityTon:o.quantityTon }],
+            distance:o.distance, reason: o.freeTon.toFixed(1) + ' t livres; mesma unidade; deslocamento de ' + o.distance.toFixed(1) + ' unidades.' });
+        }
+      } else if (plan.kind === 'split') {
+        options.push(splitOption(plan, available));
+      } else if (rejected.reserved > 0 && ['single','split'].includes(planSplit(item.lfimg, everything).kind)) {
+        reason = 'Alternativas viáveis já reservadas ou descartadas nesta sessão.';
+      } else {
+        const parts = [];
+        if (rejected.capacity) parts.push(plural(rejected.capacity,'sem capacidade útil','sem capacidade útil'));
+        if (rejected.unit) parts.push(plural(rejected.unit,'de outra unidade','de outra unidade'));
+        if (rejected.status) parts.push(plural(rejected.status,'já em carregamento ou concluído','já em carregamento ou concluídos'));
+        if (rejected.location) parts.push(plural(rejected.location,'com local fora do grid','com local fora do grid'));
+        if (rejected.quarantine) parts.push(plural(rejected.quarantine,'em quarentena P2','em quarentena P2'));
+        if (rejected.reserved) parts.push(plural(rejected.reserved,'já reservado','já reservados'));
+        reason = available.length > 0 && plan.kind === 'insufficient'
+          ? 'Nenhum plano para ' + item.lfimg + ' t em ' + item.werks + ': faltam ' + ton(plan.missingTon) + ', mesmo somando ' +
+            ton(plan.totalFreeTon) + ' livres em ' + plural(available.length,'contêiner','contêineres') + (parts.length ? '; ' + parts.join('; ') : '') + '.'
+          : 'Nenhum contêiner viável para ' + item.lfimg + ' t em ' + item.werks + ': ' +
+            (parts.length ? parts.join('; ') : 'nenhum contêiner cadastrado') + '.';
+      }
     }
     options.sort((a,b) => a.distance-b.distance || a.resource.localeCompare(b.resource));
     offer('delivery:'+entry.id, 'Alocação da entrega '+entry.id, item ? {weight:item.lfimg, material:item.matnr, unit:item.werks, location:item.lgort} : {}, options, reason);
@@ -167,4 +207,4 @@ function createRecommendationEvaluator({
   };
 }
 const recommendations = createRecommendationEvaluator();
-module.exports = { buildRecommendations, recommendations, createRecommendationEvaluator, serverForecast, reservedResources };
+module.exports = { buildRecommendations, recommendations, createRecommendationEvaluator, serverForecast, reservedResources, optionResources, optionId };

@@ -2,7 +2,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { randomUUID } = require('node:crypto');
 const { writeJsonAtomic } = require('./storageService');
-const { recommendations, reservedResources } = require('./recommendationService');
+const { recommendations, reservedResources, optionResources, optionId } = require('./recommendationService');
 const { getOperationalState } = require('./operationalStateService');
 
 // Variável de ambiente permite que os testes HTTP usem arquivo temporário sem tocar o histórico real.
@@ -19,7 +19,8 @@ function createWorkflow({file = DEFAULT_FILE, evaluate = recommendations} = {}) 
       const rows = JSON.parse(fs.readFileSync(file,'utf8'));
       if (!Array.isArray(rows) || rows.length > 500 || !rows.every(r => r && typeof r.id === 'string' &&
         typeof r.sessionId === 'string' && typeof r.subject === 'string' && typeof r.selected === 'string' &&
-        actions.includes(r.action) && (r.outcome === null || outcomes.includes(r.outcome)))) throw Error();
+        actions.includes(r.action) && (r.outcome === null || outcomes.includes(r.outcome)) &&
+        (r.resources === undefined || (Array.isArray(r.resources) && r.resources.every(x => typeof x === 'string'))))) throw Error();
       return rows;
     } catch (e) {
       if (e.code === 'ENOENT') return [];
@@ -41,14 +42,15 @@ function createWorkflow({file = DEFAULT_FILE, evaluate = recommendations} = {}) 
     const rows = read();
     const view = evaluate(rows);
     const group = view.groups.find(g => g.id === body.subject);
-    const option = group?.options.find(o => o.resource === body.selected);
+    // `selected` pode ser o id da opção (plano dividido) ou o recurso, como o painel envia hoje.
+    const option = group?.options.find(o => optionId(o) === body.selected || o.resource === body.selected);
     if (view.blocked || view.sessionId !== body.sessionId || group?.version !== body.version || !option)
       throw error(409,'Estado alterado. Atualize e revise as alternativas.');
-    const selectsAlternative = group.options[0].resource !== body.selected;
+    const selectsAlternative = optionId(group.options[0]) !== optionId(option);
     if (selectsAlternative !== (body.action === 'change'))
       throw error(400,'Use alterar para selecionar uma alternativa à primeira sugestão.');
     if (rows.length >= 500) throw error(503,'Histórico cheio. Arquive as decisões antes de continuar.');
-    const row = {id:randomUUID(),sessionId:view.sessionId,subject:group.id,action:body.action,selected:option.resource,
+    const row = {id:randomUUID(),sessionId:view.sessionId,subject:group.id,action:body.action,selected:optionId(option),resources:optionResources(option),
       strategy:view.strategy,inputs:group.inputs,alternatives:group.options,confidence:view.confidence,
       version:group.version,at:new Date().toISOString(),outcome:null};
     save([...rows,row]);
