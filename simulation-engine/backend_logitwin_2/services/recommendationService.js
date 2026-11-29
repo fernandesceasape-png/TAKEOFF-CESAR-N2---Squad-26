@@ -85,7 +85,7 @@ function buildRecommendations(state, suspension, records = [], forecast = null, 
     warnings.push(r.selected + ': alocação aceita para ' + r.subject.slice(9) + ', sem confirmação de carregamento. Conferir antes da saída.');
   }
 
-  // Política conservadora do MVP: mesmo material (matnr) e mesma unidade (werks), capacidade útil, local válido,
+  // Política do MVP (P10): mesma unidade (werks), material livre (matnr), capacidade útil, local válido,
   // estado anterior ao carregamento e aprovação P2. Entrega sem candidato informa o filtro que eliminou cada contêiner.
   for (const entry of items.filter(e => !assigned.has(e.id))) {
     const item = validItems.get(entry.id);
@@ -96,7 +96,7 @@ function buildRecommendations(state, suspension, records = [], forecast = null, 
     else if (!AVAILABLE.includes(status)) reason = 'Entrega em ' + (status ?? 'estado desconhecido') + '; alocação só antes do carregamento.';
     else if (!parameters.warehouseGrid[item.lgort]) reason = 'Local da entrega (' + item.lgort + ') fora do grid do armazém.';
     else {
-      const rejected = { quarantine:0, status:0, unit:0, material:0, location:0, capacity:0 };
+      const rejected = { quarantine:0, status:0, unit:0, location:0, capacity:0 };
       let bestFree = null;
       for (const c of containers) {
         const unit = c.record;
@@ -105,7 +105,6 @@ function buildRecommendations(state, suspension, records = [], forecast = null, 
         if (!canUse(c,'recommendation') || !loaded || !op?.eligibleForRecommendation) { rejected.quarantine++; continue; }
         if (!AVAILABLE.includes(op.status)) { rejected.status++; continue; }
         if (loaded.werks !== item.werks) { rejected.unit++; continue; }
-        if (loaded.matnr !== item.matnr) { rejected.material++; continue; }
         const from = parameters.warehouseGrid[item.lgort], to = parameters.warehouseGrid[loaded.lgort];
         if (!to) { rejected.location++; continue; }
         const free = parameters.containerCapacityTon[unit.vhilm] - unit.brgew;
@@ -116,12 +115,11 @@ function buildRecommendations(state, suspension, records = [], forecast = null, 
         }
         const distance = Math.hypot(from.x-to.x, from.y-to.y);
         options.push({ resource:c.id, distance,
-          reason: free.toFixed(1) + ' t livres; mesmo material e unidade; deslocamento de ' + distance.toFixed(1) + ' unidades.' });
+          reason: free.toFixed(1) + ' t livres; mesma unidade; deslocamento de ' + distance.toFixed(1) + ' unidades.' });
       }
       const parts = [];
       if (rejected.capacity) parts.push(plural(rejected.capacity,'sem capacidade útil','sem capacidade útil') +
         (bestFree !== null ? ' (maior folga ' + Math.max(0, bestFree).toFixed(1) + ' t)' : ''));
-      if (rejected.material) parts.push(plural(rejected.material,'de outro material','de outro material'));
       if (rejected.unit) parts.push(plural(rejected.unit,'de outra unidade','de outra unidade'));
       if (rejected.status) parts.push(plural(rejected.status,'já em carregamento ou concluído','já em carregamento ou concluídos'));
       if (rejected.location) parts.push(plural(rejected.location,'com local fora do grid','com local fora do grid'));
