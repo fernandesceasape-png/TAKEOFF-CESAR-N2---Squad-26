@@ -43,7 +43,7 @@ const riskAppearance: Record<RiskLevel, { label: string; badge: string; border: 
 
 export function SimulationPanel({ visible = true }: { visible?: boolean }) {
   const { gates, notices, config, connection, retry, alertLatencies, reportAlertVisible,
-    operations, health, queryError, streamError } = useSimulation();
+    operations, health, queryError, streamError } = useSimulation(visible);
   const criticalCount = gates.filter((gate) => gate.riskLevel === "high").length;
   const unavailableCount = gates.filter((gate) => gate.status === "unavailable").length;
 

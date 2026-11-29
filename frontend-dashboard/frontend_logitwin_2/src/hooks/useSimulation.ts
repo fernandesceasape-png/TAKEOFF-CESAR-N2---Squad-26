@@ -9,7 +9,7 @@ import type { AlertLatencySample, SimulationConfig, SimulationEvent, SimulationN
 const API_URL = (process.env.NEXT_PUBLIC_SIMULATION_API_URL || 'http://localhost:3001').replace(/\/$/, '');
 const MAX_PENDING_ALERTS = 200;
 
-export function useSimulation() {
+export function useSimulation(trackingEnabled = true) {
   const [state, setState] = useState(initialSimulationState);
   const [config, setConfig] = useState<SimulationConfig | null>(null);
   const [operations, setOperations] = useState<OperationalSnapshot | null>(null);
@@ -22,7 +22,23 @@ export function useSimulation() {
   const [connection, setConnection] = useState<ConnectionState>('connecting');
   const [alertLatencies, setAlertLatencies] = useState<AlertLatencySample[]>([]);
   const pendingAlerts = useRef(new Map<string, { emittedAt: number; receivedAt: number }>());
+  const alertTracking = useRef(trackingEnabled);
   const [attempt, setAttempt] = useState(0);
+
+  // O painel continua montado quando outra aba está aberta. Nesse intervalo o alerta não
+  // está na tela, então ele não pode entrar na medição de tempo até aparecer.
+  useEffect(() => {
+    alertTracking.current = trackingEnabled;
+    if (!trackingEnabled) pendingAlerts.current.clear();
+  }, [trackingEnabled]);
+
+  useEffect(() => {
+    const clearWhenHidden = () => {
+      if (document.visibilityState !== 'visible') pendingAlerts.current.clear();
+    };
+    document.addEventListener('visibilitychange', clearWhenHidden);
+    return () => document.removeEventListener('visibilitychange', clearWhenHidden);
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -101,7 +117,7 @@ export function useSimulation() {
         const live = emittedAt >= streamOpenedAt;
         if (!reconciler.current.observeEvent(event, live)) return;
         if (event.eventType === 'simulation.reset') pendingAlerts.current.clear();
-        if (emittedAt >= streamOpenedAt && document.visibilityState === 'visible'
+        if (emittedAt >= streamOpenedAt && alertTracking.current && document.visibilityState === 'visible'
           && (event.eventType === 'gate.unavailable' || event.eventType === 'queue.surge' || event.riskLevel === 'high')) {
           pendingAlerts.current.set(event.eventId, { emittedAt, receivedAt: Date.now() });
           if (pendingAlerts.current.size > MAX_PENDING_ALERTS) pendingAlerts.current.delete(pendingAlerts.current.keys().next().value!);
@@ -135,6 +151,9 @@ export function useSimulation() {
     const pending = pendingAlerts.current.get(notice.id);
     if (!pending) return;
     pendingAlerts.current.delete(notice.id);
+    // Se a aba/painel foi escondido antes da pintura, o tempo até "aparecer" seria o tempo
+    // parado fora da tela. Descarta a amostra em vez de registrar um falso acima da meta.
+    if (!alertTracking.current || document.visibilityState !== 'visible') return;
     const sample = { eventId: notice.id, transportMs: pending.receivedAt - pending.emittedAt, visibleMs: Date.now() - pending.emittedAt };
     console.info(`[latência] ${sample.eventId} alerta visível em ${sample.visibleMs} ms (transporte ${sample.transportMs} ms)`);
     setAlertLatencies(previous => [...previous, sample].slice(-50));

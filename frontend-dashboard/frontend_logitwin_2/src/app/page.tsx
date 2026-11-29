@@ -16,6 +16,7 @@ import { OrderDetailModal } from "@/components/dashboard/OrderDetailModal";
 import { SapSyncPanel } from "@/components/dashboard/SapSyncPanel";
 import { DataIssuesPanel } from "@/components/dashboard/DataIssuesPanel";
 import { BacklogExportButton } from "@/components/dashboard/BacklogExportButton";
+import { ContainerSuggestionsPanel } from "@/components/dashboard/ContainerSuggestionsPanel";
 import { SimulationPanel } from "@/components/dashboard/SimulationPanel";
 import { RecommendationPanel } from "@/components/dashboard/RecommendationPanel";
 import { RiskProtectionPanel } from "@/components/dashboard/RiskProtectionPanel";
@@ -77,6 +78,9 @@ export default function DashboardPage() {
           {/* ── Proteções da IA: risco, alertas e decisão humana (P6) ── */}
           <div hidden={!control}><RiskProtectionPanel /></div>
           <div hidden={!unloading}><RecommendationPanel /></div>
+          <div hidden={!unloading} className="mt-6 animate-fade-in">
+            <ContainerSuggestionsPanel />
+          </div>
 
           {/* ── Erro ─────────────────────────────────────────────────── */}
           {(control || data) && error && (
