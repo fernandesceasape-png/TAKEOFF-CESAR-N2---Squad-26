@@ -7,7 +7,7 @@
 - [Contratos de API](./api-contracts/) — contratos versionados usados pelo backend, frontend e testes.
 - [Regras operacionais](./regras-operacionais/) — SLA, limites, glossário, escopo e validação com o cliente.
 - [IA e SLA](./ia-sla/) — modelo preditivo, avaliações, prompts, governança e rollback.
-- [Validação do produto (P10)](./validacao/) — fluxo, resiliência, acesso, testes, métricas, custos e relatório JSON.
+- [Validação do produto](./validacao/) — fluxo, resiliência, acesso, testes, métricas, custos e relatório JSON.
 
 ## Entregas
 
