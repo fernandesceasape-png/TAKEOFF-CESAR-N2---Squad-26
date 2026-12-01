@@ -14,7 +14,8 @@
     "evaluate:suite": "node scripts/evaluate-suite.js",
     "promote:check": "node scripts/promote-strategy.js",
     "prompts:check": "node scripts/check-prompts.js",
-    "review:check": "node scripts/review-strategy.js"
+    "review:check": "node scripts/review-strategy.js",
+    "validate:p10": "node scripts/validate-p10.js"
   },
   "keywords": [],
   "author": "",

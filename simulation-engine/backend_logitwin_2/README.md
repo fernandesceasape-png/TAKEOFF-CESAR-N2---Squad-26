@@ -1,6 +1,6 @@
 # Simulation Engine (S02)
 
-Motor local que gera eventos contínuos de movimentação de cargas nos gates, mantém a fila de cada gate e calcula o risco de SLA. Não usa SAP real nem dependência externa além de `express` e `cors`.
+Motor local que gera eventos contínuos de movimentação de cargas nos gates, mantém a fila de cada gate e calcula o risco de SLA. Não usa SAP real nem dependência externa além de `express` e `cors`. Os dados SAP (S/4HANA) são simulados por um dump JSON; as inconsistências desse dump são analisadas pela persona **SAP/AMS** (*Application Management Services*, sigla padrão do projeto; ver [glossário](../../documentacao/regras-operacionais/glossario-sap-ams.md)).
 
 Contrato completo (campos, tipos de evento, endpoints, SLA): [documentacao/api-contracts/simulation-events.md](../../documentacao/api-contracts/simulation-events.md)
 
@@ -26,7 +26,7 @@ npm start
 
 Cada evento é impresso no console, por exemplo `[simulation] EVT-000001 gate.arrival gate=GATE_02 entrega=0080099944 fila=1 risco=low`. O primeiro aparece em uns 5 segundos. Para silenciar: `SIMULATION_LOG=false` (PowerShell: `$env:SIMULATION_LOG="false"; npm start`).
 
-`GET /` lista todos os endpoints disponíveis.
+`GET /` lista todos os endpoints disponíveis. A porta é fixa em `3001` e o backend não lê `.env`: variáveis opcionais (`SIMULATION_LOG`, `TELEMETRY_EVENTS_PATH`, `DATA_ISSUES_PATH`, `RECOMMENDATION_DECISIONS_FILE`) são definidas no shell. Use `npm ci` para instalar exatamente o `package-lock.json`. Requer Node.js 24.22.1 (série 24).
 
 ## Como funciona
 
@@ -50,17 +50,34 @@ Arquivos:
 
 ## Endpoints
 
-Formatos, limites e códigos de erro estão no contrato (seções 4 a 7).
+Formatos, limites e códigos de erro estão nos [contratos](../../documentacao/api-contracts/). A lista abaixo corresponde às rotas de `routes/*.js` e a `GET /`.
 
 | Método | Rota | Uso |
 |---|---|---|
 | GET | `/events` | Eventos recentes; `?after=<nextAfter>` para polling sem perder eventos |
 | GET | `/events/stream` | SSE em tempo real, com replay, `Last-Event-ID` e heartbeat de 15 s |
+| POST | `/events/telemetry` | Recebe evento de telemetria, valida, processa e persiste no JSON; duplicata por `eventId` retorna `200` |
 | GET | `/simulation/gates` | Situação atual de cada gate (status, fila, carga em carregamento, risco) |
 | GET/PUT | `/simulation/config` | Lê ou altera frequência, SLA, seed; `{"running":false}` pausa |
 | POST | `/simulation/stress` | `queue_surge` (pico de fila) ou `dock_down` (doca indisponível) |
 | POST | `/simulation/reset` | Reinicia a partir da seed |
-| POST | `/events/telemetry` | Recebe evento de telemetria, valida, processa e persiste no JSON; duplicata por `eventId` retorna `200` |
+| GET | `/orders` | Pedidos enriquecidos (VBAK + LIPS + VEKP) |
+| GET | `/sap/status` | Status da sincronização S/4HANA (simulada) |
+| GET | `/containers/suggestions` | Sugestão de alocação de contêineres (exclui reservas da P8) |
+| GET | `/operations/state` | Estado operacional consolidado (P4) |
+| GET | `/data-quality` | Auditoria de inconsistências e operações bloqueadas (P2) |
+| GET | `/data-issues` | Registro de inconsistências com filtros (análise SAP/AMS, P5) |
+| POST | `/data-issues/:issueId/actions` | `analyze`, `resolve` ou `reopen`, com `expectedVersion` |
+| GET | `/risk/state` | Risco, confiança, alertas abertos e cenário extremo por gate (P6) |
+| GET | `/risk/decisions`, `/risk/comparison` | Registro de decisões e comparação entre estratégias |
+| GET | `/risk/alerts/:alertId` | Alerta com a resposta humana e o desfecho |
+| POST | `/risk/alerts/:alertId/feedback` | Reconhecimento, descarte ou ação humana sobre um alerta |
+| POST | `/risk/extreme-episodes/:episodeId/decision` | Decisão humana sobre cenário extremo |
+| GET | `/recommendations` | Alternativas de contêiner e doca, avisos de saída e histórico de decisões |
+| POST | `/recommendations/decisions` | Registra a decisão humana (aceitar, ignorar, rejeitar, alterar, pedir outra) |
+| POST | `/recommendations/decisions/:id/outcome` | Informa o resultado posterior de uma decisão aceita ou alterada |
+
+`POST /events` também aceita ingestão (mesma rota de `/events/telemetry`), mas não aparece em `GET /`.
 
 ## Testando rápido (PowerShell)
 
@@ -82,6 +99,7 @@ Repetindo o bloco, os eventos (tipo, gate, `visitId`, `queueSize`, `waitMinutes`
 ## Notas para o dashboard (S03)
 
 - Conecte o SSE direto em `http://localhost:3001/events/stream` (CORS liberado). Por uma rota proxy do Next o stream pode chegar em blocos e distorcer a latência.
+- O dashboard (Next.js) acessa o backend de duas formas: pelas rotas proxy `/api/*` do Next (`/orders`, `/sap/status`, `/containers/suggestions`, `/data-issues`, `/risk/state`, feedback de alertas e decisão de cenário extremo; destino definido por `BACKEND_URL`) e direto do navegador (`/events/stream`, `/operations/state`, `/recommendations`; destino definido por `NEXT_PUBLIC_SIMULATION_API_URL`). Mudou o caminho de uma rota? Atualize também `frontend-dashboard/frontend_logitwin_2/src/app/api/`.
 - Fluxo sugerido: `GET /simulation/gates` ao abrir a tela e depois atualizar com o stream. Ao receber `simulation.reset`, buscar o snapshot de novo.
 - Latência: `recebimento − emittedAt` (transporte) e `recebimento − occurredAt` (idade do dado). Em localhost a latência de transporte medida ficou em 3 a 4 ms.
 
@@ -130,7 +148,7 @@ Calcula a referência de risco com SLA, permanência, fila, disponibilidade e te
 
 ## Avaliação versionada da IA — P9
 
-Catálogo de cenários em `config/evaluationSuite.json` (normal, falhas, picos, extremos e conflitos), com versão própria e o que deve acontecer em cada cenário. Detalhes e resultado: [avaliacao-p9.md](../../documentacao/ia-sla/avaliacao-p9.md).
+Catálogo de cenários em `config/evaluationSuite.json` (versão `p9-1.0.0`: 20 cenários, sendo 4 normais, 3 de picos, 7 de falhas, 2 extremos e 4 de conflitos), com versão própria e o que deve acontecer em cada cenário. Detalhes e resultado: [avaliacao-p9.md](../../documentacao/ia-sla/avaliacao-p9.md).
 
 - `npm run evaluate:suite`: roda o catálogo com a referência e o modelo; sai com código 1 se um cenário deixou de testar o que diz ou se a referência falhou.
 - `npm run evaluate:suite -- --check`: compara com a última versão gravada e sai com código 1 se a referência ou o modelo piorou, ou se não houver base para comparar (sem `--save`).
