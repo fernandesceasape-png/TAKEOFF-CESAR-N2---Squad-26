@@ -66,7 +66,8 @@ function printQuality(report) {
   const rows = [
     [reference.falsePositiveRate <= targets.maxFalsePositiveRate, `falso positivo ${reference.falsePositives}/${reference.alertsSettled} = ${percent(reference.falsePositiveRate)} (meta ≤ ${percent(targets.maxFalsePositiveRate)})`],
     [reference.falseNegativeRate <= targets.maxFalseNegativeRate, `falso negativo ${reference.falseNegatives}/${reference.sla2Breaches} = ${percent(reference.falseNegativeRate)} (meta ≤ ${percent(targets.maxFalseNegativeRate)})`],
-    [reference.averageLeadMinutes >= targets.minLeadMinutes && reference.averageLeadMinutes <= targets.maxLeadMinutes, `antecedência média ${reference.averageLeadMinutes} min (meta ${targets.minLeadMinutes} a ${targets.maxLeadMinutes}); na janela: ${percent(reference.leadInWindowRate)}`],
+    [reference.averageLeadMinutes >= targets.minLeadMinutes && reference.averageLeadMinutes <= targets.maxLeadMinutes, `antecedência média ${reference.averageLeadMinutes} min (meta ${targets.minLeadMinutes} a ${targets.maxLeadMinutes})`],
+    [reference.leadInWindowRate === 1, `estouros avisados na janela: ${percent(reference.leadInWindowRate)} (meta: 100%)`],
     [checks.scenario.failed === 0 && checks.reference.failed === 0, `expectativas do catálogo: cenários ${checks.scenario.passed} ok, referência ${checks.reference.passed} ok, falhas ${checks.scenario.failed + checks.reference.failed}`],
   ];
   rows.forEach(([passed, text]) => console.log(`  ${mark(passed)} ${text}`));
@@ -80,7 +81,7 @@ function printAccess(policy) {
   if (policy.lacunas.length === 0) return;
   console.log(`  Lacunas conhecidas do MVP local (${policy.lacunas.length}), sem reprovar a validação:`);
   for (const check of policy.lacunas) {
-    console.log(`  LACUNA [${check.severity}] ${check.title}`);
+    console.log(`  LACUNA [${check.severity}] ${check.title} (não atendida)`);
     console.log(`         ${check.id}: ${show(check.evidence)}`);
     console.log(`         correção sugerida: ${check.fix}`);
   }
@@ -88,11 +89,23 @@ function printAccess(policy) {
 
 function runResilienceTests() {
   const result = spawnSync(process.execPath, ['--test', 'tests/p10-resilience.test.js'], { cwd: BACKEND_ROOT, encoding: 'utf8', timeout: 180000 });
-  const count = label => Number(new RegExp(`^# ${label} (\\d+)`, 'm').exec(result.stdout)?.[1] ?? NaN);
-  const outcome = { tests: count('tests'), pass: count('pass'), fail: count('fail'), passed: result.status === 0 };
+  // Node 24 imprime o resumo TAP como "ℹ tests 13"; versões antigas usavam "# tests 13".
+  const count = label => {
+    const match = new RegExp(`^(?:#|ℹ)\\s*${label}\\s+(\\d+)`, 'm').exec(result.stdout || '');
+    return match ? Number(match[1]) : NaN;
+  };
+  const tests = count('tests');
+  const pass = count('pass');
+  const fail = count('fail');
+  const parsed = Number.isFinite(tests) && tests > 0 && Number.isFinite(pass) && Number.isFinite(fail);
+  const passed = result.status === 0 && !result.error && parsed && fail === 0 && pass === tests;
+  const outcome = { tests, pass, fail, passed };
   console.log('\n2) Falhas, reinício, reconstrução, capacidades e conflitos (tests/p10-resilience.test.js)');
   console.log(`  ${mark(outcome.passed)} ${outcome.pass} de ${outcome.tests} testes passaram`);
-  if (!outcome.passed) console.log(result.stdout.split('\n').filter(line => /^not ok|^\s+error:/.test(line)).join('\n'));
+  if (!outcome.passed) {
+    if (result.error) console.log(`  erro ao executar os testes: ${result.error.message}`);
+    else console.log((result.stdout || '').split('\n').filter(line => /^not ok|^\s+error:/.test(line)).join('\n'));
+  }
   return outcome;
 }
 

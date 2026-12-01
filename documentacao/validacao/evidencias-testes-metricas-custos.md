@@ -1,6 +1,6 @@
 # Evidências: testes, métricas e custos
 
-Documento de vínculo entre **o que foi testado**, **o que foi medido** (com as metas da P1) e **quanto custa** rodar o LogiTwin. Sugestão de local no repositório: `documentacao/validacao/evidencias-testes-metricas-custos.md`.
+Documento de vínculo entre **o que foi testado**, **o que foi medido** (com as metas da P1) e **quanto custa** rodar o LogiTwin. Local no repositório: `documentacao/validacao/evidencias-testes-metricas-custos.md`.
 
 ## Como ler
 
@@ -20,11 +20,15 @@ Cada afirmação usa um destes rótulos:
 | Item | Valor |
 |---|---|
 | Data | 30/11/2026 |
-| Node usado | 24.22.1; |
+| Node usado | 24.22.1 |
 | Backend | `simulation-engine/backend_logitwin_2` |
 | Frontend | `frontend-dashboard/frontend_logitwin_2` |
 
 ---
+
+## 0. Entrevista que originou os requisitos
+
+**Realizada** em 01/10/2026 com Gilvan de Souza (motorista de transporte de carga, com cerca de 20 anos na mesma empresa). A transcrição, as respostas e as conclusões estão em [`entrevista-validacao.md`](../regras-operacionais/entrevista-validacao.md). É a evidência de problema que sustenta as metas de antecedência, de recomendação e os limites de automação; os números desta página são do simulador e não substituem a entrevista.
 
 ## 1. Testes
 
@@ -32,13 +36,13 @@ Cada afirmação usa um destes rótulos:
 
 | Bateria | Comando | Resultado | Evidência |
 |---|---|---|---|
-| Backend, suíte completa | `npm test` | **282 de 282 passaram**, 0 falhas, 34,9 s | `evidencias/npm-test-backend.txt` |
-| Frontend, funções puras | `npm test` | **57 de 57 passaram**, 0 falhas, 1,1 s | saída do comando |
-| Validação do produto (P10) | `npm run validate:p10` | **Aprovada** (saída 0): fluxo 7/7, latência, qualidade, segredos e resiliência 13/13 | `evidencias/p10-relatorio.json` |
+| Backend, suíte completa | `npm test` | **282 de 282 passaram**, 0 falhas; 13,3 s nesta execução (34,9 s no log salvo; varia com a máquina) | `evidencias/npm-test-backend.txt` |
+| Frontend, funções puras | `npm test` | **57 de 57 passaram**, 0 falhas; 4,3 s nesta execução | saída do comando |
+| Validação do produto (P10) | `npm run validate:p10` | **Aprovada** (saída 0): fluxo 7/7, latência, qualidade, segredos e resiliência 13/13 contada pelo TAP do Node 24 | `evidencias/p10-relatorio.json` |
 | Qualidade da previsão (P7) | `npm run evaluate:sla` | saída 0; referência dentro das 3 metas | seção 2.2 |
 | Suíte de cenários (P9) | `npm run evaluate:suite -- --check` | saída 0; **0 regressões** contra a base de 23/11/2026 | seção 2.2 |
 | Catálogo de prompts | `npm run prompts:check` | válido: 1 prompt (`sla-alert-explanation@1.0.0`) | saída do comando |
-| Auditoria de dados | `npm run audit:data` | saída 1, **esperada**: `OVER_CAPACITY` nos dados de exemplo (o `TESTING.md` fala em cinco; a contagem não foi conferida nesta execução) | saída do comando |
+| Auditoria de dados | `npm run audit:data` | saída 1, **esperada**: 5 `OVER_CAPACITY` em cada uma das duas fontes (10 no total), confirmado nesta revisão | saída do comando |
 
 ### 1.2 O sistema suporta falhas? Cobertura por situação
 
@@ -50,12 +54,13 @@ Cada afirmação usa um destes rótulos:
 | **Falha curta do motor** | `operational-failure-history.test.js` | a falha permanece no snapshot mesmo depois de o tick se recuperar | Implementado |
 | **Telemetria perdida** | `p10-resilience.test.js`, `risk-guards.test.js`, `risk-monitor.test.js` | perda por mais de 15 min vira **evento extremo** e **suspende as recomendações** | Implementado |
 | **Telemetria malformada** | `p10-resilience.test.js`, `risk-telemetry-guard.test.js` | JSON inválido dá 400, não vaza o conteúdo e o sistema segue aceitando eventos | Implementado |
-| **Reinício do processo** | `p10-resilience.test.js` | sessão nova reconstruída da seed, decisões antigas preservadas, sem reservar recursos da sessão nova | Implementado |
+| **Reinício lógico (recarga de módulos)** | `p10-resilience.test.js` | sessão nova reconstruída da seed, decisões antigas preservadas, sem reservar recursos da sessão nova | Implementado |
+| **Reinício real de processo** | **nenhum teste** | a suíte recarrega módulos no mesmo processo Node; não há `spawn`/`kill` de um processo do sistema operacional | |
 | **Reinício da simulação** | `p10-resilience.test.js` | sessão nova, buffer vivo limpo, histórico e idempotência preservados | Implementado |
 | **Reconstrução** | `p10-resilience.test.js`, `reproducibility.test.js` | mesma seed reproduz eventos e docas; muda só o horário | Implementado |
 | **Eventos extremos** | `p10-resilience.test.js`, suíte P9 (categoria extremos) | recomendações suspensas; decisão humana registrada | Implementado e avaliado (sintético) |
 | **Capacidade excedida** | `p10-resilience.test.js`, `p5-quarantine.test.js` | registros acima do limite ficam em quarentena e não são sugeridos; limite exato testado | Implementado |
-| **Conflitos** | `p10-resilience.test.js` | 409 para versão defasada, transição inválida, mesmo recurso em duas decisões e `eventId` repetido com conteúdo diferente | Implementado |
+| **Conflitos** | `p10-resilience.test.js` | 409 para versão defasada, transição inválida e mesmo recurso em duas decisões; `eventId` repetido com o mesmo conteúdo é idempotente (200), não conflito | Implementado |
 | **Backend indisponível (visto pelo dashboard)** | **nenhum teste automatizado** | não há teste que mostre o que o dashboard exibe com o backend parado | |
 
 ### 1.3 Fluxo completo (P10)
@@ -65,7 +70,7 @@ Evento → validação → estado → previsão → alerta → recomendação �
 
 ### 1.4 Segurança e acesso
 
-Varredura de segredos: 202 arquivos, 0 credenciais. O acesso tem **11 lacunas conhecidas**, todas documentadas em [`p10-validacao-produto.md`](./p10-validacao-produto.md): 10 de severidade média (origens externas aceitas em rotas de escrita, CORS `*`, falta de `actor` na decisão da P8, falta de autenticação e papéis) e 1 baixa (`x-powered-by`). **Nenhuma foi corrigida.** O MVP é local e sem login, então não está pronto para domínio público.
+Varredura de segredos: 202 arquivos no relatório salvo (206 na execução atual, após novos documentos), 0 credenciais. O acesso tem **11 lacunas conhecidas**, todas documentadas em [`p10-validacao-produto.md`](./p10-validacao-produto.md): 10 de severidade média (origens externas aceitas em rotas de escrita, CORS `*`, falta de `actor` na decisão da P8, falta de autenticação e papéis) e 1 baixa (`x-powered-by`). **Nenhuma foi corrigida.** O MVP é local e sem login, então não está pronto para domínio público. As sondas de Host e `application/json` cobrem `/recommendations`; as demais rotas não foram sondadas para esses dois controles.
 
 ---
 
@@ -87,7 +92,7 @@ Medida de `emittedAt` até o recebimento no cliente SSE, 25 eventos críticos, e
 Observações:
 
 - Esta medição **não inclui o tempo de pintura na tela**. Ele vem do card "Tempo de resposta dos alertas" do dashboard; capture um print numa sessão real e anexe.
-- O `p10-validacao-produto.md` cita "média ≈ 1 ms, pior ≈ 3 ms". Nesta máquina deu 2,2 ms e 6,0 ms. A latência depende do hardware.
+- A fonte da latência é `evidencias/p10-relatorio.json`; os valores variam com o hardware. Esta medição é backend → cliente SSE e não inclui a pintura na tela.
 
 ### 2.2 Qualidade da previsão (SLA-2, suíte `p9-1.0.0`, 20 cenários que contam para as metas)
 
@@ -125,7 +130,7 @@ Pontos que não podem ficar escondidos:
 | Modelo leve (regressão) | **zero por avaliação** | roda local, sem dependência externa |
 | Bibliotecas (Node, Express, cors, Next.js, React) | **sem custo de licença** | código aberto |
 | Hospedagem / nuvem | **nenhum registrado** | o projeto roda em máquina local; não há plano contratado no repositório |
-| Tempo de máquina das baterias | ≈ 36 s (backend) + 1 s (frontend) | medido nesta execução |
+| Tempo de máquina das baterias | ≈ 13,3 s (backend) + 4,3 s (frontend) | medido nesta execução; o log salvo registra 34,9 s para o backend |
 
 ### 3.2 Custo especulativo de IA (tokens)
 
@@ -160,9 +165,9 @@ Referências usadas (em US$): Starter 7 (0,5 CPU, 512 MB), Standard 25 (1 CPU, 2
 
 ### 3.4 Leitura dos números
 
-- **A hospedagem pesa mais que a IA.** Exemplos: 1.000 alertas por mês com Sonnet 5.5 e hospedagem mínima somam ≈ **R$ 93,90** (8,40 + 85,50); 10.000 alertas com Haiku 5.5 e produção enxuta somam ≈ **R$ 240** (4,20 + 235,50).
+- **A hospedagem pesa mais que a IA.** Exemplos: 1.000 alertas por mês com um modelo de maior capacidade e hospedagem mínima somam ≈ **R$ 93,90** (8,40 + 85,50); 10.000 alertas com um modelo de baixo custo e produção enxuta somam ≈ **R$ 240** (4,20 + 235,50). Os nomes e preços dos modelos são apenas exemplo; confirme a tabela do provedor.
 - **Fora da conta:** impostos (como IOF em pagamento internacional), tráfego de saída acima do incluso no plano, domínio, monitoramento, backup, horas da equipe e a correção das 11 lacunas de acesso (seção 1.4), necessária antes de publicar.
-- **Preços e câmbio mudam.** Os valores de IA são os da tabela vigente em 09/11/2026; revise antes de apresentar como orçamento.
+- **Preços e câmbio mudam.** Os valores de IA são estimativas de tabela consultadas em 30/11/2026 e não foram verificados por script; revise antes de apresentar como orçamento.
 - **Controle de custo ainda não implementado.** O campo `costUsd` por chamada é **proposta para o H2**. Hoje `GET /risk/comparison` agrega latência e fallbacks, mas não custo.
 
 ---

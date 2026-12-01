@@ -10,7 +10,7 @@ Card P1 do Trello: acordar regras operacionais e validar o problema. Reaproveita
 | 4. H1–H4: entradas, saídas, falhas e cenários de aceite | [mapa-historias-h1-h4.md](mapa-historias-h1-h4.md) | Validado |
 | 5. Persistência de picos, falsos positivos, confiança, dados mínimos e eventos extremos | [limites-alertas.md](limites-alertas.md) | Validado |
 | 6. What-if completo e escopo | [escopo-what-if.md](escopo-what-if.md) | Validado |
-| 7. Latência < 2 s e antecedência de 30 a 45 min | [requisitos-tempo.md](requisitos-tempo.md) | Latência: validada; antecedência: validada como proposta, a implementar no H2 |
+| 7. Latência < 2 s e antecedência de 30 a 45 min | [requisitos-tempo.md](requisitos-tempo.md) | Latência: validada; antecedência: implementada e avaliada na P7/P9 (dados sintéticos), com o modelo leve em *shadow* |
 
 "Validado" quer dizer que o cliente (Tarcísio Fernandes) revisou os arquivos e deu retorno por escrito em 16/10/2026, sem objeções, e que o líder (Andrews Queiroz) aprovou. O mentor (Matheus De La Barra) acompanhou a reunião, e os pontos que ele levantou (descarga, tipo de carga e volume/densidade) foram tratados com o cliente e registrados como evolução. Os pontos sem comentário foram tomados como aprovados.
 

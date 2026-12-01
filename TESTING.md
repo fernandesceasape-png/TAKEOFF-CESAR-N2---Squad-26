@@ -21,6 +21,17 @@ Se mexeu na previsão do SLA-2, nos alertas ou em `config/riskParameters.json`, 
 
 Se mexeu em modelo, regra ou parâmetro da P9, rode `npm run evaluate:suite -- --check` e, se a mudança for intencional, `--save`. Antes de promover/recalibrar, use `npm run promote:check -- --report <relatorio> --type model|rules|parameters|all`. Para classificar revisão/rollback, use `npm run review:check -- --report <relatorio> --type model|rules|parameters|all`. Se mexeu em prompt, rode `npm run prompts:check`. Detalhes em [avaliacao-p9.md](./documentacao/ia-sla/avaliacao-p9.md), [prompts-llm.md](./documentacao/ia-sla/prompts-llm.md) e [revisao-rollback.md](./documentacao/ia-sla/revisao-rollback.md).
 
+### Validação do produto (P10)
+
+Se mexeu no fluxo completo, na resiliência, no acesso ou nas evidências da P10, rode:
+
+```bash
+npm run validate:p10
+npm run validate:p10 -- --strict   # lacunas de acesso também reprovam
+```
+
+O comando sobe uma instância própria, usa arquivos temporários e sai com código 1 se fluxo, latência, qualidade, segredos ou resiliência falharem. As lacunas de acesso são listadas e só reprovam com `--strict`. Detalhes em [p10-validacao-produto.md](./documentacao/validacao/p10-validacao-produto.md).
+
 ## 🎨 Frontend alterado
 
 ```bash

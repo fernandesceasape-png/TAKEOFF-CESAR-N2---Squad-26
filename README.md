@@ -10,13 +10,19 @@
 
 O **LogiTwin** é uma plataforma de Gêmeo Digital Preditivo projetada para simulação, monitoramento e análise de eventos logísticos em tempo real, com foco em previsibilidade e integração de processos.
 
+> **Escopo do MVP:** “autônomo” no nome é a visão do produto. Nesta entrega não há agente autônomo nem LLM decidindo: as decisões são humanas e o modelo preditivo roda em paralelo (*shadow*). O que está **implementado**, **simulado**, **avaliado** ou **proposto** está rotulado em [evidências de testes, métricas e custos](./documentacao/validacao/evidencias-testes-metricas-custos.md).
+
 ### Stack
 
 | Camada | Tecnologia | Observações |
 |---|---|---|
-| Frontend | **Next.js 14.2.35** (App Router), React 18, TypeScript, Tailwind CSS, Chart.js | Porta `3000`. Rotas `/api/*` do Next fazem proxy para o backend (ver [API](#api)). A atualização do Next.js é pré-requisito de publicação|
+| Frontend | **Next.js 14.2.35** (App Router), React 18, TypeScript, Tailwind CSS, Chart.js | Porta `3000`. Rotas `/api/*` do Next fazem proxy para o backend (ver [API](#api)). A atualização do Next.js é pré-requisito de publicação |
 | Backend | Node.js 24 + Express 5 | Porta `3001` (fixa). Simulação, risco/SLA, recomendações e registro de inconsistências |
 | Dados | JSON locais (`data/`) | Dump que **simula o SAP S/4HANA** (VBAK, LIPS, VEKP). Não há conexão SAP real |
+
+### Sigla SLA
+
+**SLA** é *Service Level Agreement* (acordo de nível de serviço). O projeto usa SLA-1 (espera no gate), SLA-2 (permanência no gate), SLA-3 (idade do pedido) e SLA-4 (latência do alerta); as definições, metas e entidades estão em [definição dos SLAs](./documentacao/regras-operacionais/sla-definicoes.md).
 
 ### Sigla SAP/AMS
 

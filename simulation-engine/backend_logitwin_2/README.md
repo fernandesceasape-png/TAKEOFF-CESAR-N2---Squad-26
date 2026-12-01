@@ -226,3 +226,10 @@ Cada inconsistência vira uma ficha com tipo, gravidade, entidade, origem, impac
 - O histórico é administrativo: não altera SAP/dump nem libera dados em quarentena. Corrigir a fonte e reiniciar para recarregar/auditar; se o problema persistir, a ficha resolvida reabre automaticamente.
 - `registry.status` informa persistência normal, somente memória ou falha. Arquivo corrompido é preservado e bloqueia ações até recuperação. Identidade do responsável é declarada, sem autenticação neste MVP local; não publicar a API de escrita como serviço aberto.
 - Testes de aceite: `tests/data-issue-workflow.test.js` (histórico, persistência e concorrência) e `tests/p5-quarantine.test.js` (consumidores reais de risco/recomendação com dados ausentes, duplicados, referências inválidas e contradições).
+
+## Validação do produto — P10
+
+- `npm run validate:p10`: sobe uma instância própria em loopback, com arquivos temporários, e valida fluxo completo, resiliência, latência, qualidade, segredos e acesso. Sai com código 1 se uma etapa, meta, segredo ou teste de resiliência falhar.
+- `npm run validate:p10 -- --strict`: também reprova pelas lacunas de acesso conhecidas. Sem `--strict`, elas são listadas e documentadas em [p10-validacao-produto.md](../../documentacao/validacao/p10-validacao-produto.md).
+- `npm run validate:p10 -- --json p10.json`: grava o relatório completo. As evidências salvas estão em [evidencias-testes-metricas-custos.md](../../documentacao/validacao/evidencias-testes-metricas-custos.md).
+- Limite atual: o “reinício” da suíte recarrega módulos no mesmo processo Node; reinício real de processo do sistema operacional ainda não tem teste.
