@@ -2,7 +2,7 @@
 
 import { PanelHeader } from "@/components/ui/PanelHeader";
 import { useCallback, useEffect, useState } from "react";
-import { groupRecommendationWarnings, isRecommendationView, recommendationText } from "@/lib/recommendations";
+import { decisionResources, describePlan, groupRecommendationWarnings, isRecommendationView, optionId, recommendationText } from "@/lib/recommendations";
 import type {
   RecommendationAction,
   RecommendationDecision as Decision,
@@ -17,6 +17,8 @@ const labels: Record<RecommendationAction,string> = {accept:"Aceitar", ignore:"I
 const outcomes: Record<RecommendationOutcome,string> = {completed:"Aplicada com sucesso", not_applied:"Não aplicada", unsuccessful:"Aplicada sem sucesso"};
 const inputLabels: Record<string,string> = {weight:"Peso", material:"Material", unit:"Unidade", location:"Local", delivery:"Entrega", origin:"Origem da visita", risk:"Risco na origem", forecast:"Previsão de risco"};
 const riskLabels: Record<string,string> = {low:"baixo", medium:"médio", high:"alto"};
+// P10: no plano dividido o botão decide o plano inteiro, não cada contêiner.
+const planLabels: Partial<Record<RecommendationAction,string>> = {accept:"Aceitar plano inteiro", change:"Alterar para este plano"};
 
 const button = "rounded border px-3 py-1 text-sm hover:bg-slate-100 disabled:opacity-50";
 
@@ -92,8 +94,11 @@ export function RecommendationPanel() {
 
   function historyRow(r:Decision, current:boolean) {
     const canRecord = current && !r.outcome && ["accept","change"].includes(r.action);
+    // P10: o plano grava todos os contêineres em resources; o selected dele é o id (plan:...).
+    const resources = decisionResources(r);
     return <li key={r.id} className="border-t py-2 text-sm">
-      <p>{new Date(r.at).toLocaleString("pt-BR")} · {subjectLabel(r.subject)} · {labels[r.action]} → <strong>{recommendationText(r.selected)}</strong></p>
+      <p>{new Date(r.at).toLocaleString("pt-BR")} · {subjectLabel(r.subject)} · {labels[r.action]} → <strong>{recommendationText(resources.join(" + "))}</strong>
+        {resources.length > 1 && <span className="text-xs text-slate-600"> (plano dividido)</span>}</p>
       {r.inputs && <InputsList inputs={r.inputs} />}
       {r.alternatives && r.alternatives.length > 0 &&
         <p className="text-xs text-slate-600">Alternativas oferecidas: {r.alternatives.map(a => recommendationText(a.resource)).join(", ")}</p>}
@@ -166,12 +171,18 @@ export function RecommendationPanel() {
             <p className="font-semibold">{recommendationText(g.label)}</p>
             <p className="text-xs text-slate-600">{g.options.length} alternativa(s)</p>
             <InputsList inputs={g.inputs} />
-            {g.options.map((o,i) => <div key={o.resource} className="my-2">
-              <p><span className="text-xs uppercase text-slate-500">{i === 0 ? "Sugestão principal" : "Alternativa"}</span> · <strong>{recommendationText(o.resource)}</strong> · {recommendationText(o.reason)}</p>
-              <div className="flex flex-wrap gap-2">
-                {(i === 0 ? ["accept","ignore","reject","another"] as const : ["change"] as const).map(a =>
-                  <button key={a} disabled={busy} className={button} onClick={() => decide(g,a,o.resource)}>{labels[a]}</button>)}
-              </div></div>)}
+            {g.options.map((o,i) => {
+              const plan = describePlan(o);
+              return <div key={optionId(o)} className="my-2">
+                <p><span className="text-xs uppercase text-slate-500">{i === 0 ? "Sugestão principal" : "Alternativa"}</span> · {plan
+                  ? <strong>{plan}</strong>
+                  : <><strong>{recommendationText(o.resource)}</strong> · {recommendationText(o.reason)}</>}</p>
+                {plan && <p className="text-xs text-slate-600">Nenhum contêiner comporta a carga sozinho. A decisão vale para o plano inteiro e reserva todos os contêineres acima.</p>}
+                <div className="flex flex-wrap gap-2">
+                  {(i === 0 ? ["accept","ignore","reject","another"] as const : ["change"] as const).map(a =>
+                    <button key={a} disabled={busy} className={button} onClick={() => decide(g,a,optionId(o))}>{(plan && planLabels[a]) || labels[a]}</button>)}
+                </div></div>;
+            })}
           </li>)}
         </ul>
 
