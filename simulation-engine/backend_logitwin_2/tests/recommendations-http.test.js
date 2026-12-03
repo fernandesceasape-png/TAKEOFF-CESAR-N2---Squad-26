@@ -82,3 +82,43 @@ test('HTTP: decisão 201, resultado e reserva cruzada com /containers/suggestion
   assert.equal(JSON.parse(fs.readFileSync(tempFile, 'utf8')).length, 1);
   assert.equal(snapshot(), before, 'teste gravou em data/recommendation_decisions.json');
 });
+
+test('HTTP: plano dividido (P10) é aceito, grava os recursos e reserva todos os contêineres no legado', async t => {
+  const before = snapshot();
+  fs.writeFileSync(tempFile, '[]'); // o teste anterior deixou CONT_998878 reservado nesta sessão
+  t.after(() => fs.writeFileSync(tempFile, '[]'));
+  // Entrega de 7 t na SUAPE_P1: nenhum contêiner comporta sozinho (6,5 t e 1,5 t livres); o plano usa os dois.
+  const sample = structuredClone(data);
+  Object.assign(sample.sap_data_dump.lips_items.find(d => d.vbeln_delivery === '0080099901'), { werks: 'SUAPE_P1', lfimg: 7 });
+  const workflow = createWorkflow({ file: tempFile, evaluate: createRecommendationEvaluator({ data: sample }) });
+  const local = express();
+  local.use(express.json());
+  local.use('/recommendations', createRecommendationsRouter({ workflow }));
+  local.use('/containers', require('../routes/containers'));
+  local.use((err, _req, res, _next) => res.status(err.status ?? 500).json({ error: err.message }));
+  const base = await listen(local, t);
+  const json = { 'Content-Type': 'application/json' };
+
+  const view = await (await fetch(base + '/recommendations')).json();
+  const group = view.groups.find(g => g.id === 'delivery:0080099901');
+  const [plan] = group.options;
+  assert.equal(plan.split, true);
+  assert.deepEqual(plan.allocations, [{ resource: 'CONT_998878', quantityTon: 6.5 }, { resource: 'CONT_100163', quantityTon: 0.5 }]);
+
+  const decision = await fetch(base + '/recommendations/decisions', { method: 'POST', headers: json,
+    body: JSON.stringify({ sessionId: view.sessionId, subject: group.id, version: group.version, selected: plan.resource, action: 'accept' }) });
+  assert.equal(decision.status, 201);
+  const row = await decision.json();
+  assert.equal(row.selected, plan.id);
+  assert.deepEqual(row.resources, ['CONT_998878', 'CONT_100163']);
+
+  const suggestions = await (await fetch(base + '/containers/suggestions')).json();
+  assert.ok(['CONT_998878', 'CONT_100163'].every(id => suggestions.reservedContainers.includes(id)),
+    'o legado deve listar os dois contêineres do plano como reservados');
+
+  const stale = await fetch(base + '/recommendations/decisions', { method: 'POST', headers: json,
+    body: JSON.stringify({ sessionId: view.sessionId, subject: group.id, version: group.version, selected: plan.resource, action: 'accept' }) });
+  assert.equal(stale.status, 409, 'o plano já aceito não pode ser aceito de novo');
+  assert.equal(snapshot(), before, 'teste gravou em data/recommendation_decisions.json');
+});
+

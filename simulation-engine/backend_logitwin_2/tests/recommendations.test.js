@@ -49,24 +49,21 @@ test('ordena docas disponíveis; previsão obsoleta não cria oportunidade; susp
   assert.ok(evaluate(false,forecast).groups.some(g => g.id === group.id));
   assert.ok(!evaluate(false,{...forecast,revision:-1}).groups.some(g => g.id === group.id));
 });
-test('contêiner exige mesmo material, unidade, local válido, disponibilidade e capacidade útil', () => {
+test('contêiner exige mesma unidade, local válido, disponibilidade e capacidade útil; o material pode ser outro (P10)', () => {
   const s = fixture(), sample = structuredClone(data);
   const item = sample.sap_data_dump.lips_items.find(d => d.vbeln_delivery === '0080099901');
   const loaded = sample.sap_data_dump.lips_items.find(d => d.vbeln_delivery === '0080099888');
   Object.assign(item,{werks:loaded.werks,lfimg:1});
   const run = () => buildRecommendations(s,{active:false},[],null,sample);
   const candidates = () => run().groups.find(g => g.id === 'delivery:'+item.vbeln_delivery).options;
-  // Material original diferente: a política estrita elimina e o motivo diz qual filtro eliminou.
+  // P10: material diferente não elimina o contêiner. A unidade, a capacidade e o local continuam eliminando.
   assert.notEqual(item.matnr, loaded.matnr);
-  assert.equal(candidates().length,0);
-  assert.match(run().groups.find(g => g.id === 'delivery:'+item.vbeln_delivery).reason,/de outro material/);
-  // Clone em memória com o mesmo material isola os demais filtros; o aceite no dump real fica no teste do dump versionado.
-  item.matnr = loaded.matnr;
-  assert.ok(candidates().some(o => o.resource === 'CONT_998878' && /mesmo material e unidade/.test(o.reason)));
+  assert.ok(candidates().some(o => o.resource === 'CONT_998878' && /mesma unidade/.test(o.reason) && !/material/.test(o.reason)));
   // Carga ainda não chegou: nada a conferir antes da saída.
   assert.ok(!run().warnings.some(w => w.includes('CONT_998878')));
+  // P10: 20 t não cabe sozinha nem somando as folgas (6,5 t + 1,5 t): sem plano, e o motivo diz quanto falta.
   item.lfimg=20; assert.equal(candidates().length,0);
-  assert.match(run().groups.find(g => g.id === 'delivery:'+item.vbeln_delivery).reason,/sem capacidade útil/);
+  assert.match(run().groups.find(g => g.id === 'delivery:'+item.vbeln_delivery).reason,/faltam 12,0 t/);
   item.lfimg=1;
   item.werks='SUAPE_P5'; assert.equal(candidates().length,0);
   assert.match(run().groups.find(g => g.id === 'delivery:'+item.vbeln_delivery).reason,/de outra unidade/);
@@ -143,10 +140,12 @@ test('dump versionado: cada entrega sem candidato cita o filtro específico que 
   const groups = result.groups.filter(g => g.id.startsWith('delivery:'));
   assert.ok(groups.length > 0);
   const empty = groups.filter(g => !g.options.length);
-  for (const g of empty) assert.match(g.reason, /\d+ (sem capacidade útil|de outro material|de outra unidade|em quarentena P2|já em carregamento|com local fora do grid)|quarentena \(P2\)|só antes do carregamento|fora do grid/);
+  for (const g of empty) assert.match(g.reason, /\d+ (sem capacidade útil|de outra unidade|em quarentena P2|já em carregamento|com local fora do grid)|quarentena \(P2\)|só antes do carregamento|fora do grid/);
   assert.ok(new Set(empty.map(g => g.reason)).size > 1, 'um único motivo genérico para todas as entregas');
-  // Política estrita: 0080099993 (COBRE_BARRA_CHATA) e CONT_998878 (FERRO_GUSA_TIPO_A) são da mesma unidade, mas de outro material.
-  assert.match(groups.find(g => g.id === 'delivery:0080099993').reason, /de outro material/);
+  // P10: 0080099993 (COBRE_BARRA_CHATA, 6,4 t) e CONT_998878 (FERRO_GUSA_TIPO_A, 6,5 t livres) são da mesma unidade
+  // e de materiais diferentes: o material não elimina, e a carga cabe.
+  const mixed = groups.find(g => g.id === 'delivery:0080099993');
+  assert.ok(mixed.options.some(o => o.resource === 'CONT_998878'));
   // Em repouso nada está saindo: nenhum aviso de pré-saída.
   assert.equal(result.warnings.length, 0);
 });
