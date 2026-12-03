@@ -8,7 +8,10 @@ const { getRecommendationSuspension, getRiskState } = require('./riskMonitorServ
 const { FORECAST_CAUSE } = require('./riskAlertService');
 const { planSplit } = require('./splitPlanService');
 
-const STRATEGY = 'h3-regras-v3';
+// v4 (P10): material livre na mesma unidade e plano dividido entre contêineres.
+const STRATEGY = 'h3-regras-v4';
+// P10: até 3 opções por entrega, contadas depois de tirar as reservadas e as descartadas.
+const MAX_DELIVERY_OPTIONS = 3;
 const AVAILABLE = ['not_arrived', 'queued'];
 // Pré-saída: a carga está na doca ou já foi liberada. Antes disso não há saída a conferir.
 const DEPARTING = ['loading', 'completed'];
@@ -41,8 +44,11 @@ function serverForecast(state, risk) {
 
 function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
 
-// Toneladas para o texto: no máximo 3 casas, sem zeros à direita.
-const ton = n => Number(n.toFixed(3)) + ' t';
+// Toneladas para o texto, em pt-BR como no contrato: de 1 a 3 casas e vírgula decimal (8 → "8,0 t", 0.125 → "0,125 t").
+const ton = n => {
+  const text = String(Number(n.toFixed(3)));
+  return (text.includes('.') ? text : text + '.0').replace('.', ',') + ' t';
+};
 
 // P10: opção que divide a carga entre vários contêineres. O `id` é estável (contêineres em ordem alfabética);
 // `resource` lista na ordem da alocação, e `distance` é a maior entre os contêineres do plano.
@@ -79,11 +85,11 @@ function buildRecommendations(state, suspension, records = [], forecast = null, 
   const assigned = new Set(containers.map(c => c.record?.vbeln_delivery));
   const validItems = new Map(items.filter(e => canUse(e,'recommendation')).map(e => [e.id,e.record]));
   const operationalContainers = new Map(state.containers.map(c => [c.containerId,c]));
-  function offer(id, label, inputs, options, reason) {
+  function offer(id, label, inputs, options, reason, limit = Infinity) {
     const previous = current.filter(r => r.subject === id);
     if (previous.some(r => r.action !== 'another')) return;
     const skipped = new Set(previous.map(r => r.selected));
-    const choices = blocked ? [] : options.filter(c => !optionResources(c).some(r => reserved.has(r)) && !skipped.has(optionId(c)));
+    const choices = blocked ? [] : options.filter(c => !optionResources(c).some(r => reserved.has(r)) && !skipped.has(optionId(c))).slice(0, limit);
     const version = fingerprint([state.sessionId,id,inputs,choices,previous.length]);
     const emptyReason = options.length ? 'Alternativas viáveis já reservadas ou descartadas nesta sessão.' : reason;
     groups.push({ id, label, inputs, options: choices, version, reason: blocked || (choices.length ? null : emptyReason) });
@@ -109,7 +115,10 @@ function buildRecommendations(state, suspension, records = [], forecast = null, 
     }
   }
   for (const r of pendingAllocations) {
-    warnings.push(r.selected + ': alocação aceita para ' + r.subject.slice(9) + ', sem confirmação de carregamento. Conferir antes da saída.');
+    // P10: o aviso nomeia os contêineres, não o id do plano (`plan:...`). Histórico antigo só tem `selected`.
+    const names = r.resources ?? [r.selected];
+    warnings.push(names.join(' + ') + ': alocação aceita para ' + r.subject.slice(9) + (names.length > 1 ? ' (plano dividido)' : '') +
+      ', sem confirmação de carregamento. Conferir antes da saída.');
   }
 
   // Política do MVP (P10): mesma unidade (werks), material livre (matnr), capacidade útil, local válido,
@@ -168,7 +177,7 @@ function buildRecommendations(state, suspension, records = [], forecast = null, 
       }
     }
     options.sort((a,b) => a.distance-b.distance || a.resource.localeCompare(b.resource));
-    offer('delivery:'+entry.id, 'Alocação da entrega '+entry.id, item ? {weight:item.lfimg, material:item.matnr, unit:item.werks, location:item.lgort} : {}, options, reason);
+    offer('delivery:'+entry.id, 'Alocação da entrega '+entry.id, item ? {weight:item.lfimg, material:item.matnr, unit:item.werks, location:item.lgort} : {}, options, reason, MAX_DELIVERY_OPTIONS);
   }
 
   for (const visit of state.visits.filter(v => v.status === 'queued')) {

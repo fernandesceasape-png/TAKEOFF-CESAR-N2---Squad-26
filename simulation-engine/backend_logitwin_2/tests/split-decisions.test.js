@@ -96,3 +96,13 @@ test('`resources` malformado no histórico torna o arquivo inválido (503), sem 
   fs.writeFileSync(file, JSON.stringify([bad]));
   assert.throws(() => flow.list(), { status: 503 });
 });
+
+test('aviso de plano aceito nomeia os contêineres, não o id do plano', t => {
+  const { flow, group, request } = setup(t);
+  const g = group(PLAN_DELIVERY);
+  flow.decide(request(g, 'accept', g.options[0].id));
+  const warnings = flow.list().warnings.filter(w => w.includes('alocação aceita'));
+  assert.deepEqual(warnings, ['CONT_998878 + CONT_100163: alocação aceita para ' + PLAN_DELIVERY +
+    ' (plano dividido), sem confirmação de carregamento. Conferir antes da saída.']);
+  assert.ok(!warnings[0].includes('plan:'));
+});
