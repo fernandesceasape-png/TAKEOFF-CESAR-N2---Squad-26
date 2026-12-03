@@ -8,7 +8,7 @@ H1 a H4 são as Histórias 1 a 4 do backlog (entrega 2.0). Este mapa reaproveita
 | Sigla | História | Persona | Situação hoje |
 |---|---|---|---|
 | H1 | Monitoramento logístico em tempo real | Mariana (coordenadora) | Eventos, SSE e dashboard implementados (S02/S03) |
-| H2 | Alertas antecipados de risco de SLA | Leandro (operador) e Mariana | Risco atual implementado; previsão com antecedência pendente |
+| H2 | Alertas antecipados de risco de SLA | Leandro (operador) e Mariana | Risco atual e previsão de SLA-2 implementados; a referência determinística atende às metas nos dados sintéticos (P7/P9) e o modelo leve roda em *shadow* |
 | H3 | Recomendação de ações operacionais | Leandro | Sugestão de container existe (`/containers/suggestions`); redirecionamento de doca pendente |
 | H4 | Inconsistências nos dados do SAP | Rafael (analista SAP/AMS) | P5: registro, consulta, análise/resolução com histórico e testes de bloqueio por operação implementados |
 

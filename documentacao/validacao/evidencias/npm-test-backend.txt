@@ -1,0 +1,1846 @@
+> backend_logitwin@1.0.0 test
+> node --test tests/*.test.js
+
+TAP version 13
+# Subtest: descarga usa peso em toneladas, parâmetros independentes e arredondamento em ticks
+ok 1 - descarga usa peso em toneladas, parâmetros independentes e arredondamento em ticks
+  ---
+  duration_ms: 3.121964
+  type: 'test'
+  ...
+# Subtest: parâmetros inválidos falham explicitamente; não existe fallback de capacidade ou fórmula
+ok 2 - parâmetros inválidos falham explicitamente; não existe fallback de capacidade ou fórmula
+  ---
+  duration_ms: 8.427417
+  type: 'test'
+  ...
+# Subtest: coordenadas extremas são rejeitadas antes de produzir distância infinita
+ok 3 - coordenadas extremas são rejeitadas antes de produzir distância infinita
+  ---
+  duration_ms: 0.833766
+  type: 'test'
+  ...
+# Subtest: pedidos e catálogo da simulação excluem cargas inválidas e mantêm a origem na auditoria
+ok 4 - pedidos e catálogo da simulação excluem cargas inválidas e mantêm a origem na auditoria
+  ---
+  duration_ms: 1.740952
+  type: 'test'
+  ...
+# Subtest: risco inválido não produz cor verde; fila zero válida continua verde e risco pode passar de 100
+ok 5 - risco inválido não produz cor verde; fila zero válida continua verde e risco pode passar de 100
+  ---
+  duration_ms: 1.804114
+  type: 'test'
+  ...
+# Subtest: null explícito e campos desconhecidos de estresse são recusados sem gerar eventos
+ok 6 - null explícito e campos desconhecidos de estresse são recusados sem gerar eventos
+  ---
+  duration_ms: 2.054378
+  type: 'test'
+  ...
+# Subtest: contrato por tipo aceita reset sem carga e fila zero, exige carga em chegada e timestamp real
+ok 7 - contrato por tipo aceita reset sem carga e fila zero, exige carga em chegada e timestamp real
+  ---
+  duration_ms: 1.736431
+  type: 'test'
+  ...
+# Subtest: exemplo de evento publicado na documentação passa pelo validador real
+ok 8 - exemplo de evento publicado na documentação passa pelo validador real
+  ---
+  duration_ms: 0.926966
+  type: 'test'
+  ...
+# Subtest: índice negativo persistido é recusado sem sobrescrever o histórico
+ok 9 - índice negativo persistido é recusado sem sobrescrever o histórico
+  ---
+  duration_ms: 10.630507
+  type: 'test'
+  ...
+# Subtest: análise e resolução preservam autoria, correção e histórico após reinício
+ok 10 - análise e resolução preservam autoria, correção e histórico após reinício
+  ---
+  duration_ms: 5.82841
+  type: 'test'
+  ...
+# Subtest: concorrência, campos ausentes e transições inválidas não apagam histórico
+ok 11 - concorrência, campos ausentes e transições inválidas não apagam histórico
+  ---
+  duration_ms: 4.691912
+  type: 'test'
+  ...
+# Subtest: nova detecção reabre ficha resolvida, mantém correção e exige nova versão
+ok 12 - nova detecção reabre ficha resolvida, mantém correção e exige nova versão
+  ---
+  duration_ms: 2.811128
+  type: 'test'
+  ...
+# Subtest: falha no disco não confirma nem aplica análise em memória
+ok 13 - falha no disco não confirma nem aplica análise em memória
+  ---
+  duration_ms: 5.674496
+  type: 'test'
+  ...
+# Subtest: ficha legada migra sem perder detecção; histórico corrompido bloqueia escrita
+ok 14 - ficha legada migra sem perder detecção; histórico corrompido bloqueia escrita
+  ---
+  duration_ms: 3.605958
+  type: 'test'
+  ...
+# Subtest: HTTP registra ação, rejeita origem externa e retorna conflitos sem mutação
+ok 15 - HTTP registra ação, rejeita origem externa e retorna conflitos sem mutação
+  ---
+  duration_ms: 511.663544
+  type: 'test'
+  ...
+# Subtest: resolver ficha não libera contêiner inválido; só fonte corrigida passa na auditoria
+ok 16 - resolver ficha não libera contêiner inválido; só fonte corrigida passa na auditoria
+  ---
+  duration_ms: 55.865433
+  type: 'test'
+  ...
+# Subtest: auditoria da amostra real vira 5 fichas OVER_CAPACITY completas e gravadas
+ok 17 - auditoria da amostra real vira 5 fichas OVER_CAPACITY completas e gravadas
+  ---
+  duration_ms: 20.477802
+  type: 'test'
+  ...
+# Subtest: nova inicialização não duplica fichas: atualiza a última detecção e o contador
+ok 18 - nova inicialização não duplica fichas: atualiza a última detecção e o contador
+  ---
+  duration_ms: 18.507892
+  type: 'test'
+  ...
+# Subtest: H4 cenário 1: entrega sem pedido gera ficha high fora da simulação, consulta e recomendação
+ok 19 - H4 cenário 1: entrega sem pedido gera ficha high fora da simulação, consulta e recomendação
+  ---
+  duration_ms: 2.116307
+  type: 'test'
+  ...
+# Subtest: IDs duplicados e ambiguidade por operação viram fichas separadas
+ok 20 - IDs duplicados e ambiguidade por operação viram fichas separadas
+  ---
+  duration_ms: 10.020023
+  type: 'test'
+  ...
+# Subtest: gravidade derivada do impacto
+ok 21 - gravidade derivada do impacto
+  ---
+  duration_ms: 0.411724
+  type: 'test'
+  ...
+# Subtest: evento interno inválido: mesmo defeito no mesmo tipo vira uma ficha, sem depender do ID
+ok 22 - evento interno inválido: mesmo defeito no mesmo tipo vira uma ficha, sem depender do ID
+  ---
+  duration_ms: 3.546852
+  type: 'test'
+  ...
+# Subtest: falha ao gravar não derruba quem registrou e mantém a ficha em memória
+ok 23 - falha ao gravar não derruba quem registrou e mantém a ficha em memória
+  ---
+  duration_ms: 1.858255
+  type: 'test'
+  ...
+# Subtest: registro corrompido não é sobrescrito e a gravação fica desativada
+ok 24 - registro corrompido não é sobrescrito e a gravação fica desativada
+  ---
+  duration_ms: 1.185195
+  type: 'test'
+  ...
+# Subtest: JSON válido com ficha incompleta não derruba a consulta
+ok 25 - JSON válido com ficha incompleta não derruba a consulta
+  ---
+  duration_ms: 1.549996
+  type: 'test'
+  ...
+# Subtest: API: telemetria recusada, JSON quebrado e duplicata viram fichas sem guardar o payload
+ok 26 - API: telemetria recusada, JSON quebrado e duplicata viram fichas sem guardar o payload
+  ---
+  duration_ms: 276.249422
+  type: 'test'
+  ...
+# Subtest: consulta sem filtro: tudo, mais recente primeiro, com resumo, opções e sem fingerprint
+ok 27 - consulta sem filtro: tudo, mais recente primeiro, com resumo, opções e sem fingerprint
+  ---
+  duration_ms: 3.737287
+  type: 'test'
+  ...
+# Subtest: H4 cenário 2: cada filtro sozinho e combinados por E
+ok 28 - H4 cenário 2: cada filtro sozinho e combinados por E
+  ---
+  duration_ms: 1.957535
+  type: 'test'
+  ...
+# Subtest: período = ativo no período: começou antes do fim e foi visto depois do início
+ok 29 - período = ativo no período: começou antes do fim e foi visto depois do início
+  ---
+  duration_ms: 5.926092
+  type: 'test'
+  ...
+# Subtest: limit corta a lista mas mantém matched e resumo do recorte inteiro
+ok 30 - limit corta a lista mas mantém matched e resumo do recorte inteiro
+  ---
+  duration_ms: 3.953997
+  type: 'test'
+  ...
+# Subtest: API GET /data-issues: filtros válidos, no-store e 400 com details para entradas inválidas
+ok 31 - API GET /data-issues: filtros válidos, no-store e 400 com details para entradas inválidas
+  ---
+  duration_ms: 99.83079
+  type: 'test'
+  ...
+# Subtest: uma entrega válida conserva zeros do ID e recebe somente candidatos que comportam a carga
+ok 32 - uma entrega válida conserva zeros do ID e recebe somente candidatos que comportam a carga
+  ---
+  duration_ms: 24.174995
+  type: 'test'
+  ...
+# Subtest: local desconhecido não vira sugestão aparentemente viável
+ok 33 - local desconhecido não vira sugestão aparentemente viável
+  ---
+  duration_ms: 1.160488
+  type: 'test'
+  ...
+# Subtest: peso ausente não vira sugestão aparentemente viável
+ok 34 - peso ausente não vira sugestão aparentemente viável
+  ---
+  duration_ms: 2.035331
+  type: 'test'
+  ...
+# Subtest: peso nulo não vira sugestão aparentemente viável
+ok 35 - peso nulo não vira sugestão aparentemente viável
+  ---
+  duration_ms: 2.073496
+  type: 'test'
+  ...
+# Subtest: peso vazio não vira sugestão aparentemente viável
+ok 36 - peso vazio não vira sugestão aparentemente viável
+  ---
+  duration_ms: 0.786446
+  type: 'test'
+  ...
+# Subtest: peso zero operacional não vira sugestão aparentemente viável
+ok 37 - peso zero operacional não vira sugestão aparentemente viável
+  ---
+  duration_ms: 0.68058
+  type: 'test'
+  ...
+# Subtest: peso negativo não vira sugestão aparentemente viável
+ok 38 - peso negativo não vira sugestão aparentemente viável
+  ---
+  duration_ms: 0.607208
+  type: 'test'
+  ...
+# Subtest: peso textual não vira sugestão aparentemente viável
+ok 39 - peso textual não vira sugestão aparentemente viável
+  ---
+  duration_ms: 1.643533
+  type: 'test'
+  ...
+# Subtest: peso infinito não vira sugestão aparentemente viável
+ok 40 - peso infinito não vira sugestão aparentemente viável
+  ---
+  duration_ms: 2.363843
+  type: 'test'
+  ...
+# Subtest: peso fora da faixa numérica segura não vira sugestão aparentemente viável
+ok 41 - peso fora da faixa numérica segura não vira sugestão aparentemente viável
+  ---
+  duration_ms: 2.003334
+  type: 'test'
+  ...
+# Subtest: unidade desconhecida não vira sugestão aparentemente viável
+ok 42 - unidade desconhecida não vira sugestão aparentemente viável
+  ---
+  duration_ms: 0.805919
+  type: 'test'
+  ...
+# Subtest: pedido inexistente não vira sugestão aparentemente viável
+ok 43 - pedido inexistente não vira sugestão aparentemente viável
+  ---
+  duration_ms: 0.577287
+  type: 'test'
+  ...
+# Subtest: data impossível não vira sugestão aparentemente viável
+ok 44 - data impossível não vira sugestão aparentemente viável
+  ---
+  duration_ms: 0.661225
+  type: 'test'
+  ...
+# Subtest: contêiner tipo desconhecido é excluído do cálculo com motivo rastreável
+ok 45 - contêiner tipo desconhecido é excluído do cálculo com motivo rastreável
+  ---
+  duration_ms: 2.105099
+  type: 'test'
+  ...
+# Subtest: contêiner acima da capacidade é excluído do cálculo com motivo rastreável
+ok 46 - contêiner acima da capacidade é excluído do cálculo com motivo rastreável
+  ---
+  duration_ms: 0.589582
+  type: 'test'
+  ...
+# Subtest: contêiner unidade inválida é excluído do cálculo com motivo rastreável
+ok 47 - contêiner unidade inválida é excluído do cálculo com motivo rastreável
+  ---
+  duration_ms: 0.502377
+  type: 'test'
+  ...
+# Subtest: contêiner referência órfã é excluído do cálculo com motivo rastreável
+ok 48 - contêiner referência órfã é excluído do cálculo com motivo rastreável
+  ---
+  duration_ms: 0.572535
+  type: 'test'
+  ...
+# Subtest: falta de espaço em contêiner válido não é erro de qualidade nem bestMatch
+ok 49 - falta de espaço em contêiner válido não é erro de qualidade nem bestMatch
+  ---
+  duration_ms: 0.563209
+  type: 'test'
+  ...
+# Subtest: peso zero de contêiner vazio é permitido; não se confunde com peso ausente
+ok 50 - peso zero de contêiner vazio é permitido; não se confunde com peso ausente
+  ---
+  duration_ms: 1.478158
+  type: 'test'
+  ...
+# Subtest: IDs duplicados e associação ambígua não escolhem silenciosamente o primeiro registro
+ok 51 - IDs duplicados e associação ambígua não escolhem silenciosamente o primeiro registro
+  ---
+  duration_ms: 3.072513
+  type: 'test'
+  ...
+# Subtest: fonte malformada é identificada e não informa sucesso vazio
+ok 52 - fonte malformada é identificada e não informa sucesso vazio
+  ---
+  duration_ms: 0.781898
+  type: 'test'
+  ...
+# Subtest: auditoria preserva a fixture original e identifica os cinco contêineres acima do limite
+ok 53 - auditoria preserva a fixture original e identifica os cinco contêineres acima do limite
+  ---
+  duration_ms: 0.899506
+  type: 'test'
+  ...
+# Subtest: nomes herdados de Object não passam por locais ou tipos cadastrados
+ok 54 - nomes herdados de Object não passam por locais ou tipos cadastrados
+  ---
+  duration_ms: 3.62246
+  type: 'test'
+  ...
+# Subtest: tipo de contêiner malformado fica em quarentena sem derrubar a auditoria
+ok 55 - tipo de contêiner malformado fica em quarentena sem derrubar a auditoria
+  ---
+  duration_ms: 0.826977
+  type: 'test'
+  ...
+# Subtest: localização de tipo inválido não chega à consulta do painel como objeto ou número
+ok 56 - localização de tipo inválido não chega à consulta do painel como objeto ou número
+  ---
+  duration_ms: 3.17023
+  type: 'test'
+  ...
+# Subtest: contêiner em KG não torna ambígua a associação utilizável da mesma entrega
+ok 57 - contêiner em KG não torna ambígua a associação utilizável da mesma entrega
+  ---
+  duration_ms: 5.175427
+  type: 'test'
+  ...
+# Subtest: duas associações utilizáveis bloqueiam consulta e recomendação, sem impedir simulação por peso
+ok 58 - duas associações utilizáveis bloqueiam consulta e recomendação, sem impedir simulação por peso
+  ---
+  duration_ms: 1.241802
+  type: 'test'
+  ...
+# Subtest: ambiguidade respeita a elegibilidade de cada operação
+ok 59 - ambiguidade respeita a elegibilidade de cada operação
+  ---
+  duration_ms: 3.061844
+  type: 'test'
+  ...
+# Subtest: quarentena não desfaz vínculo da fonte nem recoloca entrega alocada como pendente
+ok 60 - quarentena não desfaz vínculo da fonte nem recoloca entrega alocada como pendente
+  ---
+  duration_ms: 18.699895
+  type: 'test'
+  ...
+# Subtest: resumo para o histórico guarda identidade, métricas por papel e categoria e expectativas falhas
+ok 61 - resumo para o histórico guarda identidade, métricas por papel e categoria e expectativas falhas
+  ---
+  duration_ms: 1.484261
+  type: 'test'
+  ...
+# Subtest: mesma versão comparada consigo: nenhuma regressão nem melhoria
+ok 62 - mesma versão comparada consigo: nenhuma regressão nem melhoria
+  ---
+  duration_ms: 0.639292
+  type: 'test'
+  ...
+# Subtest: modelo pior é detectado: diz a versão que mudou e onde piorou
+ok 63 - modelo pior é detectado: diz a versão que mudou e onde piorou
+  ---
+  duration_ms: 478.801975
+  type: 'test'
+  ...
+# Subtest: antecedência que sai da meta e expectativa que volta a passar
+ok 64 - antecedência que sai da meta e expectativa que volta a passar
+  ---
+  duration_ms: 0.627957
+  type: 'test'
+  ...
+# Subtest: taxa de falso positivo piora mesmo com a mesma contagem
+ok 65 - taxa de falso positivo piora mesmo com a mesma contagem
+  ---
+  duration_ms: 0.433075
+  type: 'test'
+  ...
+# Subtest: sem base ou com catálogo diferente não há comparação
+ok 66 - sem base ou com catálogo diferente não há comparação
+  ---
+  duration_ms: 0.651198
+  type: 'test'
+  ...
+# Subtest: histórico: mesma identidade substitui, ordem por data e gravação com leitura
+ok 67 - histórico: mesma identidade substitui, ordem por data e gravação com leitura
+  ---
+  duration_ms: 10.389892
+  type: 'test'
+  ...
+# Subtest: base e leitura usam a data, não a ordem física do histórico
+ok 68 - base e leitura usam a data, não a ordem física do histórico
+  ---
+  duration_ms: 0.639807
+  type: 'test'
+  ...
+# Subtest: avaliação atual não regride em relação ao histórico versionado
+ok 69 - avaliação atual não regride em relação ao histórico versionado
+  ---
+  duration_ms: 0.610575
+  type: 'test'
+  ...
+# Subtest: catálogo real é válido, versionado e cobre as 5 categorias
+ok 70 - catálogo real é válido, versionado e cobre as 5 categorias
+  ---
+  duration_ms: 0.978684
+  type: 'test'
+  ...
+# Subtest: cenários herdados da P7 são idênticos aos da P7
+ok 71 - cenários herdados da P7 são idênticos aos da P7
+  ---
+  duration_ms: 0.856066
+  type: 'test'
+  ...
+# Subtest: catálogo roda: cenários válidos, referência cumpre tudo e metas da P1 dentro
+ok 72 - catálogo roda: cenários válidos, referência cumpre tudo e metas da P1 dentro
+  ---
+  duration_ms: 795.42406
+  type: 'test'
+  ...
+# Subtest: mesma versão, mesmo relatório (determinismo)
+ok 73 - mesma versão, mesmo relatório (determinismo)
+  ---
+  duration_ms: 1173.896192
+  type: 'test'
+  ...
+# Subtest: expectativa errada é detectada: cenário que não testa o que diz e estratégia que falha
+ok 74 - expectativa errada é detectada: cenário que não testa o que diz e estratégia que falha
+  ---
+  duration_ms: 500.25911
+  type: 'test'
+  ...
+# Subtest: alerta aberto durante cenário extremo reprova a estratégia
+ok 75 - alerta aberto durante cenário extremo reprova a estratégia
+  ---
+  duration_ms: 507.270635
+  type: 'test'
+  ...
+# Subtest: catálogo inválido é recusado com o motivo
+ok 76 - catálogo inválido é recusado com o motivo
+  ---
+  duration_ms: 3.305084
+  type: 'test'
+  ...
+# Subtest: recusa gravar telemetria no histórico real
+ok 77 - recusa gravar telemetria no histórico real
+  ---
+  duration_ms: 2.848557
+  type: 'test'
+  ...
+# Subtest: API mantém pedidos, SSE e cenários válidos, expõe auditoria e recusa entradas sem efeitos
+ok 78 - API mantém pedidos, SSE e cenários válidos, expõe auditoria e recusa entradas sem efeitos
+  ---
+  duration_ms: 1254.317223
+  type: 'test'
+  ...
+# Subtest: registra múltiplas versões de prompt e valida contexto válido
+ok 79 - registra múltiplas versões de prompt e valida contexto válido
+  ---
+  duration_ms: 2.505897
+  type: 'test'
+  ...
+# Subtest: bloqueia requisição quando contexto viola schema ou traz campo extra não autorizado
+ok 80 - bloqueia requisição quando contexto viola schema ou traz campo extra não autorizado
+  ---
+  duration_ms: 0.690735
+  type: 'test'
+  ...
+# Subtest: valida saída estruturada da LLM e bloqueia resposta fora do schema
+ok 81 - valida saída estruturada da LLM e bloqueia resposta fora do schema
+  ---
+  duration_ms: 0.445884
+  type: 'test'
+  ...
+# Subtest: catálogo oficial de prompts é versionado e válido
+ok 82 - catálogo oficial de prompts é versionado e válido
+  ---
+  duration_ms: 1.960104
+  type: 'test'
+  ...
+# Subtest: schema precisa declarar tipo para campo obrigatório
+ok 83 - schema precisa declarar tipo para campo obrigatório
+  ---
+  duration_ms: 0.246451
+  type: 'test'
+  ...
+# Subtest: template não pode usar variável fora do contextSchema
+ok 84 - template não pode usar variável fora do contextSchema
+  ---
+  duration_ms: 0.478084
+  type: 'test'
+  ...
+# Subtest: catálogo não aceita a mesma versão duas vezes
+ok 85 - catálogo não aceita a mesma versão duas vezes
+  ---
+  duration_ms: 0.29736
+  type: 'test'
+  ...
+# Subtest: sem cliente configurado, valida o contexto mas não inventa resposta
+ok 86 - sem cliente configurado, valida o contexto mas não inventa resposta
+  ---
+  duration_ms: 1.62209
+  type: 'test'
+  ...
+# Subtest: cliente recebe prompt versionado e saída validada
+ok 87 - cliente recebe prompt versionado e saída validada
+  ---
+  duration_ms: 1.335115
+  type: 'test'
+  ...
+# Subtest: saída fora do schema bloqueia a resposta da LLM
+ok 88 - saída fora do schema bloqueia a resposta da LLM
+  ---
+  duration_ms: 2.469216
+  type: 'test'
+  ...
+# Subtest: contexto inválido é recusado antes de chamar o cliente
+ok 89 - contexto inválido é recusado antes de chamar o cliente
+  ---
+  duration_ms: 0.47856
+  type: 'test'
+  ...
+# Subtest: cliente sem contrato é recusado na criação
+ok 90 - cliente sem contrato é recusado na criação
+  ---
+  duration_ms: 0.345075
+  type: 'test'
+  ...
+# [simulation] falha no tick: Error: erro transitório de teste
+#     at /home/claude/atual/TAKEOFF-CESAR-N2---Squad-26/simulation-engine/backend_logitwin_2/tests/operational-failure-history.test.js:9:45
+#     at Object.apply (node:internal/test_runner/mock/mock:765:20)
+#     at emit (/home/claude/atual/TAKEOFF-CESAR-N2---Squad-26/simulation-engine/backend_logitwin_2/services/simulationService.js:131:23)
+#     at registerArrival (/home/claude/atual/TAKEOFF-CESAR-N2---Squad-26/simulation-engine/backend_logitwin_2/services/simulationService.js:308:3)
+#     at generateArrival (/home/claude/atual/TAKEOFF-CESAR-N2---Squad-26/simulation-engine/backend_logitwin_2/services/simulationService.js:362:3)
+#     at runTick (/home/claude/atual/TAKEOFF-CESAR-N2---Squad-26/simulation-engine/backend_logitwin_2/services/simulationService.js:372:3)
+#     at runTickSafely (/home/claude/atual/TAKEOFF-CESAR-N2---Squad-26/simulation-engine/backend_logitwin_2/services/simulationService.js:380:5)
+#     at /home/claude/atual/TAKEOFF-CESAR-N2---Squad-26/simulation-engine/backend_logitwin_2/services/simulationService.js:407:5
+#     at MockTimers.tick (node:internal/test_runner/mock/mock_timers:655:7)
+#     at TestContext.<anonymous> (/home/claude/atual/TAKEOFF-CESAR-N2---Squad-26/simulation-engine/backend_logitwin_2/tests/operational-failure-history.test.js:20:17)
+# (node:215) ExperimentalWarning: The MockTimers API is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: falha curta do motor permanece no snapshot mesmo após tick recuperado
+ok 91 - falha curta do motor permanece no snapshot mesmo após tick recuperado
+  ---
+  duration_ms: 29.014932
+  type: 'test'
+  ...
+# (node:222) ExperimentalWarning: The MockTimers API is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: snapshot operacional acompanha fila, carregamento, liberação e reset sem inventar veículos
+ok 92 - snapshot operacional acompanha fila, carregamento, liberação e reset sem inventar veículos
+  ---
+  duration_ms: 11.862657
+  type: 'test'
+  ...
+# Subtest: filtros e saúde: limite exato de atraso, pausa e erro têm significado distinto
+ok 93 - filtros e saúde: limite exato de atraso, pausa e erro têm significado distinto
+  ---
+  duration_ms: 3.967764
+  type: 'test'
+  ...
+# Subtest: filtrar entregas concluídas não conclui um pedido ainda parcial
+ok 94 - filtrar entregas concluídas não conclui um pedido ainda parcial
+  ---
+  duration_ms: 0.51125
+  type: 'test'
+  ...
+# Subtest: SSE inclui estado coerente e reconexão preserva o estado sem contar a fila duas vezes
+ok 95 - SSE inclui estado coerente e reconexão preserva o estado sem contar a fila duas vezes
+  ---
+  duration_ms: 346.150242
+  type: 'test'
+  ...
+# (node:230) ExperimentalWarning: The MockTimers API is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: falha de snapshot/JSON no início, timer ou rajada encerra só o SSE e permite reconexão
+ok 96 - falha de snapshot/JSON no início, timer ou rajada encerra só o SSE e permite reconexão
+  ---
+  duration_ms: 278.1484
+  type: 'test'
+  ...
+# Subtest: origens: gravação em /recommendations e /data-issues recusa origem externa, Host não local e tipo de conteúdo errado
+ok 97 - origens: gravação em /recommendations e /data-issues recusa origem externa, Host não local e tipo de conteúdo errado
+  ---
+  duration_ms: 5928.98781
+  type: 'test'
+  ...
+# Subtest: identidade: ação humana sem responsável é recusada em alerta, cenário extremo e ficha de inconsistência
+ok 98 - identidade: ação humana sem responsável é recusada em alerta, cenário extremo e ficha de inconsistência
+  ---
+  duration_ms: 0.31758
+  type: 'test'
+  ...
+# Subtest: respostas: erros não vazam pilha, caminho nem o conteúdo enviado, e o estado não fica em cache
+ok 99 - respostas: erros não vazam pilha, caminho nem o conteúdo enviado, e o estado não fica em cache
+  ---
+  duration_ms: 0.245217
+  type: 'test'
+  ...
+# Subtest: toda verificação termina em ok ou lacuna, e cada lacuna traz severidade e correção sugerida
+ok 100 - toda verificação termina em ok ou lacuna, e cada lacuna traz severidade e correção sugerida
+  ---
+  duration_ms: 0.370744
+  type: 'test'
+  ...
+# Subtest: lacunas de acesso conhecidas estão documentadas na validação do P10
+ok 101 - lacunas de acesso conhecidas estão documentadas na validação do P10
+  ---
+  duration_ms: 0.859651
+  type: 'test'
+  ...
+# Subtest: segredos: nenhuma credencial no repositório e .env fora do Git, com exceção só para o .env.example
+ok 102 - segredos: nenhuma credencial no repositório e .env fora do Git, com exceção só para o .env.example
+  ---
+  duration_ms: 83.195472
+  type: 'test'
+  ...
+# Subtest: segredos: nenhuma variável NEXT_PUBLIC_ com nome de segredo (iria para o navegador)
+ok 103 - segredos: nenhuma variável NEXT_PUBLIC_ com nome de segredo (iria para o navegador)
+  ---
+  duration_ms: 11.97
+  type: 'test'
+  ...
+# Subtest: qualidade: a referência cumpre as metas da P1 em todo o catálogo e nenhuma expectativa falha
+ok 104 - qualidade: a referência cumpre as metas da P1 em todo o catálogo e nenhuma expectativa falha
+  ---
+  duration_ms: 862.766674
+  type: 'test'
+  ...
+# Subtest: fluxo completo: evento → validação → estado → previsão → alerta → recomendação → decisão
+ok 105 - fluxo completo: evento → validação → estado → previsão → alerta → recomendação → decisão
+  ---
+  duration_ms: 5892.487018
+  type: 'test'
+  ...
+# Subtest: uma etapa que falha interrompe as seguintes em vez de seguir com dados inconsistentes
+ok 106 - uma etapa que falha interrompe as seguintes em vez de seguir com dados inconsistentes
+  ---
+  duration_ms: 17.665712
+  type: 'test'
+  ...
+# Subtest: sem backend na porta, o fluxo recusa em vez de declarar sucesso
+ok 107 - sem backend na porta, o fluxo recusa em vez de declarar sucesso
+  ---
+  duration_ms: 0.789695
+  type: 'test'
+  ...
+# Subtest: latência: todo evento crítico chega ao cliente em menos de 2 s (SLA-4)
+ok 108 - latência: todo evento crítico chega ao cliente em menos de 2 s (SLA-4)
+  ---
+  duration_ms: 219.501874
+  type: 'test'
+  ...
+# Subtest: latência: as consultas que o dashboard repete respondem em menos de 2 s
+ok 109 - latência: as consultas que o dashboard repete respondem em menos de 2 s
+  ---
+  duration_ms: 235.507779
+  type: 'test'
+  ...
+# Subtest: a validação não gravou nos arquivos reais de dados
+ok 110 - a validação não gravou nos arquivos reais de dados
+  ---
+  duration_ms: 0.893379
+  type: 'test'
+  ...
+# Subtest: falha: JSON malformado e telemetria inválida dão 400, não vazam o conteúdo e o sistema segue aceitando eventos
+ok 111 - falha: JSON malformado e telemetria inválida dão 400, não vazam o conteúdo e o sistema segue aceitando eventos
+  ---
+  duration_ms: 160.107469
+  type: 'test'
+  ...
+# [storage] falha na ingestão: Error: disco indisponível
+#     at Object.<anonymous> (/home/claude/atual/TAKEOFF-CESAR-N2---Squad-26/simulation-engine/backend_logitwin_2/tests/p10-resilience.test.js:97:64)
+#     at Object.apply (node:internal/test_runner/mock/mock:765:20)
+#     at writeJsonAtomic (/home/claude/atual/TAKEOFF-CESAR-N2---Squad-26/simulation-engine/backend_logitwin_2/services/storageService.js:38:8)
+#     at saveAllEvents (/home/claude/atual/TAKEOFF-CESAR-N2---Squad-26/simulation-engine/backend_logitwin_2/services/storageService.js:47:3)
+#     at persistEvent (/home/claude/atual/TAKEOFF-CESAR-N2---Squad-26/simulation-engine/backend_logitwin_2/services/storageService.js:61:3)
+#     at /home/claude/atual/TAKEOFF-CESAR-N2---Squad-26/simulation-engine/backend_logitwin_2/services/simulationService.js:291:58
+#     at accessTelemetryStorage (/home/claude/atual/TAKEOFF-CESAR-N2---Squad-26/simulation-engine/backend_logitwin_2/services/simulationService.js:242:16)
+#     at beforePublish (/home/claude/atual/TAKEOFF-CESAR-N2---Squad-26/simulation-engine/backend_logitwin_2/services/simulationService.js:291:29)
+#     at emit (/home/claude/atual/TAKEOFF-CESAR-N2---Squad-26/simulation-engine/backend_logitwin_2/services/simulationService.js:187:22)
+#     at ingestValidatedTelemetry (/home/claude/atual/TAKEOFF-CESAR-N2---Squad-26/simulation-engine/backend_logitwin_2/services/simulationService.js:286:17)
+# [server] erro interno: Error: Armazenamento de telemetria indisponível
+#     at httpError (/home/claude/atual/TAKEOFF-CESAR-N2---Squad-26/simulation-engine/backend_logitwin_2/services/simulationService.js:459:17)
+#     at accessTelemetryStorage (/home/claude/atual/TAKEOFF-CESAR-N2---Squad-26/simulation-engine/backend_logitwin_2/services/simulationService.js:245:11)
+#     at beforePublish (/home/claude/atual/TAKEOFF-CESAR-N2---Squad-26/simulation-engine/backend_logitwin_2/services/simulationService.js:291:29)
+#     at emit (/home/claude/atual/TAKEOFF-CESAR-N2---Squad-26/simulation-engine/backend_logitwin_2/services/simulationService.js:187:22)
+#     at ingestValidatedTelemetry (/home/claude/atual/TAKEOFF-CESAR-N2---Squad-26/simulation-engine/backend_logitwin_2/services/simulationService.js:286:17)
+#     at ingestTelemetryEvent (/home/claude/atual/TAKEOFF-CESAR-N2---Squad-26/simulation-engine/backend_logitwin_2/services/simulationService.js:217:12)
+#     at handleTelemetryIngest (/home/claude/atual/TAKEOFF-CESAR-N2---Squad-26/simulation-engine/backend_logitwin_2/routes/events.js:54:35)
+#     at Layer.handleRequest (/home/claude/atual/TAKEOFF-CESAR-N2---Squad-26/simulation-engine/backend_logitwin_2/node_modules/router/lib/layer.js:152:17)
+#     at next (/home/claude/atual/TAKEOFF-CESAR-N2---Squad-26/simulation-engine/backend_logitwin_2/node_modules/router/lib/route.js:157:13)
+#     at Route.dispatch (/home/claude/atual/TAKEOFF-CESAR-N2---Squad-26/simulation-engine/backend_logitwin_2/node_modules/router/lib/route.js:117:3) {
+#   status: 503
+# }
+# Subtest: falha: disco indisponível devolve 503, não publica nem consome sequência, e o mesmo eventId vale depois da recuperação
+ok 112 - falha: disco indisponível devolve 503, não publica nem consome sequência, e o mesmo eventId vale depois da recuperação
+  ---
+  duration_ms: 78.535693
+  type: 'test'
+  ...
+# Subtest: falha: telemetria perdida por mais de 15 min é cenário extremo e suspende as recomendações
+ok 113 - falha: telemetria perdida por mais de 15 min é cenário extremo e suspende as recomendações
+  ---
+  duration_ms: 21.73965
+  type: 'test'
+  ...
+# Subtest: reinício da simulação: sessão nova, buffer vivo limpo, histórico persistido e idempotência preservados
+ok 114 - reinício da simulação: sessão nova, buffer vivo limpo, histórico persistido e idempotência preservados
+  ---
+  duration_ms: 40.299242
+  type: 'test'
+  ...
+# Subtest: reinício do processo: sessão nova reconstruída da seed, decisões antigas preservadas e sem reservar recursos da sessão nova
+ok 115 - reinício do processo: sessão nova reconstruída da seed, decisões antigas preservadas e sem reservar recursos da sessão nova
+  ---
+  duration_ms: 5683.125819
+  type: 'test'
+  ...
+# Subtest: reconstrução: a mesma seed reproduz eventos e docas, mudando só os horários
+ok 116 - reconstrução: a mesma seed reproduz eventos e docas, mudando só os horários
+  ---
+  duration_ms: 35.235008
+  type: 'test'
+  ...
+# Subtest: capacidade: os registros acima do limite ficam em quarentena e nenhuma sugestão os oferece
+ok 117 - capacidade: os registros acima do limite ficam em quarentena e nenhuma sugestão os oferece
+  ---
+  duration_ms: 42.484416
+  type: 'test'
+  ...
+# Subtest: capacidade: cabe com folga exata (capacidade − peso bruto ≥ carga) e deixa de caber com 0,5 t a menos
+ok 118 - capacidade: cabe com folga exata (capacidade − peso bruto ≥ carga) e deixa de caber com 0,5 t a menos
+  ---
+  duration_ms: 22.819623
+  type: 'test'
+  ...
+# Subtest: capacidade: pico de fila e configuração fora da faixa são recusados sem alterar o estado
+ok 119 - capacidade: pico de fila e configuração fora da faixa são recusados sem alterar o estado
+  ---
+  duration_ms: 40.802601
+  type: 'test'
+  ...
+# Subtest: conflito: o mesmo eventId com conteúdo diferente é duplicata e não altera o evento guardado
+ok 120 - conflito: o mesmo eventId com conteúdo diferente é duplicata e não altera o evento guardado
+  ---
+  duration_ms: 17.618602
+  type: 'test'
+  ...
+# Subtest: conflito: doca já parada, decisão com versão antiga e mesmo recurso em duas decisões são recusados com 409
+ok 121 - conflito: doca já parada, decisão com versão antiga e mesmo recurso em duas decisões são recusados com 409
+  ---
+  duration_ms: 74.57037
+  type: 'test'
+  ...
+# Subtest: conflito: ficha desatualizada, transição inválida, resposta ao alerta e decisão de episódio repetidas viram 409
+ok 122 - conflito: ficha desatualizada, transição inválida, resposta ao alerta e decisão de episódio repetidas viram 409
+  ---
+  duration_ms: 68.345816
+  type: 'test'
+  ...
+# Subtest: a validação de resiliência não gravou nos arquivos reais de dados
+ok 123 - a validação de resiliência não gravou nos arquivos reais de dados
+  ---
+  duration_ms: 1.094235
+  type: 'test'
+  ...
+# Subtest: meta de latência é a do SLA-4: abaixo de 2 s
+ok 124 - meta de latência é a do SLA-4: abaixo de 2 s
+  ---
+  duration_ms: 1.199824
+  type: 'test'
+  ...
+# Subtest: summarizeLatency calcula mínimo, média, percentis e pior caso
+ok 125 - summarizeLatency calcula mínimo, média, percentis e pior caso
+  ---
+  duration_ms: 1.14958
+  type: 'test'
+  ...
+# Subtest: summarizeLatency não depende da ordem e não altera a lista recebida
+ok 126 - summarizeLatency não depende da ordem e não altera a lista recebida
+  ---
+  duration_ms: 0.22335
+  type: 'test'
+  ...
+# Subtest: summarizeLatency recusa amostra vazia ou inválida em vez de inventar número
+ok 127 - summarizeLatency recusa amostra vazia ou inválida em vez de inventar número
+  ---
+  duration_ms: 0.754791
+  type: 'test'
+  ...
+# Subtest: checkLatencyTarget usa o pior caso e reprova na meta exata
+ok 128 - checkLatencyTarget usa o pior caso e reprova na meta exata
+  ---
+  duration_ms: 1.92947
+  type: 'test'
+  ...
+# Subtest: findSecrets reconhece chaves e tokens conhecidos sem devolver o valor
+ok 129 - findSecrets reconhece chaves e tokens conhecidos sem devolver o valor
+  ---
+  duration_ms: 2.35977
+  type: 'test'
+  ...
+# Subtest: findSecrets ignora variável de ambiente, valor curto e URL de exemplo
+ok 130 - findSecrets ignora variável de ambiente, valor curto e URL de exemplo
+  ---
+  duration_ms: 0.272016
+  type: 'test'
+  ...
+# Subtest: scanDirectoryForSecrets informa arquivo e linha, pula node_modules, binários e lockfile
+ok 131 - scanDirectoryForSecrets informa arquivo e linha, pula node_modules, binários e lockfile
+  ---
+  duration_ms: 3.339815
+  type: 'test'
+  ...
+# Subtest: checkEnvHygiene exige .env* no .gitignore, exceção só para .env.example e exemplo sem segredo
+ok 132 - checkEnvHygiene exige .env* no .gitignore, exceção só para .env.example e exemplo sem segredo
+  ---
+  duration_ms: 3.095904
+  type: 'test'
+  ...
+# Subtest: findPublicEnvSecretNames acusa variável NEXT_PUBLIC_ com nome de segredo, que vai para o navegador
+ok 133 - findPublicEnvSecretNames acusa variável NEXT_PUBLIC_ com nome de segredo, que vai para o navegador
+  ---
+  duration_ms: 2.21933
+  type: 'test'
+  ...
+# Subtest: P5: inconsistência da fonte vira ficha rastreável e bloqueia catálogo e recomendação
+ok 134 - P5: inconsistência da fonte vira ficha rastreável e bloqueia catálogo e recomendação
+  ---
+  duration_ms: 15.062799
+  type: 'test'
+  ...
+# Subtest: visitId reaproveitado após reinício vira outra visita
+ok 135 - visitId reaproveitado após reinício vira outra visita
+  ---
+  duration_ms: 1.737634
+  type: 'test'
+  ...
+# Subtest: visita incompleta e contêiner em quarentena ficam fora, com motivo
+ok 136 - visita incompleta e contêiner em quarentena ficam fora, com motivo
+  ---
+  duration_ms: 1.259047
+  type: 'test'
+  ...
+# Subtest: mesma entrada gera manifest e arquivos idênticos
+ok 137 - mesma entrada gera manifest e arquivos idênticos
+  ---
+  duration_ms: 10.0788
+  type: 'test'
+  ...
+# Subtest: nenhuma visita aparece em mais de um split e a ordem é cronológica
+ok 138 - nenhuma visita aparece em mais de um split e a ordem é cronológica
+  ---
+  duration_ms: 1.489401
+  type: 'test'
+  ...
+# Subtest: todo registro é marcado como sintético e o hash do manifest confere
+ok 139 - todo registro é marcado como sintético e o hash do manifest confere
+  ---
+  duration_ms: 1.610812
+  type: 'test'
+  ...
+# Subtest: o manifest versionado no repositório bate com os dados atuais
+ok 140 - o manifest versionado no repositório bate com os dados atuais
+  ---
+  duration_ms: 5.946985
+  type: 'test'
+  ...
+# Subtest: os arquivos de split versionados batem com o manifest e com o build atual
+ok 141 - os arquivos de split versionados batem com o manifest e com o build atual
+  ---
+  duration_ms: 5.999457
+  type: 'test'
+  ...
+# Subtest: há avaliação salva para a versão atual de parâmetros e referência
+ok 142 - há avaliação salva para a versão atual de parâmetros e referência
+  ---
+  duration_ms: 0.811956
+  type: 'test'
+  ...
+# Subtest: recalibrar parâmetros/regras é liberado com a referência atual dentro das metas
+ok 143 - recalibrar parâmetros/regras é liberado com a referência atual dentro das metas
+  ---
+  duration_ms: 4.016097
+  type: 'test'
+  ...
+# Subtest: promover o modelo atual é bloqueado: ele não passou nas expectativas e metas
+ok 144 - promover o modelo atual é bloqueado: ele não passou nas expectativas e metas
+  ---
+  duration_ms: 1.09576
+  type: 'test'
+  ...
+# Subtest: applyPromotion só executa a aplicação depois que o gate libera
+ok 145 - applyPromotion só executa a aplicação depois que o gate libera
+  ---
+  duration_ms: 1.806268
+  type: 'test'
+  ...
+# Subtest: registro de promoção guarda a decisão e os motivos
+ok 146 - registro de promoção guarda a decisão e os motivos
+  ---
+  duration_ms: 2.423141
+  type: 'test'
+  ...
+# Subtest: relatório ausente falha com caminho explícito
+ok 147 - relatório ausente falha com caminho explícito
+  ---
+  duration_ms: 0.208618
+  type: 'test'
+  ...
+# Subtest: política de revisão classifica o modelo atual como revisão, não rollback
+ok 148 - política de revisão classifica o modelo atual como revisão, não rollback
+  ---
+  duration_ms: 1.457479
+  type: 'test'
+  ...
+# Subtest: permite promoção de modelo quando avaliação é válida, sem regressão e dentro das metas
+ok 149 - permite promoção de modelo quando avaliação é válida, sem regressão e dentro das metas
+  ---
+  duration_ms: 3.03233
+  type: 'test'
+  ...
+# Subtest: bloqueia quando não há avaliação prévia
+ok 150 - bloqueia quando não há avaliação prévia
+  ---
+  duration_ms: 0.57811
+  type: 'test'
+  ...
+# Subtest: bloqueia quando há regressão na comparação
+ok 151 - bloqueia quando há regressão na comparação
+  ---
+  duration_ms: 0.393926
+  type: 'test'
+  ...
+# Subtest: bloqueia quando identidade alvo diverge da avaliação
+ok 152 - bloqueia quando identidade alvo diverge da avaliação
+  ---
+  duration_ms: 0.349596
+  type: 'test'
+  ...
+# Subtest: bloqueia quando métricas do modelo extrapolam as metas configuradas
+ok 153 - bloqueia quando métricas do modelo extrapolam as metas configuradas
+  ---
+  duration_ms: 0.241798
+  type: 'test'
+  ...
+# Subtest: bloqueia promoção de modelo que não passou nas expectativas do catálogo
+ok 154 - bloqueia promoção de modelo que não passou nas expectativas do catálogo
+  ---
+  duration_ms: 0.303547
+  type: 'test'
+  ...
+# Subtest: recalibrar regras/parâmetros exige a referência dentro das metas, não o modelo em shadow
+ok 155 - recalibrar regras/parâmetros exige a referência dentro das metas, não o modelo em shadow
+  ---
+  duration_ms: 0.320007
+  type: 'test'
+  ...
+# Subtest: recalibrar regras/parâmetros bloqueia quando a referência sai das metas
+ok 156 - recalibrar regras/parâmetros bloqueia quando a referência sai das metas
+  ---
+  duration_ms: 0.196674
+  type: 'test'
+  ...
+# Subtest: recalibrar parâmetros não bloqueia por regressão que é só do modelo em shadow
+ok 157 - recalibrar parâmetros não bloqueia por regressão que é só do modelo em shadow
+  ---
+  duration_ms: 0.352931
+  type: 'test'
+  ...
+# Subtest: metas ausentes bloqueiam em vez de liberar por omissão
+ok 158 - metas ausentes bloqueiam em vez de liberar por omissão
+  ---
+  duration_ms: 0.386926
+  type: 'test'
+  ...
+# Subtest: tipo de promoção desconhecido bloqueia
+ok 159 - tipo de promoção desconhecido bloqueia
+  ---
+  duration_ms: 0.19882
+  type: 'test'
+  ...
+# Subtest: tipo all exige referência e modelo dentro das metas e aprovados
+ok 160 - tipo all exige referência e modelo dentro das metas e aprovados
+  ---
+  duration_ms: 0.342953
+  type: 'test'
+  ...
+# Subtest: HTTP real: catálogo cita a P8 e a previsão chega a GET /recommendations
+ok 161 - HTTP real: catálogo cita a P8 e a previsão chega a GET /recommendations
+  ---
+  duration_ms: 67.923096
+  type: 'test'
+  ...
+# Subtest: HTTP: decisão 201, resultado e reserva cruzada com /containers/suggestions
+ok 162 - HTTP: decisão 201, resultado e reserva cruzada com /containers/suggestions
+  ---
+  duration_ms: 136.12974
+  type: 'test'
+  ...
+# Subtest: API local expõe a consulta e rejeita origem externa e mutações malformadas
+ok 163 - API local expõe a consulta e rejeita origem externa e mutações malformadas
+  ---
+  duration_ms: 157.704809
+  type: 'test'
+  ...
+# Subtest: ordena docas disponíveis; previsão obsoleta não cria oportunidade; suspensão remove opções
+ok 164 - ordena docas disponíveis; previsão obsoleta não cria oportunidade; suspensão remove opções
+  ---
+  duration_ms: 9.268761
+  type: 'test'
+  ...
+# Subtest: contêiner exige mesmo material, unidade, local válido, disponibilidade e capacidade útil
+ok 165 - contêiner exige mesmo material, unidade, local válido, disponibilidade e capacidade útil
+  ---
+  duration_ms: 18.565561
+  type: 'test'
+  ...
+# Subtest: decisões revalidam, reservam, persistem e vinculam resultado posterior
+ok 166 - decisões revalidam, reservam, persistem e vinculam resultado posterior
+  ---
+  duration_ms: 22.985226
+  type: 'test'
+  ...
+# Subtest: reject encerra a sugestão sem reservar
+ok 167 - reject encerra a sugestão sem reservar
+  ---
+  duration_ms: 7.803496
+  type: 'test'
+  ...
+# Subtest: ignore encerra a sugestão sem reservar
+ok 168 - ignore encerra a sugestão sem reservar
+  ---
+  duration_ms: 16.204037
+  type: 'test'
+  ...
+# Subtest: doca de menor ocupação vem primeiro mesmo mais distante
+ok 169 - doca de menor ocupação vem primeiro mesmo mais distante
+  ---
+  duration_ms: 1.312194
+  type: 'test'
+  ...
+# Subtest: previsão P7 chega ao evaluate da API só quando é da mesma sessão, tick e revisão
+ok 170 - previsão P7 chega ao evaluate da API só quando é da mesma sessão, tick e revisão
+  ---
+  duration_ms: 14.343769
+  type: 'test'
+  ...
+# Subtest: dump versionado: cada entrega sem candidato cita o filtro específico que eliminou os contêineres
+ok 171 - dump versionado: cada entrega sem candidato cita o filtro específico que eliminou os contêineres
+  ---
+  duration_ms: 1.323438
+  type: 'test'
+  ...
+# Subtest: conferência indisponível só é avisada quando a carga está na doca ou liberada
+ok 172 - conferência indisponível só é avisada quando a carga está na doca ou liberada
+  ---
+  duration_ms: 5.449972
+  type: 'test'
+  ...
+# Subtest: etapa incompleta: carga em carregamento com peso suficiente é avisada só em loading
+ok 173 - etapa incompleta: carga em carregamento com peso suficiente é avisada só em loading
+  ---
+  duration_ms: 7.10903
+  type: 'test'
+  ...
+# Subtest: etapa incompleta prevalece sobre peso abaixo enquanto a carga está em loading
+ok 174 - etapa incompleta prevalece sobre peso abaixo enquanto a carga está em loading
+  ---
+  duration_ms: 3.568823
+  type: 'test'
+  ...
+# Subtest: endpoint legado não quebra com histórico da P8 corrompido
+ok 175 - endpoint legado não quebra com histórico da P8 corrompido
+  ---
+  duration_ms: 8.877969
+  type: 'test'
+  ...
+# Subtest: reserva da P8 tira o contêiner de /containers/suggestions; reject/ignore não reservam
+ok 176 - reserva da P8 tira o contêiner de /containers/suggestions; reject/ignore não reservam
+  ---
+  duration_ms: 7.070588
+  type: 'test'
+  ...
+# Subtest: item 1: getForecast padrão de produção usa o estado de risco P7 e descarta previsão velha
+ok 177 - item 1: getForecast padrão de produção usa o estado de risco P7 e descarta previsão velha
+  ---
+  duration_ms: 4.247489
+  type: 'test'
+  ...
+# Subtest: reset com a mesma seed reproduz o cenário com os mesmos campos
+ok 178 - reset com a mesma seed reproduz o cenário com os mesmos campos
+  ---
+  duration_ms: 5.282821
+  type: 'test'
+  ...
+# Subtest: versão saudável e evidência recente não exige revisão
+ok 179 - versão saudável e evidência recente não exige revisão
+  ---
+  duration_ms: 3.162437
+  type: 'test'
+  ...
+# Subtest: modelo em shadow que falha metas exige revisão, não rollback
+ok 180 - modelo em shadow que falha metas exige revisão, não rollback
+  ---
+  duration_ms: 0.43036
+  type: 'test'
+  ...
+# Subtest: falha da referência ao revisar modelo exige revisão, não rollback do modelo
+ok 181 - falha da referência ao revisar modelo exige revisão, não rollback do modelo
+  ---
+  duration_ms: 0.189009
+  type: 'test'
+  ...
+# Subtest: falha da referência autoritativa exige rollback e aponta versão anterior
+ok 182 - falha da referência autoritativa exige rollback e aponta versão anterior
+  ---
+  duration_ms: 0.487863
+  type: 'test'
+  ...
+# Subtest: modelo autoritativo que falha exige rollback para versão saudável
+ok 183 - modelo autoritativo que falha exige rollback para versão saudável
+  ---
+  duration_ms: 0.258068
+  type: 'test'
+  ...
+# Subtest: regressão na referência exige rollback; no modelo shadow exige revisão
+ok 184 - regressão na referência exige rollback; no modelo shadow exige revisão
+  ---
+  duration_ms: 0.283001
+  type: 'test'
+  ...
+# Subtest: evidência vencida exige revisão
+ok 185 - evidência vencida exige revisão
+  ---
+  duration_ms: 0.409793
+  type: 'test'
+  ...
+# Subtest: incidente crítico exige rollback
+ok 186 - incidente crítico exige rollback
+  ---
+  duration_ms: 0.313828
+  type: 'test'
+  ...
+# Subtest: sem versão anterior elegível, rollback não inventa destino
+ok 187 - sem versão anterior elegível, rollback não inventa destino
+  ---
+  duration_ms: 0.316242
+  type: 'test'
+  ...
+# Subtest: findRollbackTarget escolhe a versão anterior saudável mais recente
+ok 188 - findRollbackTarget escolhe a versão anterior saudável mais recente
+  ---
+  duration_ms: 6.653742
+  type: 'test'
+  ...
+# Subtest: saída válida identifica a estratégia e a versão, sem acionar o fallback
+ok 189 - saída válida identifica a estratégia e a versão, sem acionar o fallback
+  ---
+  duration_ms: 2.621469
+  type: 'test'
+  ...
+# Subtest: só os campos do contrato atravessam o adaptador
+ok 190 - só os campos do contrato atravessam o adaptador
+  ---
+  duration_ms: 0.337786
+  type: 'test'
+  ...
+# Subtest: timeout aborta a chamada e cai na referência determinística com confiança reduzida
+ok 191 - timeout aborta a chamada e cai na referência determinística com confiança reduzida
+  ---
+  duration_ms: 11.387664
+  type: 'test'
+  ...
+# Subtest: erro, síncrono ou assíncrono, cai no fallback sem propagar
+ok 192 - erro, síncrono ou assíncrono, cai no fallback sem propagar
+  ---
+  duration_ms: 0.794571
+  type: 'test'
+  ...
+# Subtest: saída inválida é recusada e o motivo fica registrado
+ok 193 - saída inválida é recusada e o motivo fica registrado
+  ---
+  duration_ms: 2.483856
+  type: 'test'
+  ...
+# Subtest: versão ou estratégia diferente da declarada é recusada
+ok 194 - versão ou estratégia diferente da declarada é recusada
+  ---
+  duration_ms: 0.379582
+  type: 'test'
+  ...
+# Subtest: adaptador recebe uma cópia: mutação não altera a entrada original
+ok 195 - adaptador recebe uma cópia: mutação não altera a entrada original
+  ---
+  duration_ms: 0.18123
+  type: 'test'
+  ...
+# Subtest: adaptador sem o contrato é recusado antes de rodar
+ok 196 - adaptador sem o contrato é recusado antes de rodar
+  ---
+  duration_ms: 0.673417
+  type: 'test'
+  ...
+# Subtest: a referência cumpre o próprio contrato em todas as faixas, inclusive arredondamento e indisponibilidade
+ok 197 - a referência cumpre o próprio contrato em todas as faixas, inclusive arredondamento e indisponibilidade
+  ---
+  duration_ms: 2.515991
+  type: 'test'
+  ...
+# Subtest: o adaptador da referência acompanha a versão atual e o benchmark mede o adaptador, não o fallback
+ok 198 - o adaptador da referência acompanha a versão atual e o benchmark mede o adaptador, não o fallback
+  ---
+  duration_ms: 574.683
+  type: 'test'
+  ...
+# Subtest: persistência: [alto, baixo] não alerta e [alto, alto] alerta no segundo tick
+ok 199 - persistência: [alto, baixo] não alerta e [alto, alto] alerta no segundo tick
+  ---
+  duration_ms: 3.100527
+  type: 'test'
+  ...
+# Subtest: persistência acompanha o tamanho do tick e nunca aceita uma leitura isolada
+ok 200 - persistência acompanha o tamanho do tick e nunca aceita uma leitura isolada
+  ---
+  duration_ms: 0.135857
+  type: 'test'
+  ...
+# Subtest: alerta repetido: o risco contínuo não cria um segundo alerta
+ok 201 - alerta repetido: o risco contínuo não cria um segundo alerta
+  ---
+  duration_ms: 0.432731
+  type: 'test'
+  ...
+# Subtest: um novo aviso só sai se o nível subir, e a queda não gera aviso
+ok 202 - um novo aviso só sai se o nível subir, e a queda não gera aviso
+  ---
+  duration_ms: 0.260584
+  type: 'test'
+  ...
+# Subtest: alerta só fecha com a mesma persistência e pode reabrir depois de fechado
+ok 203 - alerta só fecha com a mesma persistência e pode reabrir depois de fechado
+  ---
+  duration_ms: 0.447734
+  type: 'test'
+  ...
+# Subtest: causas diferentes têm alertas independentes no mesmo gate
+ok 204 - causas diferentes têm alertas independentes no mesmo gate
+  ---
+  duration_ms: 0.250413
+  type: 'test'
+  ...
+# Subtest: sem confiança não há alerta automático, e a contagem recomeça
+ok 205 - sem confiança não há alerta automático, e a contagem recomeça
+  ---
+  duration_ms: 0.354041
+  type: 'test'
+  ...
+# Subtest: evento crítico alerta na hora, sem duplicar nem entrar na taxa de falso positivo
+ok 206 - evento crítico alerta na hora, sem duplicar nem entrar na taxa de falso positivo
+  ---
+  duration_ms: 0.271631
+  type: 'test'
+  ...
+# Subtest: estatística incremental da fila coincide com o cálculo direto
+ok 207 - estatística incremental da fila coincide com o cálculo direto
+  ---
+  duration_ms: 0.410046
+  type: 'test'
+  ...
+# Subtest: extremo por fila: exige acima de média + 3 desvios e histórico mínimo
+ok 208 - extremo por fila: exige acima de média + 3 desvios e histórico mínimo
+  ---
+  duration_ms: 0.566876
+  type: 'test'
+  ...
+# Subtest: extremo por fila: gate pouco usado não dispara enquanto a fila cumpre o SLA
+ok 209 - extremo por fila: gate pouco usado não dispara enquanto a fila cumpre o SLA
+  ---
+  duration_ms: 0.263351
+  type: 'test'
+  ...
+# Subtest: extremo por disponibilidade: dois gates fora ao mesmo tempo, um só não basta
+ok 210 - extremo por disponibilidade: dois gates fora ao mesmo tempo, um só não basta
+  ---
+  duration_ms: 0.228819
+  type: 'test'
+  ...
+# Subtest: extremo por telemetria perdida
+ok 211 - extremo por telemetria perdida
+  ---
+  duration_ms: 0.172101
+  type: 'test'
+  ...
+# (node:351) ExperimentalWarning: The MockTimers API is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: monitor abre alerta por persistência e registra a entrada que reproduz o resultado
+ok 212 - monitor abre alerta por persistência e registra a entrada que reproduz o resultado
+  ---
+  duration_ms: 14.833612
+  type: 'test'
+  ...
+# Subtest: a mesma seed reproduz avaliações e alertas em duas rodadas
+ok 213 - a mesma seed reproduz avaliações e alertas em duas rodadas
+  ---
+  duration_ms: 184.944689
+  type: 'test'
+  ...
+# Subtest: sem fonte ativa a previsão fica indisponível, mas o fato crítico ainda alerta
+ok 214 - sem fonte ativa a previsão fica indisponível, mas o fato crítico ainda alerta
+  ---
+  duration_ms: 1.048992
+  type: 'test'
+  ...
+# Subtest: histórico curto mantém a confiança abaixo da faixa alta, sem bloquear a avaliação
+ok 215 - histórico curto mantém a confiança abaixo da faixa alta, sem bloquear a avaliação
+  ---
+  duration_ms: 1.022605
+  type: 'test'
+  ...
+# Subtest: telemetria parada: fica antiga, depois perdida, e suspende as sugestões até voltar
+ok 216 - telemetria parada: fica antiga, depois perdida, e suspende as sugestões até voltar
+  ---
+  duration_ms: 2.485784
+  type: 'test'
+  ...
+# Subtest: cenário extremo suspende sugestões na API, encaminha a decisão humana e registra o desfecho
+ok 217 - cenário extremo suspende sugestões na API, encaminha a decisão humana e registra o desfecho
+  ---
+  duration_ms: 324.031036
+  type: 'test'
+  ...
+# Subtest: episódio fecha sozinho quando o cenário termina
+ok 218 - episódio fecha sozinho quando o cenário termina
+  ---
+  duration_ms: 3.273971
+  type: 'test'
+  ...
+# Subtest: fila fora do histórico vira extremo só com base suficiente e não contamina a própria base
+ok 219 - fila fora do histórico vira extremo só com base suficiente e não contamina a própria base
+  ---
+  duration_ms: 89.508098
+  type: 'test'
+  ...
+# Subtest: estouro do SLA-2 com alerta prévio não conta como falso negativo
+ok 220 - estouro do SLA-2 com alerta prévio não conta como falso negativo
+  ---
+  duration_ms: 28.631254
+  type: 'test'
+  ...
+# Subtest: cada estouro confirma o alerta do seu SLA, não o de outro SLA do mesmo gate
+ok 221 - cada estouro confirma o alerta do seu SLA, não o de outro SLA do mesmo gate
+  ---
+  duration_ms: 23.416687
+  type: 'test'
+  ...
+# Subtest: alerta sem estouro vira falso positivo depois que a tolerância expira
+ok 222 - alerta sem estouro vira falso positivo depois que a tolerância expira
+  ---
+  duration_ms: 35.764731
+  type: 'test'
+  ...
+# Subtest: estratégia externa roda em paralelo: é identificada e comparada, sem afetar a referência
+ok 223 - estratégia externa roda em paralelo: é identificada e comparada, sem afetar a referência
+  ---
+  duration_ms: 9.849327
+  type: 'test'
+  ...
+# Subtest: estratégia externa com falha não derruba o tick
+ok 224 - estratégia externa com falha não derruba o tick
+  ---
+  duration_ms: 6.51758
+  type: 'test'
+  ...
+# Subtest: registro persiste, recarrega e preserva arquivo corrompido
+ok 225 - registro persiste, recarrega e preserva arquivo corrompido
+  ---
+  duration_ms: 5.423319
+  type: 'test'
+  ...
+# Subtest: falha ao gravar o registro não derruba quem registra
+ok 226 - falha ao gravar o registro não derruba quem registra
+  ---
+  duration_ms: 1.094954
+  type: 'test'
+  ...
+# Subtest: registro tem limite de retenção e informa o descarte
+ok 227 - registro tem limite de retenção e informa o descarte
+  ---
+  duration_ms: 8.382696
+  type: 'test'
+  ...
+# Subtest: prazo do falso positivo: alerta de previsão usa o estouro previsto e não quebra sem `forecast`
+ok 228 - prazo do falso positivo: alerta de previsão usa o estouro previsto e não quebra sem `forecast`
+  ---
+  duration_ms: 0.134685
+  type: 'test'
+  ...
+# Subtest: leadInWindowRate é sobre todos os estouros do SLA-2: estouro sem aviso conta como fora da janela
+ok 229 - leadInWindowRate é sobre todos os estouros do SLA-2: estouro sem aviso conta como fora da janela
+  ---
+  duration_ms: 0.234339
+  type: 'test'
+  ...
+# (node:359) ExperimentalWarning: The MockTimers API is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: versão da estratégia identifica a referência com previsão pela fila inteira
+ok 230 - versão da estratégia identifica a referência com previsão pela fila inteira
+  ---
+  duration_ms: 1.945255
+  type: 'test'
+  ...
+# Subtest: sem estouro previsto, a previsão informa que não há estouro
+ok 231 - sem estouro previsto, a previsão informa que não há estouro
+  ---
+  duration_ms: 0.342912
+  type: 'test'
+  ...
+# Subtest: estouro previsto calcula minutos e tick do estouro a partir do decorrido
+ok 232 - estouro previsto calcula minutos e tick do estouro a partir do decorrido
+  ---
+  duration_ms: 0.376905
+  type: 'test'
+  ...
+# Subtest: antecedência classifica a janela de 30 a 45 min nas bordas
+ok 233 - antecedência classifica a janela de 30 a 45 min nas bordas
+  ---
+  duration_ms: 0.307893
+  type: 'test'
+  ...
+# Subtest: prazo já estourado resulta em zero minuto e fora da janela
+ok 234 - prazo já estourado resulta em zero minuto e fora da janela
+  ---
+  duration_ms: 0.296004
+  type: 'test'
+  ...
+# Subtest: horário previsto em data só existe quando a entrada traz o relógio da operação
+ok 235 - horário previsto em data só existe quando a entrada traz o relógio da operação
+  ---
+  duration_ms: 0.673091
+  type: 'test'
+  ...
+# Subtest: estouro previsto sem tempo decorrido não inventa horário
+ok 236 - estouro previsto sem tempo decorrido não inventa horário
+  ---
+  duration_ms: 0.349546
+  type: 'test'
+  ...
+# Subtest: permanência incalculável deixa a previsão em branco e reduz a confiança
+ok 237 - permanência incalculável deixa a previsão em branco e reduz a confiança
+  ---
+  duration_ms: 0.252267
+  type: 'test'
+  ...
+# Subtest: previsão indisponível mantém a mesma estrutura, sem horário
+ok 238 - previsão indisponível mantém a mesma estrutura, sem horário
+  ---
+  duration_ms: 0.450991
+  type: 'test'
+  ...
+# Subtest: a previsão não altera score, nível nem causa dos campos já existentes
+ok 239 - a previsão não altera score, nível nem causa dos campos já existentes
+  ---
+  duration_ms: 1.104702
+  type: 'test'
+  ...
+# Subtest: inputRef é estável, não depende da ordem das chaves e muda com a entrada
+ok 240 - inputRef é estável, não depende da ordem das chaves e muda com a entrada
+  ---
+  duration_ms: 0.527064
+  type: 'test'
+  ...
+# Subtest: o hash da entrada registrada confere com o inputRef do resultado
+ok 241 - o hash da entrada registrada confere com o inputRef do resultado
+  ---
+  duration_ms: 0.313978
+  type: 'test'
+  ...
+# Subtest: no motor, a previsão usa o decorrido da visita e o registro aponta para a entrada
+ok 242 - no motor, a previsão usa o decorrido da visita e o registro aponta para a entrada
+  ---
+  duration_ms: 14.683995
+  type: 'test'
+  ...
+# Subtest: referência é reproduzível: mesma entrada gera resultado idêntico, inclusive após serializar
+ok 243 - referência é reproduzível: mesma entrada gera resultado idêntico, inclusive após serializar
+  ---
+  duration_ms: 2.819017
+  type: 'test'
+  ...
+# Subtest: referência reaproveita a regra do S02 quando espera, fila ou doca são o pior fator
+ok 244 - referência reaproveita a regra do S02 quando espera, fila ou doca são o pior fator
+  ---
+  duration_ms: 0.521099
+  type: 'test'
+  ...
+# Subtest: permanência projetada eleva o risco e é apontada como causa
+ok 245 - permanência projetada eleva o risco e é apontada como causa
+  ---
+  duration_ms: 0.246664
+  type: 'test'
+  ...
+# Subtest: confiança segue as faixas validadas e bloqueia alerta automático abaixo de 0,5
+ok 246 - confiança segue as faixas validadas e bloqueia alerta automático abaixo de 0,5
+  ---
+  duration_ms: 0.625208
+  type: 'test'
+  ...
+# Subtest: dados insuficientes sinalizam previsão indisponível, sem score nem alerta
+ok 247 - dados insuficientes sinalizam previsão indisponível, sem score nem alerta
+  ---
+  duration_ms: 2.011721
+  type: 'test'
+  ...
+# Subtest: parâmetros de risco inválidos falham na validação
+ok 248 - parâmetros de risco inválidos falham na validação
+  ---
+  duration_ms: 0.919964
+  type: 'test'
+  ...
+# (node:373) ExperimentalWarning: The MockTimers API is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: telemetria genérica com tipo crítico não abre alerta nem suspende sugestões
+ok 249 - telemetria genérica com tipo crítico não abre alerta nem suspende sugestões
+  ---
+  duration_ms: 4.297789
+  type: 'test'
+  ...
+# Subtest: telemetria de pico não dispensa a persistência de uma fila que acabou de subir
+ok 250 - telemetria de pico não dispensa a persistência de uma fila que acabou de subir
+  ---
+  duration_ms: 30.133857
+  type: 'test'
+  ...
+# [risk] falha ao tratar evento crítico: Error: leitura corrompida
+#     at Object.get [as measures] (/home/claude/atual/TAKEOFF-CESAR-N2---Squad-26/simulation-engine/backend_logitwin_2/tests/sla-forecast.test.js:216:63)
+#     at /home/claude/atual/TAKEOFF-CESAR-N2---Squad-26/simulation-engine/backend_logitwin_2/services/riskMonitorService.js:91:20
+#     at Array.map (<anonymous>)
+#     at buildContext (/home/claude/atual/TAKEOFF-CESAR-N2---Squad-26/simulation-engine/backend_logitwin_2/services/riskMonitorService.js:86:27)
+#     at handleSimulationEvent (/home/claude/atual/TAKEOFF-CESAR-N2---Squad-26/simulation-engine/backend_logitwin_2/services/riskMonitorService.js:360:21)
+#     at /home/claude/atual/TAKEOFF-CESAR-N2---Squad-26/simulation-engine/backend_logitwin_2/services/simulationService.js:206:7
+#     at Set.forEach (<anonymous>)
+#     at emit (/home/claude/atual/TAKEOFF-CESAR-N2---Squad-26/simulation-engine/backend_logitwin_2/services/simulationService.js:204:15)
+#     at injectQueueSurge (/home/claude/atual/TAKEOFF-CESAR-N2---Squad-26/simulation-engine/backend_logitwin_2/services/simulationService.js:533:10)
+#     at Object.triggerStress (/home/claude/atual/TAKEOFF-CESAR-N2---Squad-26/simulation-engine/backend_logitwin_2/services/simulationService.js:589:7)
+# [risk] contingência em tick: leitura corrompida
+# [risk] contingência em tick: leitura corrompida
+# [risk] contingência em tick: leitura corrompida
+# [risk] contingência em assessment (GATE_03): medida corrompida
+# [risk] contingência em breach_check (GATE_03): medida corrompida
+# [risk] contingência em tick: medida corrompida
+# [risk] contingência em assessment (GATE_03): medida corrompida
+# [risk] contingência em breach_check (GATE_03): medida corrompida
+# [risk] contingência em tick: medida corrompida
+# (node:380) ExperimentalWarning: The MockTimers API is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: previsão pela fila inteira enxerga o estouro da última carga, não só da próxima
+ok 251 - previsão pela fila inteira enxerga o estouro da última carga, não só da próxima
+  ---
+  duration_ms: 6.529454
+  type: 'test'
+  ...
+# Subtest: a previsão por visita coincide com a permanência real no motor
+ok 252 - a previsão por visita coincide com a permanência real no motor
+  ---
+  duration_ms: 23.990737
+  type: 'test'
+  ...
+# Subtest: cenários de aceite: a referência alerta entre 30 e 45 min antes, sem falso positivo nem negativo
+ok 253 - cenários de aceite: a referência alerta entre 30 e 45 min antes, sem falso positivo nem negativo
+  ---
+  duration_ms: 372.022001
+  type: 'test'
+  ...
+# Subtest: alerta de antecedência registra o horário previsto e é confirmado pelo estouro
+ok 254 - alerta de antecedência registra o horário previsto e é confirmado pelo estouro
+  ---
+  duration_ms: 25.997778
+  type: 'test'
+  ...
+# Subtest: alerta de antecedência sem estouro vira falso positivo após o horário previsto + 15 min
+ok 255 - alerta de antecedência sem estouro vira falso positivo após o horário previsto + 15 min
+  ---
+  duration_ms: 1.01073
+  type: 'test'
+  ...
+# Subtest: estouro sem alerta a tempo conta como falso negativo e antecedência curta fica fora da janela
+ok 256 - estouro sem alerta a tempo conta como falso negativo e antecedência curta fica fora da janela
+  ---
+  duration_ms: 0.578425
+  type: 'test'
+  ...
+# Subtest: o gatilho da antecedência precisa caber na meta, somada a persistência
+ok 257 - o gatilho da antecedência precisa caber na meta, somada a persistência
+  ---
+  duration_ms: 1.476976
+  type: 'test'
+  ...
+# Subtest: previsão incoerente fica indisponível com o motivo, sem mudar o risco
+ok 258 - previsão incoerente fica indisponível com o motivo, sem mudar o risco
+  ---
+  duration_ms: 0.686234
+  type: 'test'
+  ...
+# Subtest: erro ao calcular a previsão cai na contingência, e a avaliação segue
+ok 259 - erro ao calcular a previsão cai na contingência, e a avaliação segue
+  ---
+  duration_ms: 0.552496
+  type: 'test'
+  ...
+# Subtest: previsão indisponível ou sem confiança não abre alerta de antecedência
+ok 260 - previsão indisponível ou sem confiança não abre alerta de antecedência
+  ---
+  duration_ms: 0.64781
+  type: 'test'
+  ...
+# Subtest: cenário extremo suspende novos alertas de antecedência, mas mantém o já aberto
+ok 261 - cenário extremo suspende novos alertas de antecedência, mas mantém o já aberto
+  ---
+  duration_ms: 0.273086
+  type: 'test'
+  ...
+# Subtest: no motor, dois gates fora suspendem o alerta de antecedência e o estouro vira falso negativo registrado
+ok 262 - no motor, dois gates fora suspendem o alerta de antecedência e o estouro vira falso negativo registrado
+  ---
+  duration_ms: 15.51339
+  type: 'test'
+  ...
+# Subtest: falha no tick inteiro fica registrada como contingência e o motor segue no tick seguinte
+ok 263 - falha no tick inteiro fica registrada como contingência e o motor segue no tick seguinte
+  ---
+  duration_ms: 13.277436
+  type: 'test'
+  ...
+# Subtest: erro na avaliação de um gate só afeta aquele gate
+ok 264 - erro na avaliação de um gate só afeta aquele gate
+  ---
+  duration_ms: 14.568048
+  type: 'test'
+  ...
+# Subtest: avanço manual de ticks recusa o motor ligado e contagem inválida
+ok 265 - avanço manual de ticks recusa o motor ligado e contagem inválida
+  ---
+  duration_ms: 0.918135
+  type: 'test'
+  ...
+# Subtest: resposta humana ao alerta: valida, segue a ordem e cruza com o desfecho
+ok 266 - resposta humana ao alerta: valida, segue a ordem e cruza com o desfecho
+  ---
+  duration_ms: 328.021625
+  type: 'test'
+  ...
+# Subtest: regressão recupera coeficientes conhecidos e cai na média sem solução
+ok 267 - regressão recupera coeficientes conhecidos e cai na média sem solução
+  ---
+  duration_ms: 1.03164
+  type: 'test'
+  ...
+# Subtest: comparação: dados de teste separados, mesmas métricas e limites da P1 para as duas estratégias
+ok 268 - comparação: dados de teste separados, mesmas métricas e limites da P1 para as duas estratégias
+  ---
+  duration_ms: 631.880779
+  type: 'test'
+  ...
+# Subtest: fonte com estrutura inválida impede o boot antes de abrir a porta HTTP
+ok 269 - fonte com estrutura inválida impede o boot antes de abrir a porta HTTP
+  ---
+  duration_ms: 540.436857
+  type: 'test'
+  ...
+# Subtest: payload válido retorna 201 e persiste o evento
+ok 270 - payload válido retorna 201 e persiste o evento
+  ---
+  duration_ms: 52.47247
+  type: 'test'
+  ...
+# Subtest: gateId inválido retorna 400 e não persiste
+ok 271 - gateId inválido retorna 400 e não persiste
+  ---
+  duration_ms: 13.352736
+  type: 'test'
+  ...
+# Subtest: eventType ausente retorna 400
+ok 272 - eventType ausente retorna 400
+  ---
+  duration_ms: 13.177427
+  type: 'test'
+  ...
+# Subtest: eventType desconhecido retorna 400
+ok 273 - eventType desconhecido retorna 400
+  ---
+  duration_ms: 17.30833
+  type: 'test'
+  ...
+# Subtest: occurredAt inválido retorna 400
+ok 274 - occurredAt inválido retorna 400
+  ---
+  duration_ms: 14.706369
+  type: 'test'
+  ...
+# Subtest: eventId duplicado retorna 200 e não cria outro evento
+ok 275 - eventId duplicado retorna 200 e não cria outro evento
+  ---
+  duration_ms: 36.369852
+  type: 'test'
+  ...
+# Subtest: evento com occurredAt atrasado entra ordenado
+ok 276 - evento com occurredAt atrasado entra ordenado
+  ---
+  duration_ms: 23.526226
+  type: 'test'
+  ...
+# Subtest: duplicata depois do reset retorna 200 e não duplica no arquivo
+ok 277 - duplicata depois do reset retorna 200 e não duplica no arquivo
+  ---
+  duration_ms: 12.805743
+  type: 'test'
+  ...
+# Subtest: rejeição de telemetria fica visível após ingestão válida e só limpa no reset
+ok 278 - rejeição de telemetria fica visível após ingestão válida e só limpa no reset
+  ---
+  duration_ms: 17.533843
+  type: 'test'
+  ...
+# Subtest: JSON malformado na ingestão também deixa aviso sem expor o conteúdo
+ok 279 - JSON malformado na ingestão também deixa aviso sem expor o conteúdo
+  ---
+  duration_ms: 6.672171
+  type: 'test'
+  ...
+# [storage] falha na ingestão: Error: caminho privado / senha
+#     at Object.<anonymous> (/home/claude/atual/TAKEOFF-CESAR-N2---Squad-26/simulation-engine/backend_logitwin_2/tests/telemetry.test.js:187:54)
+#     at Object.apply (node:internal/test_runner/mock/mock:765:20)
+#     at writeJsonAtomic (/home/claude/atual/TAKEOFF-CESAR-N2---Squad-26/simulation-engine/backend_logitwin_2/services/storageService.js:37:8)
+#     at saveAllEvents (/home/claude/atual/TAKEOFF-CESAR-N2---Squad-26/simulation-engine/backend_logitwin_2/services/storageService.js:47:3)
+#     at persistEvent (/home/claude/atual/TAKEOFF-CESAR-N2---Squad-26/simulation-engine/backend_logitwin_2/services/storageService.js:61:3)
+#     at /home/claude/atual/TAKEOFF-CESAR-N2---Squad-26/simulation-engine/backend_logitwin_2/services/simulationService.js:291:58
+#     at accessTelemetryStorage (/home/claude/atual/TAKEOFF-CESAR-N2---Squad-26/simulation-engine/backend_logitwin_2/services/simulationService.js:242:16)
+#     at beforePublish (/home/claude/atual/TAKEOFF-CESAR-N2---Squad-26/simulation-engine/backend_logitwin_2/services/simulationService.js:291:29)
+#     at emit (/home/claude/atual/TAKEOFF-CESAR-N2---Squad-26/simulation-engine/backend_logitwin_2/services/simulationService.js:187:22)
+#     at ingestValidatedTelemetry (/home/claude/atual/TAKEOFF-CESAR-N2---Squad-26/simulation-engine/backend_logitwin_2/services/simulationService.js:286:17)
+# [server] erro interno: Error: Armazenamento de telemetria indisponível
+#     at httpError (/home/claude/atual/TAKEOFF-CESAR-N2---Squad-26/simulation-engine/backend_logitwin_2/services/simulationService.js:459:17)
+#     at accessTelemetryStorage (/home/claude/atual/TAKEOFF-CESAR-N2---Squad-26/simulation-engine/backend_logitwin_2/services/simulationService.js:245:11)
+#     at beforePublish (/home/claude/atual/TAKEOFF-CESAR-N2---Squad-26/simulation-engine/backend_logitwin_2/services/simulationService.js:291:29)
+#     at emit (/home/claude/atual/TAKEOFF-CESAR-N2---Squad-26/simulation-engine/backend_logitwin_2/services/simulationService.js:187:22)
+#     at ingestValidatedTelemetry (/home/claude/atual/TAKEOFF-CESAR-N2---Squad-26/simulation-engine/backend_logitwin_2/services/simulationService.js:286:17)
+#     at ingestTelemetryEvent (/home/claude/atual/TAKEOFF-CESAR-N2---Squad-26/simulation-engine/backend_logitwin_2/services/simulationService.js:217:12)
+#     at handleTelemetryIngest (/home/claude/atual/TAKEOFF-CESAR-N2---Squad-26/simulation-engine/backend_logitwin_2/routes/events.js:54:35)
+#     at Layer.handleRequest (/home/claude/atual/TAKEOFF-CESAR-N2---Squad-26/simulation-engine/backend_logitwin_2/node_modules/router/lib/layer.js:152:17)
+#     at next (/home/claude/atual/TAKEOFF-CESAR-N2---Squad-26/simulation-engine/backend_logitwin_2/node_modules/router/lib/route.js:157:13)
+#     at Route.dispatch (/home/claude/atual/TAKEOFF-CESAR-N2---Squad-26/simulation-engine/backend_logitwin_2/node_modules/router/lib/route.js:117:3) {
+#   status: 503
+# }
+# Subtest: falha de gravação não publica evento nem confirma sucesso; retentativa persiste uma vez
+ok 280 - falha de gravação não publica evento nem confirma sucesso; retentativa persiste uma vez
+  ---
+  duration_ms: 22.263271
+  type: 'test'
+  ...
+# [storage] falha na ingestão: SyntaxError: Expected property name or '}' in JSON at position 1 (line 1 column 2)
+#     at JSON.parse (<anonymous>)
+#     at loadPersistedEvents (/home/claude/atual/TAKEOFF-CESAR-N2---Squad-26/simulation-engine/backend_logitwin_2/services/storageService.js:25:23)
+#     at accessTelemetryStorage (/home/claude/atual/TAKEOFF-CESAR-N2---Squad-26/simulation-engine/backend_logitwin_2/services/simulationService.js:242:16)
+#     at ingestValidatedTelemetry (/home/claude/atual/TAKEOFF-CESAR-N2---Squad-26/simulation-engine/backend_logitwin_2/services/simulationService.js:277:7)
+#     at ingestTelemetryEvent (/home/claude/atual/TAKEOFF-CESAR-N2---Squad-26/simulation-engine/backend_logitwin_2/services/simulationService.js:217:12)
+#     at handleTelemetryIngest (/home/claude/atual/TAKEOFF-CESAR-N2---Squad-26/simulation-engine/backend_logitwin_2/routes/events.js:54:35)
+#     at Layer.handleRequest (/home/claude/atual/TAKEOFF-CESAR-N2---Squad-26/simulation-engine/backend_logitwin_2/node_modules/router/lib/layer.js:152:17)
+#     at next (/home/claude/atual/TAKEOFF-CESAR-N2---Squad-26/simulation-engine/backend_logitwin_2/node_modules/router/lib/route.js:157:13)
+#     at Route.dispatch (/home/claude/atual/TAKEOFF-CESAR-N2---Squad-26/simulation-engine/backend_logitwin_2/node_modules/router/lib/route.js:117:3)
+#     at handle (/home/claude/atual/TAKEOFF-CESAR-N2---Squad-26/simulation-engine/backend_logitwin_2/node_modules/router/index.js:435:11)
+# [server] erro interno: Error: Armazenamento de telemetria indisponível
+#     at httpError (/home/claude/atual/TAKEOFF-CESAR-N2---Squad-26/simulation-engine/backend_logitwin_2/services/simulationService.js:459:17)
+#     at accessTelemetryStorage (/home/claude/atual/TAKEOFF-CESAR-N2---Squad-26/simulation-engine/backend_logitwin_2/services/simulationService.js:245:11)
+#     at ingestValidatedTelemetry (/home/claude/atual/TAKEOFF-CESAR-N2---Squad-26/simulation-engine/backend_logitwin_2/services/simulationService.js:277:7)
+#     at ingestTelemetryEvent (/home/claude/atual/TAKEOFF-CESAR-N2---Squad-26/simulation-engine/backend_logitwin_2/services/simulationService.js:217:12)
+#     at handleTelemetryIngest (/home/claude/atual/TAKEOFF-CESAR-N2---Squad-26/simulation-engine/backend_logitwin_2/routes/events.js:54:35)
+#     at Layer.handleRequest (/home/claude/atual/TAKEOFF-CESAR-N2---Squad-26/simulation-engine/backend_logitwin_2/node_modules/router/lib/layer.js:152:17)
+#     at next (/home/claude/atual/TAKEOFF-CESAR-N2---Squad-26/simulation-engine/backend_logitwin_2/node_modules/router/lib/route.js:157:13)
+#     at Route.dispatch (/home/claude/atual/TAKEOFF-CESAR-N2---Squad-26/simulation-engine/backend_logitwin_2/node_modules/router/lib/route.js:117:3)
+#     at handle (/home/claude/atual/TAKEOFF-CESAR-N2---Squad-26/simulation-engine/backend_logitwin_2/node_modules/router/index.js:435:11)
+#     at Layer.handleRequest (/home/claude/atual/TAKEOFF-CESAR-N2---Squad-26/simulation-engine/backend_logitwin_2/node_modules/router/lib/layer.js:152:17) {
+#   status: 503
+# }
+# Subtest: arquivo corrompido impede ingestão sem sobrescrever histórico
+ok 281 - arquivo corrompido impede ingestão sem sobrescrever histórico
+  ---
+  duration_ms: 16.614476
+  type: 'test'
+  ...
+# [storage] falha na ingestão: Error: disco indisponível
+#     at Object.<anonymous> (/home/claude/atual/TAKEOFF-CESAR-N2---Squad-26/simulation-engine/backend_logitwin_2/tests/telemetry.test.js:216:64)
+#     at Object.apply (node:internal/test_runner/mock/mock:765:20)
+#     at writeJsonAtomic (/home/claude/atual/TAKEOFF-CESAR-N2---Squad-26/simulation-engine/backend_logitwin_2/services/storageService.js:38:8)
+#     at saveAllEvents (/home/claude/atual/TAKEOFF-CESAR-N2---Squad-26/simulation-engine/backend_logitwin_2/services/storageService.js:47:3)
+#     at persistEvent (/home/claude/atual/TAKEOFF-CESAR-N2---Squad-26/simulation-engine/backend_logitwin_2/services/storageService.js:61:3)
+#     at /home/claude/atual/TAKEOFF-CESAR-N2---Squad-26/simulation-engine/backend_logitwin_2/services/simulationService.js:291:58
+#     at accessTelemetryStorage (/home/claude/atual/TAKEOFF-CESAR-N2---Squad-26/simulation-engine/backend_logitwin_2/services/simulationService.js:242:16)
+#     at beforePublish (/home/claude/atual/TAKEOFF-CESAR-N2---Squad-26/simulation-engine/backend_logitwin_2/services/simulationService.js:291:29)
+#     at emit (/home/claude/atual/TAKEOFF-CESAR-N2---Squad-26/simulation-engine/backend_logitwin_2/services/simulationService.js:187:22)
+#     at ingestValidatedTelemetry (/home/claude/atual/TAKEOFF-CESAR-N2---Squad-26/simulation-engine/backend_logitwin_2/services/simulationService.js:286:17)
+# [server] erro interno: Error: Armazenamento de telemetria indisponível
+#     at httpError (/home/claude/atual/TAKEOFF-CESAR-N2---Squad-26/simulation-engine/backend_logitwin_2/services/simulationService.js:459:17)
+#     at accessTelemetryStorage (/home/claude/atual/TAKEOFF-CESAR-N2---Squad-26/simulation-engine/backend_logitwin_2/services/simulationService.js:245:11)
+#     at beforePublish (/home/claude/atual/TAKEOFF-CESAR-N2---Squad-26/simulation-engine/backend_logitwin_2/services/simulationService.js:291:29)
+#     at emit (/home/claude/atual/TAKEOFF-CESAR-N2---Squad-26/simulation-engine/backend_logitwin_2/services/simulationService.js:187:22)
+#     at ingestValidatedTelemetry (/home/claude/atual/TAKEOFF-CESAR-N2---Squad-26/simulation-engine/backend_logitwin_2/services/simulationService.js:286:17)
+#     at ingestTelemetryEvent (/home/claude/atual/TAKEOFF-CESAR-N2---Squad-26/simulation-engine/backend_logitwin_2/services/simulationService.js:217:12)
+#     at handleTelemetryIngest (/home/claude/atual/TAKEOFF-CESAR-N2---Squad-26/simulation-engine/backend_logitwin_2/routes/events.js:54:35)
+#     at Layer.handleRequest (/home/claude/atual/TAKEOFF-CESAR-N2---Squad-26/simulation-engine/backend_logitwin_2/node_modules/router/lib/layer.js:152:17)
+#     at next (/home/claude/atual/TAKEOFF-CESAR-N2---Squad-26/simulation-engine/backend_logitwin_2/node_modules/router/lib/route.js:157:13)
+#     at Route.dispatch (/home/claude/atual/TAKEOFF-CESAR-N2---Squad-26/simulation-engine/backend_logitwin_2/node_modules/router/lib/route.js:117:3) {
+#   status: 503
+# }
+# Subtest: falha ao substituir arquivo preserva eventos anteriores e remove temporário
+ok 282 - falha ao substituir arquivo preserva eventos anteriores e remove temporário
+  ---
+  duration_ms: 13.902459
+  type: 'test'
+  ...
+1..282
+# tests 282
+# suites 0
+# pass 282
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 34913.941649
