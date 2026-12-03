@@ -155,7 +155,7 @@ function buildRecommendations(state, suspension, records = [], forecast = null, 
       if (plan.kind === 'single') {
         for (const o of plan.options) {
           options.push({ id:o.resource, resource:o.resource, split:false, allocations:[{ resource:o.resource, quantityTon:o.quantityTon }],
-            distance:o.distance, reason: o.freeTon.toFixed(1) + ' t livres; mesma unidade; deslocamento de ' + o.distance.toFixed(1) + ' unidades.' });
+            distance:o.distance, reason: ton(o.freeTon) + ' livres; mesma unidade; deslocamento de ' + o.distance.toFixed(1) + ' unidades.' });
         }
       } else if (plan.kind === 'split') {
         options.push(splitOption(plan, available));

@@ -122,6 +122,9 @@ test('pesos do motivo em pt-BR: vírgula decimal e de 1 a 3 casas', () => {
   // 6,625 t não cabe nos 6,5 t de CONT_998878: divide com 0,125 t em CONT_100163.
   const plan = scenario({ lfimg: 6.625 }).group().options[0];
   assert.equal(plan.reason, 'Plano dividido: 6,5 t em CONT_998878 e 0,125 t em CONT_100163.');
+  // A opção simples usa o mesmo formato do plano.
+  const simple = scenario({ lfimg: 6 }).group().options[0];
+  assert.match(simple.reason, /^6,5 t livres; mesma unidade; deslocamento de /);
   // Inteiro ganha ",0"; o insuficiente usa o mesmo formato.
   const short = scenario({ lfimg: 20 }).group();
   assert.match(short.reason, /faltam 12,0 t, mesmo somando 8,0 t livres/);
