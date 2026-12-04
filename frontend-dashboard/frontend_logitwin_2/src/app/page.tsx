@@ -5,6 +5,7 @@ import { PanelHeader } from "@/components/ui/PanelHeader";
 import { useState, useMemo } from "react";
 
 import { PanelTabs, usePanelTopic } from "@/components/layout/PanelTabs";
+import { PanelFilter, usePanelFilter } from "@/components/layout/PanelFilter";
 import { Header } from "@/components/layout/Header";
 import { KPIBar } from "@/components/dashboard/KPIBar";
 import { OrderCard } from "@/components/dashboard/OrderCard";
@@ -24,17 +25,20 @@ import { RiskProtectionPanel } from "@/components/dashboard/RiskProtectionPanel"
 import { useOrders } from "@/hooks/useOrders";
 import type { Order } from "@/types";
 import { getPendingAlertLevel } from "@/lib/stats";
+import { isPanelVisible, panels, type PanelId } from "@/lib/panels";
 
 type ViewMode = "cards" | "table";
 
 export default function DashboardPage() {
   const { orders, stats, loading, error, lastUpdated, refetch } = useOrders();
   const { topic, selectTopic } = usePanelTopic();
-  const all = topic === "Todos";
-  const administration = all || topic === "Administração";
-  const unloading = all || topic === "Descarga";
-  const control = all || topic === "Controle";
-  const data = all || topic === "Dados";
+  const { hidden, toggle, showAll } = usePanelFilter();
+  const shown = (id: PanelId) => isPanelVisible(id, topic, hidden);
+  const charts = shown("peso") || shown("armazens");
+  // Estes painéis dependem da consulta de pedidos; só eles mostram o carregamento e o erro dela.
+  const ordersData = shown("indicadores") || shown("pedidos") || charts;
+  // O aviso de pedidos críticos segue só o tópico: o filtro de painéis não pode silenciá-lo.
+  const control = topic === "Todos" || topic === "Controle";
   const [view, setView] = useState<ViewMode>("cards");
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
@@ -72,18 +76,26 @@ export default function DashboardPage() {
       <main className="flex-1 p-4 sm:p-6 max-w-screen-2xl mx-auto w-full">
 
         <PanelTabs topic={topic} onChange={selectTopic} />
+        <PanelFilter hidden={hidden} onToggle={toggle} onShowAll={showAll} />
         <div role="tabpanel" id="paineis" aria-labelledby={`topico-${topic}`} tabIndex={0}>
-          <div hidden={!unloading}><SimulationPanel visible={unloading} /></div>
+          {!panels.some(panel => shown(panel.id)) && (
+            <p role="status" className="mb-6 rounded-xl border border-dashed border-slate-300 px-4 py-8 text-center text-sm text-slate-600">
+              Todos os painéis deste tópico estão desmarcados.{" "}
+              <button type="button" onClick={showAll} className="font-semibold underline">Mostrar todos</button>
+            </p>
+          )}
+
+          <div hidden={!shown("docas")}><SimulationPanel visible={shown("docas")} /></div>
 
           {/* ── Proteções da IA: risco, alertas e decisão humana (P6) ── */}
-          <div hidden={!control}><RiskProtectionPanel /></div>
-          <div hidden={!unloading}><RecommendationPanel /></div>
-          <div hidden={!unloading} className="mt-6 animate-fade-in">
+          <div hidden={!shown("protecoes")}><RiskProtectionPanel /></div>
+          <div hidden={!shown("recomendacoes")}><RecommendationPanel /></div>
+          <div hidden={!shown("alocacao")} className="mt-6 animate-fade-in">
             <ContainerSuggestionsPanel />
           </div>
 
           {/* ── Erro ─────────────────────────────────────────────────── */}
-          {(control || data) && error && (
+          {(control || ordersData) && error && (
             <StatusBanner
               type="error"
               message={error}
@@ -124,14 +136,14 @@ export default function DashboardPage() {
 
           {/* ── Painel de monitoramento SAP ───────────────────────────── */}
           {!loading && (
-            <div hidden={!administration} className="mb-6 animate-fade-in">
+            <div hidden={!shown("sap")} className="mb-6 animate-fade-in">
               <SapSyncPanel />
             </div>
           )}
 
           {/* ── Loading inicial ───────────────────────────────────────── */}
           {loading ? (
-            <div className={control || data || administration ? "flex flex-col items-center justify-center py-32 gap-4 text-slate-400" : "hidden"}>
+            <div className={ordersData || shown("sap") ? "flex flex-col items-center justify-center py-32 gap-4 text-slate-400" : "hidden"}>
               <div className="w-9 h-9 border-4 border-slate-200 border-t-blue-600 rounded-full animate-spin" />
               <p className="text-sm font-medium">Carregando dados SAP…</p>
             </div>
@@ -139,16 +151,16 @@ export default function DashboardPage() {
             <>
               {/* ── KPIs ─────────────────────────────────────────────── */}
               {stats && (
-                <div hidden={!control} className="mb-6 animate-fade-in">
+                <div hidden={!shown("indicadores")} className="mb-6 animate-fade-in">
                   <KPIBar stats={stats} />
                 </div>
               )}
 
               {/* ── Grid principal ───────────────────────────────────── */}
-              <div className={all ? "grid grid-cols-1 gap-6 xl:grid-cols-[1fr_320px]" : ""}>
+              <div className={shown("pedidos") && charts ? "grid grid-cols-1 gap-6 xl:grid-cols-[1fr_320px]" : ""}>
 
                 {/* ── Coluna de pedidos ──────────────────────────────── */}
-                <div hidden={!control}>
+                <div hidden={!shown("pedidos")}>
                   {/* Header da seção */}
                   <PanelHeader title="Pedidos Ativos" icon="box">
                     <span>
@@ -157,7 +169,7 @@ export default function DashboardPage() {
                           : `${filteredOrders.length} de ${orders.length} pedidos`}
                     </span>
                   </PanelHeader>
-                  <div className="mb-4 flex flex-wrap items-center justify-end gap-2 bg-white p-2">
+                  <div className="mb-4 flex flex-wrap items-center justify-end gap-2 bg-surface p-2">
                       {/* Export do backlog */}
                       <BacklogExportButton orders={backlogOrders} />
 
@@ -168,7 +180,7 @@ export default function DashboardPage() {
                             key={v}
                             onClick={() => setView(v)}
                             className={`px-3 py-1.5 text-sm font-medium rounded-md transition-all ${view === v
-                                ? "bg-white text-slate-900 shadow-sm"
+                                ? "bg-surface text-slate-900 shadow-sm"
                                 : "text-slate-600 hover:text-slate-800"
                               }`}
                           >
@@ -192,7 +204,7 @@ export default function DashboardPage() {
                       placeholder="Buscar por número do pedido…"
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
-                      className="w-full pl-9 pr-10 py-2.5 text-sm bg-white border border-slate-300 rounded-xl shadow-sm placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all"
+                      className="w-full pl-9 pr-10 py-2.5 text-sm bg-surface border border-slate-300 rounded-xl shadow-sm placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all"
                     />
                     {searchQuery && (
                       <button
@@ -246,9 +258,9 @@ export default function DashboardPage() {
                 </div>
 
                 {/* ── Sidebar de gráficos ────────────────────────────── */}
-                <aside className={data ? "flex flex-col gap-4" : "hidden"}>
-                  <WeightChart orders={orders} />
-                  <LocationDistribution orders={orders} />
+                <aside className={charts ? "flex flex-col gap-4" : "hidden"}>
+                  <div hidden={!shown("peso")}><WeightChart orders={orders} /></div>
+                  <div hidden={!shown("armazens")}><LocationDistribution orders={orders} /></div>
                 </aside>
 
               </div>
@@ -256,7 +268,7 @@ export default function DashboardPage() {
           )}
 
           {/* ── Qualidade de dados: análise SAP/AMS (P5 / H4) ─────────── */}
-          <div hidden={!administration && !data} className="mt-6 animate-fade-in">
+          <div hidden={!shown("inconsistencias")} className="mt-6 animate-fade-in">
             <DataIssuesPanel />
           </div>
         </div>

@@ -17,8 +17,8 @@ body {
 
 /* ── Scrollbar customizada ───────────────────────────────────────────── */
 ::-webkit-scrollbar       { width: 6px; height: 6px; }
-::-webkit-scrollbar-track { background: #f1f5f9; }
-::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+::-webkit-scrollbar-track { background: rgb(var(--bg-slate-100)); }
+::-webkit-scrollbar-thumb { background: rgb(var(--bg-slate-300)); border-radius: 3px; }
 ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
 
 /* ── Utilitários de fonte ────────────────────────────────────────────── */
@@ -39,4 +39,4 @@ body {
 .animate-pulse-dot { animation: pulse-dot 2s ease infinite; }
 
 /* ── Tabela: linhas zebradas ─────────────────────────────────────────── */
-.table-row-hover:hover td { background-color: #f8fafc; }
+.table-row-hover:hover td { background-color: rgb(var(--bg-slate-50)); }

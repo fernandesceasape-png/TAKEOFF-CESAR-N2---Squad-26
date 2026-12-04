@@ -13,7 +13,7 @@ export function ContainerSuggestionsPanel() {
 
   if (loading && !data) {
     return (
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+      <div className="bg-surface rounded-2xl border border-slate-200 shadow-sm p-5">
         <div className="flex items-center gap-2 text-sm text-slate-400">
           <span className="w-2 h-2 rounded-full bg-slate-300 animate-pulse" />
           Calculando sugestões inteligentes…
@@ -35,7 +35,7 @@ export function ContainerSuggestionsPanel() {
     // A suspensão vale mesmo quando não há entrega pendente: sem isso, o painel
     // mostraria "tudo alocado" e esconderia o cenário extremo.
     if (data.recommendationSuspension?.active) {
-      return <div className="rounded-2xl border border-red-200 bg-white overflow-hidden">
+      return <div className="rounded-2xl border border-red-200 bg-surface overflow-hidden">
         <SuspensionNotice suspension={data.recommendationSuspension} />
         <div className="p-5 text-xs text-red-900">
           Não há sugestões enquanto o cenário extremo estiver ativo. A decisão é da coordenação logística.
@@ -70,7 +70,7 @@ export function ContainerSuggestionsPanel() {
   }
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+    <div className="bg-surface rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
       {/* Cabeçalho */}
       <div className="px-5 py-4 bg-gradient-to-r from-blue-900 to-blue-700 text-white">
         <div className="flex items-center justify-between">

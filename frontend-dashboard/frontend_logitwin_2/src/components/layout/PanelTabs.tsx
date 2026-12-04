@@ -1,9 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { topics, type Topic } from "@/lib/panels";
 
-const topics = ["Todos", "Administração", "Descarga", "Controle", "Dados"] as const;
-type Topic = typeof topics[number];
 const storageKey = "logitwin.topico";
 
 export function usePanelTopic() {
@@ -49,13 +48,13 @@ export function PanelTabs({ topic, onChange }: { topic: Topic; onChange: (value:
   }
 
   return (
-    <div role="tablist" aria-label="Tópicos do painel" className="mb-5 flex gap-1 overflow-x-auto rounded-xl border border-slate-200 bg-white p-1">
+    <div role="tablist" aria-label="Tópicos do painel" className="mb-5 flex gap-1 overflow-x-auto rounded-xl border border-slate-200 bg-surface p-1">
       {topics.map((item, index) => (
         <button key={item} type="button" role="tab" id={`topico-${item}`} aria-controls="paineis"
           aria-selected={topic === item} tabIndex={topic === item ? 0 : -1}
           ref={element => { buttons.current[index] = element; }}
           onClick={() => onChange(item)} onKeyDown={event => navigate(event, index)}
-          className={`shrink-0 rounded-lg px-4 py-2 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-500 ${topic === item ? "bg-navy-900 text-white" : "text-slate-700 hover:bg-slate-100"}`}>
+          className={`shrink-0 rounded-lg px-4 py-2 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-500 ${topic === item ? "bg-navy-900 text-white dark:bg-blue-700" : "text-slate-700 hover:bg-slate-100"}`}>
           {item}
         </button>
       ))}

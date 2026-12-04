@@ -1,11 +1,15 @@
 "use client";
 
+import { useThemeToggle } from "@/hooks/useTheme";
+
 interface HeaderProps {
   lastUpdated: Date | null;
   onRefresh:   () => void;
 }
 
 export function Header({ lastUpdated, onRefresh }: HeaderProps) {
+  const { theme, toggleTheme } = useThemeToggle();
+  const themeLabel = theme === "dark" ? "Usar modo claro" : "Usar modo escuro";
   const timeStr = lastUpdated
     ? lastUpdated.toLocaleTimeString("pt-BR", {
         hour:   "2-digit",
@@ -15,7 +19,7 @@ export function Header({ lastUpdated, onRefresh }: HeaderProps) {
     : "—";
 
   return (
-    <header className="bg-navy-900 border-b border-navy-700 h-16 flex items-center justify-between px-6 sticky top-0 z-50 flex-shrink-0">
+    <header className="bg-navy-900 border-b border-navy-700 h-16 flex items-center justify-between gap-2 px-4 sm:px-6 sticky top-0 z-50 flex-shrink-0">
 
       {/* Brand */}
       <div className="flex items-center gap-3">
@@ -30,9 +34,9 @@ export function Header({ lastUpdated, onRefresh }: HeaderProps) {
       </div>
 
       {/* Meta */}
-      <div className="flex items-center gap-4">
+      <div className="flex items-center gap-2 sm:gap-4">
         {/* Live badge */}
-        <div className="flex items-center gap-1.5 bg-green-500/10 text-green-400 text-[10px] font-semibold px-2.5 py-1 rounded-full border border-green-500/20 tracking-widest">
+        <div className="flex items-center gap-1.5 whitespace-nowrap bg-green-500/10 text-green-400 text-[10px] font-semibold px-2.5 py-1 rounded-full border border-green-500/20 tracking-widest">
           <span className="w-1.5 h-1.5 rounded-full bg-green-400 animate-pulse-dot" />
           Ao vivo
         </div>
@@ -41,6 +45,17 @@ export function Header({ lastUpdated, onRefresh }: HeaderProps) {
         <span className="text-slate-400 text-xs font-mono hidden sm:block">
           Atualizado {timeStr}
         </span>
+
+        {/* Tema */}
+        <button
+          type="button"
+          onClick={toggleTheme}
+          aria-label={themeLabel}
+          title={themeLabel}
+          className="grid h-8 w-8 shrink-0 place-items-center text-slate-300 bg-navy-800 border border-navy-600 rounded-md hover:bg-navy-700 hover:text-white hover:border-navy-500 transition-all"
+        >
+          {theme === "dark" ? <SunIcon /> : <MoonIcon />}
+        </button>
 
         {/* Refresh */}
         <button
@@ -65,6 +80,25 @@ function TruckIcon() {
       <path d="M16 8h4l3 5v3h-7V8z"/>
       <circle cx="5.5" cy="18.5" r="2.5"/>
       <circle cx="18.5" cy="18.5" r="2.5"/>
+    </svg>
+  );
+}
+
+function SunIcon() {
+  return (
+    <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none"
+      stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="12" cy="12" r="4"/>
+      <path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>
+    </svg>
+  );
+}
+
+function MoonIcon() {
+  return (
+    <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none"
+      stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"/>
     </svg>
   );
 }

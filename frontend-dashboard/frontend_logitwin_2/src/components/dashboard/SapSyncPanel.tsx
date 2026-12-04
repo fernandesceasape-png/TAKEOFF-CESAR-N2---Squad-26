@@ -10,7 +10,7 @@ export function SapSyncPanel() {
 
   if (loading && !status) {
     return (
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+      <div className="bg-surface rounded-2xl border border-slate-200 shadow-sm p-5">
         <PanelHeader icon="database" title="Integração SAP" className="-mx-5 -mt-5 mb-4" />
         <div className="flex items-center gap-2 text-sm text-slate-400">
           <span className="w-2 h-2 rounded-full bg-slate-300 animate-pulse" />
@@ -54,7 +54,7 @@ export function SapSyncPanel() {
                                          "bg-red-500";
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+    <div className="bg-surface rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
       <PanelHeader icon="database" title="Integração SAP">
         <div className="flex items-center gap-2 px-2.5 py-1 bg-white/5 border border-white/10 rounded-full">
           <span className={clsx("w-2 h-2 rounded-full animate-pulse", dotClass)} />

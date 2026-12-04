@@ -43,7 +43,7 @@ export function OrderDetailModal({ order, onClose }: OrderDetailModalProps) {
       />
 
       {/* Painel */}
-      <div className="relative z-10 w-full max-w-2xl max-h-[90vh] flex flex-col bg-white rounded-2xl shadow-2xl overflow-hidden animate-fade-in">
+      <div className="relative z-10 w-full max-w-2xl max-h-[90vh] flex flex-col bg-surface rounded-2xl shadow-2xl overflow-hidden animate-fade-in">
 
         {/* ── Header ──────────────────────────────────────────────────── */}
         <div className={clsx(
@@ -214,7 +214,7 @@ export function OrderDetailModal({ order, onClose }: OrderDetailModalProps) {
         <div className="px-6 py-3 bg-slate-50 border-t border-slate-200 flex justify-end">
           <button
             onClick={onClose}
-            className="px-4 py-2 text-sm font-medium text-slate-600 hover:text-slate-900 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition-colors"
+            className="px-4 py-2 text-sm font-medium text-slate-600 hover:text-slate-900 bg-surface border border-slate-300 rounded-lg hover:bg-slate-50 transition-colors"
           >
             Fechar
           </button>

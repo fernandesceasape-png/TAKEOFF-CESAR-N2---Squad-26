@@ -42,7 +42,7 @@ export function DataIssueWorkflow({ issue, writable, onSaved, onRefresh }: { iss
     <p className="mt-1 text-xs text-slate-600">A resolução registra o tratamento e a correção informada. Ela não modifica a fonte nem libera dados reprovados na validação.</p>
     <h4 className="mt-3 text-xs font-semibold text-slate-800">Histórico de análise e resolução</h4>
     {issue.history.length === 0 ? <p className="mt-1 text-xs text-slate-500">Ainda não há ações registradas.</p> :
-      <ol className="mt-2 space-y-2">{issue.history.map((entry, index) => <li key={`${entry.at}-${index}`} className="rounded-lg border border-slate-200 bg-white p-3 text-xs">
+      <ol className="mt-2 space-y-2">{issue.history.map((entry, index) => <li key={`${entry.at}-${index}`} className="rounded-lg border border-slate-200 bg-surface p-3 text-xs">
         <p className="font-semibold">{STATUS_LABELS[entry.fromStatus]} → {STATUS_LABELS[entry.toStatus]} · {entry.author} · {formatRecifeDateTime(entry.at)}</p>
         <p className="mt-1 whitespace-pre-wrap break-words">Análise: {entry.analysis}</p>
         {entry.resolution && <p className="mt-1 whitespace-pre-wrap break-words">Resolução: {entry.resolution}</p>}
@@ -88,4 +88,4 @@ export function DataIssueWorkflow({ issue, writable, onSaved, onRefresh }: { iss
     </form>
   </div>;
 }
-const fieldClass = "mt-1 block w-full rounded-lg border border-slate-300 bg-white p-2 text-sm font-normal";
+const fieldClass = "mt-1 block w-full rounded-lg border border-slate-300 bg-surface p-2 text-sm font-normal";

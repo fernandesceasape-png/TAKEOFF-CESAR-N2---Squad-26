@@ -30,7 +30,7 @@ export function BacklogExportButton({ orders, disabled }: BacklogExportButtonPro
       <button
         onClick={() => setOpen(o => !o)}
         disabled={isDisabled}
-        className="flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 hover:border-slate-400 disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-sm"
+        className="flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-slate-700 bg-surface border border-slate-300 rounded-lg hover:bg-slate-50 hover:border-slate-400 disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-sm"
       >
         <DownloadIcon />
         Exportar pendências
@@ -41,7 +41,7 @@ export function BacklogExportButton({ orders, disabled }: BacklogExportButtonPro
       </button>
 
       {open && !isDisabled && (
-        <div className="absolute right-0 mt-2 w-64 bg-white border border-slate-200 rounded-xl shadow-lg z-50 overflow-hidden">
+        <div className="absolute right-0 mt-2 w-64 bg-surface border border-slate-200 rounded-xl shadow-lg z-50 overflow-hidden">
           <div className="px-4 py-3 bg-slate-50 border-b border-slate-200">
             <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">
               Relatório ITIL

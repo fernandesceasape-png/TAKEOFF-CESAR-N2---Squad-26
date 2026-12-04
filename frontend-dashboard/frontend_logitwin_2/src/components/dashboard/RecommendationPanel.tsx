@@ -118,7 +118,7 @@ export function RecommendationPanel() {
     </li>;
   }
 
-  return <section className="my-5 rounded-xl border bg-white p-4 text-slate-900" aria-label="Recomendações operacionais">
+  return <section className="my-5 rounded-xl border bg-surface p-4 text-slate-900" aria-label="Recomendações operacionais">
     <PanelHeader title="Recomendações operacionais" icon="route" className="-mx-4 -mt-4 mb-4" />
     <p className="text-sm">Confira as alternativas antes de decidir.</p>
     <p className="my-2 rounded border border-slate-300 bg-slate-50 p-2 text-sm font-medium">

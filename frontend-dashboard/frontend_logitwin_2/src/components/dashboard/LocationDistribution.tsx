@@ -11,7 +11,7 @@ export function LocationDistribution({ orders }: LocationDistributionProps) {
   const maxWeight = locations[0]?.weight ?? 1;
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-4">
+    <div className="bg-surface rounded-2xl border border-slate-200 shadow-sm p-4">
       <PanelHeader title="Distribuição por Armazém" icon="warehouse" className="-mx-4 -mt-4 mb-3" />
       <p className="text-xs text-slate-400 mb-4">Peso acumulado por localização</p>
 

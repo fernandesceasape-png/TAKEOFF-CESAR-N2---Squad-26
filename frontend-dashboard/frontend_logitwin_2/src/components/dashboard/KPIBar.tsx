@@ -68,7 +68,7 @@ function KPICard({ label, value, sub, color, icon }: KPIItem) {
   const colors = colorMap[color];
   return (
     <div className={clsx(
-      "bg-white rounded-2xl border p-5 flex items-start gap-4",
+      "bg-surface rounded-2xl border p-5 flex items-start gap-4",
       "shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-200",
       colors.border
     )}>

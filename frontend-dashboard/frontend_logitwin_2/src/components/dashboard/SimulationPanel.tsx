@@ -65,7 +65,7 @@ export function SimulationPanel({ visible = true }: { visible?: boolean }) {
   return (
     <section
       aria-label="Monitor de docas e SLA"
-      className="mb-6 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"
+      className="mb-6 overflow-hidden rounded-2xl border border-slate-200 bg-surface shadow-sm"
     >
       <PanelHeader icon="dock" title="Docas e risco de SLA em tempo real">
         <span
@@ -217,7 +217,7 @@ function RiskInfo({ config }: { config: SimulationConfig | null }) {
       i
     </button>
     {open && (
-      <div role="dialog" aria-label="Como o risco é calculado" className="absolute left-0 z-10 mt-2 w-[min(20rem,calc(100vw-3rem))] space-y-2 rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-700 shadow-lg">
+      <div role="dialog" aria-label="Como o risco é calculado" className="absolute left-0 z-10 mt-2 w-[min(20rem,calc(100vw-3rem))] space-y-2 rounded-xl border border-slate-200 bg-surface p-4 text-sm text-slate-700 shadow-lg">
         <p>
           O risco mostra quanto do limite (SLA) cada doca já usou: vale o maior entre a espera da carga mais
           antiga (limite de {waitLimit}) e o tamanho da fila (limite de {queueLimit}).

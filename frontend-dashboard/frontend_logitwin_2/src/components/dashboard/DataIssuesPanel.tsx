@@ -40,7 +40,7 @@ export function DataIssuesPanel() {
   const filtered = hasActiveFilters(filters);
 
   return (
-    <section aria-labelledby="data-issues-title" className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+    <section aria-labelledby="data-issues-title" className="bg-surface rounded-2xl border border-slate-200 shadow-sm p-5">
       <PanelHeader title="Inconsistências de dados" id="data-issues-title" icon="alert" className="-mx-5 -mt-5 mb-3">
           {data && !error && <span className="tabular-nums">Mostrando {data.count} de {data.matched}{filtered ? ` (total ${data.total})` : ""}</span>}
           <button type="button" onClick={refetch} className="rounded-lg border border-white/30 px-3 py-1.5 font-semibold hover:bg-white/10">
@@ -208,7 +208,7 @@ function IssueRow({ issue, open, onToggle, writable, onSaved, onRefresh }: { iss
   );
 }
 
-const inputClass = "mt-1 block rounded-lg border border-slate-300 bg-white p-2 text-sm font-normal";
+const inputClass = "mt-1 block rounded-lg border border-slate-300 bg-surface p-2 text-sm font-normal";
 
 function FilterField({ label, children }: { label: string; children: React.ReactNode }) {
   return <label className="min-w-0 text-xs font-semibold text-slate-700">{label}{children}</label>;

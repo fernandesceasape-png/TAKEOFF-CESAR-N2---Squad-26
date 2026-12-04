@@ -71,7 +71,7 @@ export function OperationalOverview({ snapshot, health, queryError, streamError,
             {key === 'gateId' ? 'Doca' : key === 'unitId' ? 'Unidade' : 'Situação da carga'}
             <select aria-label={key === 'gateId' ? 'Filtrar operação por doca' : key === 'unitId' ? 'Filtrar operação por unidade' : 'Filtrar operação por situação'}
               value={filters[key]} onChange={event => setFilters(previous => ({ ...previous, [key]: event.target.value }))}
-              className="mt-1 block max-w-full rounded-lg border border-slate-300 bg-white p-2 text-sm font-normal">
+              className="mt-1 block max-w-full rounded-lg border border-slate-300 bg-surface p-2 text-sm font-normal">
               <option value="">Todas</option>
               {(key === 'gateId' ? snapshot.options.gateIds : key === 'unitId' ? snapshot.options.unitIds : Object.keys(labels)).map(value =>
                 <option key={value} value={value}>{key === 'gateId' ? formatGateName(value) : key === 'status' ? labels[value as CargoStatus] : value}</option>)}
