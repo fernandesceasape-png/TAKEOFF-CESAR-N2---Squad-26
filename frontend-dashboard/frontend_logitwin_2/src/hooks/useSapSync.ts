@@ -36,7 +36,7 @@ export function useSapSync(): UseSapSyncReturn {
       setStatus(await res.json());
     } catch (err) {
       const message = err instanceof Error ? err.message : "Erro desconhecido";
-      setError(message);
+      setError('Não foi possível consultar a integração SAP. Tente novamente.');
       console.error("[useSapSync]", message);
     } finally {
       if (!silent) setLoading(false);

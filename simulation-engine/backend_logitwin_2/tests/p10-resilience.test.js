@@ -237,7 +237,7 @@ test('capacidade: os registros acima do limite ficam em quarentena e nenhuma sug
   assert.ok(recommended.every(id => !overCapacity.includes(id)), 'recomendação ofereceu registro em quarentena');
 });
 
-test('capacidade: cabe com folga exata (capacidade − peso bruto ≥ carga) e deixa de caber com 0,5 t a menos', async () => {
+test('capacidade: cabe com folga exata (capacidade − peso bruto ≥ carga) e, com 0,5 t a menos, só cabe dividindo', async () => {
   const { simulation } = await boot();
   simulation.updateConfig({ running: true, frequencyMs: 500 });
   const { buildRecommendations } = require('../services/recommendationService');
@@ -258,8 +258,13 @@ test('capacidade: cabe com folga exata (capacidade − peso bruto ≥ carga) e d
 
   unit.brgew = capacity - 10 + 0.5;
   const tight = groupFor();
-  assert.deepEqual(tight.options, [], 'meia tonelada a menos de folga não cabe');
-  assert.match(tight.reason, /sem capacidade útil/);
+  assert.equal(tight.options.length, 1, 'meia tonelada a menos de folga só cabe dividindo');
+  assert.equal(tight.options[0].split, true);
+  assert.deepEqual(tight.options[0].allocations, [
+    { resource: 'CONT_998878', quantityTon: 9.5 },
+    { resource: 'CONT_100163', quantityTon: 0.5 },
+  ]);
+  assert.match(tight.options[0].reason, /Plano dividido: 9,5 t em CONT_998878 e 0,5 t em CONT_100163\./);
 });
 
 test('capacidade: pico de fila e configuração fora da faixa são recusados sem alterar o estado', async () => {

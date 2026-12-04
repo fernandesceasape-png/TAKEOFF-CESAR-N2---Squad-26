@@ -170,9 +170,9 @@ function buildRecommendations(state, suspension, records = [], forecast = null, 
         if (rejected.quarantine) parts.push(plural(rejected.quarantine,'em quarentena P2','em quarentena P2'));
         if (rejected.reserved) parts.push(plural(rejected.reserved,'já reservado','já reservados'));
         reason = available.length > 0 && plan.kind === 'insufficient'
-          ? 'Nenhum plano para ' + item.lfimg + ' t em ' + item.werks + ': faltam ' + ton(plan.missingTon) + ', mesmo somando ' +
+          ? 'Nenhum plano para ' + ton(item.lfimg) + ' em ' + item.werks + ': faltam ' + ton(plan.missingTon) + ', mesmo somando ' +
             ton(plan.totalFreeTon) + ' livres em ' + plural(available.length,'contêiner','contêineres') + (parts.length ? '; ' + parts.join('; ') : '') + '.'
-          : 'Nenhum contêiner viável para ' + item.lfimg + ' t em ' + item.werks + ': ' +
+          : 'Nenhum contêiner viável para ' + ton(item.lfimg) + ' em ' + item.werks + ': ' +
             (parts.length ? parts.join('; ') : 'nenhum contêiner cadastrado') + '.';
       }
     }

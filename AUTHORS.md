@@ -7,7 +7,7 @@
 | [Andrews Queiroz](https://github.com/4ndrewss) | Documentação, Code Review, QA |
 | [Bruno José](https://github.com/brunodf081) | Full-Stack, IA/SLA |
 | [Eduardo Borges](https://github.com/Eduardo-Borges18) | Full-stack, Dados/Integração |
-| [Gabriel Barbosa](https://github.com/GazeT3) | Back-end |
+| [Gabriel Barbosa](https://github.com/GazeT3) | Back-end, Code Review |
 | [Heitor Didier](https://github.com/heitorjalfim) | IA/SLA, Documentação, Back-end |
 | [João Vinícius](https://github.com/sucogelad0) | Documentação, Code Review |
 | [Manoel Henrique](https://github.com/Manoelhns) | Full-Stack |

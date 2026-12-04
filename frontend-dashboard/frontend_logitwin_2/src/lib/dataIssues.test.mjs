@@ -40,16 +40,16 @@ test("mesmo dia no início e no fim é válido; início depois do fim não chega
   assert.match(lib.buildDataIssuesQuery({ ...empty, fromDay: "2026-02-30" }).error, /Data inválida/);
 });
 
-test("rótulos em português e código desconhecido preservado", () => {
+test("rótulos em português e descrição para código desconhecido", () => {
   assert.equal(lib.typeLabel("OVER_CAPACITY"), "Acima da capacidade");
-  assert.equal(lib.typeLabel("NOVO_CODIGO"), "NOVO_CODIGO");
-  assert.equal(lib.tableLabel("vekp_units"), "Contêineres (VEKP)");
+  assert.equal(lib.typeLabel("NOVO_CODIGO"), "Outro tipo de inconsistência");
+  assert.equal(lib.tableLabel("vekp_units"), "Contêineres");
   assert.equal(lib.SEVERITY_LABELS.high, "Alta");
 });
 
 test("entidade legível com e sem identificador", () => {
-  assert.equal(lib.entityLabel({ entity: { table: "vekp_units", recordId: "CONT_1", index: 0, field: "brgew" } }), "CONT_1 · brgew");
-  assert.equal(lib.entityLabel({ entity: { table: "lips_items", recordId: null, index: 4, field: "lfimg" } }), "linha 5 · lfimg");
+  assert.equal(lib.entityLabel({ entity: { table: "vekp_units", recordId: "CONT_1", index: 0, field: "brgew" } }), "CONT_1 · Peso bruto da carga");
+  assert.equal(lib.entityLabel({ entity: { table: "lips_items", recordId: null, index: 4, field: "lfimg" } }), "linha 5 · Quantidade da entrega");
   assert.equal(lib.entityLabel({ entity: { table: "telemetry_events", recordId: null, index: null, field: null } }), "sem identificador");
 });
 

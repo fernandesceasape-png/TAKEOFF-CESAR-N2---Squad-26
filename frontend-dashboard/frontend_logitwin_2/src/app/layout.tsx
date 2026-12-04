@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
+import { themeScript } from "@/lib/theme";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title:       "LogiTwin — Central de Logística",
+  title:       "LogiTwin",
   description: "Rastreamento logístico em tempo real com dados SAP",
-  icons:       { icon: "/favicon.ico" },
 };
 
 export default function RootLayout({
@@ -13,8 +13,12 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="pt-BR">
-      <body className="bg-slate-100 text-slate-800 min-h-screen">
+    // O script muda a classe do <html> antes do React; a diferença é esperada.
+    <html lang="pt-BR" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+      </head>
+      <body className="bg-slate-100 dark:bg-navy-950 text-slate-800 min-h-screen">
         {children}
       </body>
     </html>

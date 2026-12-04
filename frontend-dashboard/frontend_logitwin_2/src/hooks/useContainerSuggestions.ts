@@ -36,7 +36,7 @@ export function useContainerSuggestions(): UseContainerSuggestionsReturn {
       setData(await res.json());
     } catch (err) {
       const message = err instanceof Error ? err.message : "Erro desconhecido";
-      setError(message);
+      setError('Não foi possível consultar as sugestões. Tente novamente.');
       console.error("[useContainerSuggestions]", message);
     } finally {
       if (!silent) setLoading(false);

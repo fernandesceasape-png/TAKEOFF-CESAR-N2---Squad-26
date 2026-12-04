@@ -127,5 +127,8 @@ test('pesos do motivo em pt-BR: vírgula decimal e de 1 a 3 casas', () => {
   assert.match(simple.reason, /^6,5 t livres; mesma unidade; deslocamento de /);
   // Inteiro ganha ",0"; o insuficiente usa o mesmo formato.
   const short = scenario({ lfimg: 20 }).group();
+  assert.match(short.reason, /^Nenhum plano para 20,0 t em SUAPE_P1/);
   assert.match(short.reason, /faltam 12,0 t, mesmo somando 8,0 t livres/);
+  // O peso da carga no motivo sem contêiner viável também usa vírgula decimal.
+  assert.match(scenario({ werks: 'SUAPE_P5' }).group().reason, /^Nenhum contêiner viável para 7,0 t em SUAPE_P5/);
 });

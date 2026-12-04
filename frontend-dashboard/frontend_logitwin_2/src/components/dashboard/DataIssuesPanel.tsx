@@ -1,5 +1,6 @@
 "use client";
 
+import { PanelHeader } from "@/components/ui/PanelHeader";
 import { Fragment, useEffect, useState } from "react";
 import { clsx } from "clsx";
 import { useDataIssues } from "@/hooks/useDataIssues";
@@ -7,7 +8,7 @@ import { DataIssueWorkflow } from "./DataIssueWorkflow";
 import { STATUS_LABELS } from "@/lib/issueWorkflow";
 import {
   EMPTY_DATA_ISSUE_FILTERS, ORIGIN_LABELS, SEVERITY_LABELS,
-  entityLabel, formatRecifeDateTime, hasActiveFilters, tableLabel, typeLabel,
+  entityLabel, validationMessage, formatRecifeDateTime, hasActiveFilters, tableLabel, typeLabel,
 } from "@/lib/dataIssues";
 import type { DataIssue, DataIssueFilters, IssueSeverity } from "@/types/dataIssues";
 
@@ -39,21 +40,14 @@ export function DataIssuesPanel() {
   const filtered = hasActiveFilters(filters);
 
   return (
-    <section aria-labelledby="data-issues-title" className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h2 id="data-issues-title" className="text-base font-bold text-slate-900">Inconsistências de dados</h2>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Análise SAP/AMS · registro rastreável de problemas nos dados e na integração · horários de Recife
-          </p>
-        </div>
-        <div className="flex items-center gap-3 text-xs text-slate-500">
+    <section aria-labelledby="data-issues-title" className="bg-surface rounded-2xl border border-slate-200 shadow-sm p-5">
+      <PanelHeader title="Inconsistências de dados" id="data-issues-title" icon="alert" className="-mx-5 -mt-5 mb-3">
           {data && !error && <span className="tabular-nums">Mostrando {data.count} de {data.matched}{filtered ? ` (total ${data.total})` : ""}</span>}
-          <button type="button" onClick={refetch} className="rounded-lg border border-slate-300 px-3 py-1.5 font-semibold text-slate-700 hover:bg-slate-50">
+          <button type="button" onClick={refetch} className="rounded-lg border border-white/30 px-3 py-1.5 font-semibold hover:bg-white/10">
             Atualizar
           </button>
-        </div>
-      </header>
+      </PanelHeader>
+      <p className="text-xs text-slate-500">Análise SAP/AMS · registro rastreável de problemas nos dados e na integração · horários de Recife</p>
       {notice && <p role="status" className="mt-3 text-xs text-green-800">{notice}</p>}
       {data && data.registry.status !== "persistent" && <p role="alert" className="mt-3 rounded-lg bg-amber-50 p-3 text-xs text-amber-900">
         {data.registry.status === "degraded" ? "O histórico não está totalmente disponível ou houve falha ao gravar. As fichas exibidas podem estar incompletas; não representam ausência de problemas." : "Registro somente em memória: as detecções não estão sendo gravadas e as ações estão desabilitadas."}
@@ -67,7 +61,7 @@ export function DataIssuesPanel() {
             <button key={level} type="button" aria-pressed={active}
               onClick={() => setFilter("severity", active ? "" : level)}
               className={clsx("rounded-xl border p-3 text-left transition", SEVERITY_STYLES[level].card,
-                active ? "ring-2 ring-offset-1 ring-slate-400" : "hover:brightness-95")}>
+                active ? "ring-2 ring-offset-1 ring-offset-surface ring-slate-400" : "hover:brightness-95")}>
               <span className="block text-xs font-semibold">{SEVERITY_LABELS[level]}</span>
               <span className="block text-2xl font-bold tabular-nums">{data && !error ? data.summary[level] : "–"}</span>
             </button>
@@ -77,7 +71,7 @@ export function DataIssuesPanel() {
 
       {/* Filtros (H4 cenário 2: período, tipo, gravidade, entidade) */}
       <div className="mt-4 flex flex-wrap items-end gap-3">
-        <SelectFilter label="Status" value={filters.status ?? ""} onChange={value => setFilter("status", value)}
+        <SelectFilter label="Situação" value={filters.status ?? ""} onChange={value => setFilter("status", value)}
           options={Object.entries(STATUS_LABELS)} />
         <FilterField label="De">
           <input type="date" aria-label="Período: data inicial" value={filters.fromDay}
@@ -98,7 +92,7 @@ export function DataIssuesPanel() {
             value={recordIdDraft} onChange={event => setRecordIdDraft(event.target.value)} className={clsx(inputClass, "w-40")} />
         </FilterField>
         <SelectFilter label="Origem" value={filters.origin} onChange={value => setFilter("origin", value)}
-          options={(data?.options.origins ?? []).map(origin => [origin, ORIGIN_LABELS[origin] ?? origin])} />
+          options={(data?.options.origins ?? []).map(origin => [origin, ORIGIN_LABELS[origin] ?? "Outra origem"])} />
         {(filtered || recordIdDraft) && (
           <button type="button" onClick={clearFilters} className="px-2 py-2 text-sm text-blue-700 underline">Limpar filtros</button>
         )}
@@ -131,13 +125,13 @@ export function DataIssuesPanel() {
                 Mostrando as {data.count} mais recentes de {data.matched}. Refine os filtros para ver as demais.
               </p>
             )}
-            <div className="overflow-x-auto">
+            <div className="relative overflow-x-auto">
               <table className="w-full text-left text-sm">
                 <thead className="text-xs uppercase text-slate-500">
                   <tr className="border-b border-slate-200">
                     <th className="py-2 pr-3 font-semibold">Gravidade</th>
                     <th className="py-2 pr-3 font-semibold">Tipo</th>
-                    <th className="py-2 pr-3 font-semibold">Status</th>
+                    <th className="py-2 pr-3 font-semibold">Situação</th>
                     <th className="py-2 pr-3 font-semibold">Entidade</th>
                     <th className="py-2 pr-3 font-semibold">Origem</th>
                     <th className="py-2 pr-3 font-semibold">Última detecção</th>
@@ -175,14 +169,13 @@ function IssueRow({ issue, open, onToggle, writable, onSaved, onRefresh }: { iss
         </td>
         <td className="py-2 pr-3">
           <span className="block text-slate-900">{typeLabel(issue.type)}</span>
-          <code className="text-[11px] text-slate-400">{issue.type}</code>
         </td>
         <td className="py-2 pr-3 text-slate-700">{STATUS_LABELS[issue.status]}</td>
         <td className="py-2 pr-3">
           <span className="block text-slate-900">{entityLabel(issue)}</span>
           <span className="text-xs text-slate-500">{tableLabel(issue.entity.table)}</span>
         </td>
-        <td className="py-2 pr-3 text-slate-700">{ORIGIN_LABELS[issue.origin.kind] ?? issue.origin.kind}</td>
+        <td className="py-2 pr-3 text-slate-700">{ORIGIN_LABELS[issue.origin.kind] ?? "Outra origem"}</td>
         <td className="py-2 pr-3 tabular-nums text-slate-700">{formatRecifeDateTime(issue.lastDetectedAt)}</td>
         <td className="py-2 pr-3 text-right tabular-nums text-slate-700">{issue.occurrences}</td>
         <td className="py-2">
@@ -194,16 +187,16 @@ function IssueRow({ issue, open, onToggle, writable, onSaved, onRefresh }: { iss
         <tr id={detailsId} className="border-b border-slate-100 bg-slate-50">
           <td colSpan={8} className="px-3 py-3">
             <dl className="grid gap-x-6 gap-y-2 text-xs text-slate-700 md:grid-cols-2">
-              <Detail term="Motivo">{issue.reason}</Detail>
+              <Detail term="Motivo">{validationMessage(issue.reason)}</Detail>
               <Detail term="Impacto">{issue.impact.description}</Detail>
               <Detail term="Primeira detecção">{formatRecifeDateTime(issue.firstDetectedAt)}</Detail>
               <Detail term="Fonte">
-                {issue.origin.source}{issue.origin.eventId && <> · evento <code>{issue.origin.eventId}</code></>}
+                {ORIGIN_LABELS[issue.origin.kind]}{issue.origin.eventId && <> · evento <code>{issue.origin.eventId}</code></>}
               </Detail>
               <Detail term="Identificador da ficha"><code>{issue.issueId}</code></Detail>
               {issue.details && issue.details.length > 0 && (
                 <Detail term="Erros de validação">
-                  <ul className="list-disc pl-4">{issue.details.map(detail => <li key={detail}>{detail}</li>)}</ul>
+                  <ul className="list-disc pl-4">{issue.details.map(detail => <li key={detail}>{validationMessage(detail)}</li>)}</ul>
                 </Detail>
               )}
             </dl>
@@ -215,7 +208,7 @@ function IssueRow({ issue, open, onToggle, writable, onSaved, onRefresh }: { iss
   );
 }
 
-const inputClass = "mt-1 block rounded-lg border border-slate-300 bg-white p-2 text-sm font-normal";
+const inputClass = "mt-1 block rounded-lg border border-slate-300 bg-surface p-2 text-sm font-normal";
 
 function FilterField({ label, children }: { label: string; children: React.ReactNode }) {
   return <label className="min-w-0 text-xs font-semibold text-slate-700">{label}{children}</label>;

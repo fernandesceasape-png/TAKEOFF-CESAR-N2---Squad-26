@@ -1,14 +1,17 @@
 "use client";
 
+import { PanelHeader } from "@/components/ui/PanelHeader";
 import { useEffect, useRef } from "react";
 import type { Order } from "@/types";
 import { topOrdersByWeight } from "@/lib/stats";
+import { useTheme } from "@/hooks/useTheme";
 
 interface WeightChartProps {
   orders: Order[];
 }
 
 export function WeightChart({ orders }: WeightChartProps) {
+  const dark = useTheme() === "dark";
   const canvasRef = useRef<HTMLCanvasElement>(null);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const chartRef  = useRef<any>(null);
@@ -32,8 +35,8 @@ export function WeightChart({ orders }: WeightChartProps) {
             {
               label:           "Peso (kg)",
               data:            data.map((d) => d.weight),
-              backgroundColor: "rgba(37, 99, 235, 0.12)",
-              borderColor:     "rgba(37, 99, 235, 0.75)",
+              backgroundColor: dark ? "rgba(96, 165, 250, 0.25)" : "rgba(37, 99, 235, 0.12)",
+              borderColor:     dark ? "rgba(96, 165, 250, 0.9)" : "rgba(37, 99, 235, 0.75)",
               borderWidth:     1.5,
               borderRadius:    4,
               borderSkipped:   false,
@@ -54,11 +57,11 @@ export function WeightChart({ orders }: WeightChartProps) {
           },
           scales: {
             x: {
-              grid:   { color: "rgba(0,0,0,0.04)" },
+              grid:   { color: dark ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.04)" },
               border: { display: false },
               ticks: {
                 font:  { size: 10 },
-                color: "#94a3b8",
+                color: dark ? "#a3b1c6" : "#94a3b8",
                 callback: (v) => {
                   const n = Number(v);
                   return n >= 1000 ? `${(n / 1000).toFixed(1)}t` : `${n}kg`;
@@ -68,7 +71,7 @@ export function WeightChart({ orders }: WeightChartProps) {
             y: {
               grid:   { display: false },
               border: { display: false },
-              ticks: { font: { size: 10 }, color: "#64748b" },
+              ticks: { font: { size: 10 }, color: dark ? "#c3cddb" : "#64748b" },
             },
           },
         },
@@ -77,15 +80,15 @@ export function WeightChart({ orders }: WeightChartProps) {
 
     init();
     return () => { if (chartRef.current) chartRef.current.destroy(); };
-  }, [orders]);
+  }, [orders, dark]);
 
   const chartHeight = Math.max(orders.slice(0, 8).length * 40 + 60, 200);
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-4">
-      <h3 className="text-sm font-semibold text-slate-800">Peso por Pedido</h3>
-      <p className="text-xs text-slate-400 mb-4">Top pedidos por peso da carga</p>
-      <div style={{ position: "relative", height: chartHeight }}>
+    <div className="bg-surface rounded-2xl border border-slate-200 shadow-sm p-4">
+      <PanelHeader title="Peso por Pedido" icon="weight" className="-mx-4 -mt-4 mb-3" />
+      <p className="text-xs text-slate-400 mb-4">Pedidos com maior peso</p>
+      <div className="relative min-w-0 overflow-hidden" style={{ height: chartHeight }}>
         <canvas ref={canvasRef} />
       </div>
     </div>

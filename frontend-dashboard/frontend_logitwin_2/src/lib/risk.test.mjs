@@ -113,8 +113,8 @@ test('descreve a previsão do SLA-2 sem inventar horário', () => {
   assert.equal(lib.describePrediction({ breachPredicted: null, minutesToBreach: null }), 'Indisponível');
   assert.equal(lib.describePrediction({ breachPredicted: false, minutesToBreach: null }), 'Sem estouro previsto');
   assert.equal(lib.describePrediction({ breachPredicted: true, minutesToBreach: null }), 'Estouro previsto, sem horário');
-  assert.equal(lib.describePrediction({ breachPredicted: true, minutesToBreach: 35, predictedBreachTick: 18 }), 'Estoura em 35 min (tick 18)');
-  assert.equal(lib.describePrediction({ breachPredicted: true, minutesToBreach: 0, predictedBreachTick: 20 }), 'SLA-2 estourado');
+  assert.equal(lib.describePrediction({ breachPredicted: true, minutesToBreach: 35, predictedBreachTick: 18 }), 'Estoura em 35 min (leitura 18)');
+  assert.equal(lib.describePrediction({ breachPredicted: true, minutesToBreach: 0, predictedBreachTick: 20 }), 'Permanência na doca (SLA-2): prazo excedido');
 });
 
 test('resposta ao alerta segue a mesma ordem do backend e exige descrição da ação', () => {

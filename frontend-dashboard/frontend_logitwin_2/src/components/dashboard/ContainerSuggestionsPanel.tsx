@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { fieldLabel, tableLabel, typeLabel, validationMessage } from "@/lib/dataIssues";
+import { recommendationText } from "@/lib/recommendations";
 import { clsx } from "clsx";
 import { useContainerSuggestions } from "@/hooks/useContainerSuggestions";
 import type { ContainerSuggestion, DataQualityIssue, RecommendationSuspension } from "@/types";
@@ -11,7 +13,7 @@ export function ContainerSuggestionsPanel() {
 
   if (loading && !data) {
     return (
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+      <div className="bg-surface rounded-2xl border border-slate-200 shadow-sm p-5">
         <div className="flex items-center gap-2 text-sm text-slate-400">
           <span className="w-2 h-2 rounded-full bg-slate-300 animate-pulse" />
           Calculando sugestões inteligentes…
@@ -33,7 +35,7 @@ export function ContainerSuggestionsPanel() {
     // A suspensão vale mesmo quando não há entrega pendente: sem isso, o painel
     // mostraria "tudo alocado" e esconderia o cenário extremo.
     if (data.recommendationSuspension?.active) {
-      return <div className="rounded-2xl border border-red-200 bg-white overflow-hidden">
+      return <div className="rounded-2xl border border-red-200 bg-surface overflow-hidden">
         <SuspensionNotice suspension={data.recommendationSuspension} />
         <div className="p-5 text-xs text-red-900">
           Não há sugestões enquanto o cenário extremo estiver ativo. A decisão é da coordenação logística.
@@ -68,7 +70,7 @@ export function ContainerSuggestionsPanel() {
   }
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+    <div className="bg-surface rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
       {/* Cabeçalho */}
       <div className="px-5 py-4 bg-gradient-to-r from-blue-900 to-blue-700 text-white">
         <div className="flex items-center justify-between">
@@ -191,10 +193,10 @@ function SuggestionRow({ suggestion, expanded, onToggle }: SuggestionRowProps) {
       {/* Detalhes expandidos */}
       {expanded && (
         <div className="mt-3 ml-11 space-y-1 border-l-2 border-blue-200 pl-3">
-          {suggestion.reason ? <p className="text-xs text-amber-800">{suggestion.reason}</p> : null}
-          {(suggestion.issues ?? []).map((issue, index) => <p key={index} className="text-xs text-amber-800">{issue.field}: {issue.reason}</p>)}
+          {suggestion.reason ? <p className="text-xs text-amber-800">{recommendationText(suggestion.reason)}</p> : null}
+          {(suggestion.issues ?? []).map((issue, index) => <p key={index} className="text-xs text-amber-800">{fieldLabel(issue.field)}: {validationMessage(issue.reason)}</p>)}
           {candidates.length > 0 ? <p className="text-[10px] font-semibold text-slate-500 uppercase tracking-widest mb-2">
-            Top 3 candidatos
+            Até três candidatos
           </p> : null}
           {candidates.map((c, i) => (
             <div
@@ -231,7 +233,7 @@ function SuspensionNotice({ suspension }: { suspension?: RecommendationSuspensio
   if (!suspension?.active) return null;
   return <div role="alert" className="bg-red-50 border-b border-red-200 px-5 py-3 text-xs text-red-900">
     <p className="font-semibold">Cenário extremo: sugestões automáticas suspensas</p>
-    <p className="mt-1">A situação está fora do modelo. A decisão fica com a coordenação logística{suspension.episodeId ? ` (episódio ${suspension.episodeId})` : ''}.</p>
+    <p className="mt-1">A situação está fora do modelo. A decisão fica com a coordenação logística.</p>
   </div>;
 }
 
@@ -242,8 +244,8 @@ function QualityNotice({ issues }: { issues: DataQualityIssue[] }) {
     <p className="mt-2">Os registros são preservados. As operações que dependem de dados inválidos ficam bloqueadas.</p>
     <ul className="mt-2 max-h-40 overflow-y-auto space-y-2">
       {issues.map((issue, index) => <li key={index}>
-        <strong>{issue.recordId ?? `Registro ${issue.index ?? 'sem índice'}`}</strong>: {issue.reason}
-        <span className="block text-amber-700">{issue.entity} · {issue.field} · {issue.code}</span>
+        <strong>{issue.recordId ?? `Registro ${issue.index ?? 'sem índice'}`}</strong>: {validationMessage(issue.reason)}
+        <span className="block text-amber-700">{tableLabel(issue.entity)} · {fieldLabel(issue.field)} · {typeLabel(issue.code)}</span>
       </li>)}
     </ul>
   </details>;

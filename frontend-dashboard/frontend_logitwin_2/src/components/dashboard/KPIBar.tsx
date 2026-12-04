@@ -31,9 +31,9 @@ export function KPIBar({ stats }: KPIBarProps) {
       icon:  <ScaleIcon />,
     },
     {
-      label: "Containers Ativos",
+      label: "Contêineres ativos",
       value: stats.activeContainers,
-      sub:   "containers únicos atribuídos",
+      sub:   "contêineres únicos atribuídos",
       color: "amber",
       icon:  <ContainerIcon />,
     },
@@ -68,7 +68,7 @@ function KPICard({ label, value, sub, color, icon }: KPIItem) {
   const colors = colorMap[color];
   return (
     <div className={clsx(
-      "bg-white rounded-2xl border p-5 flex items-start gap-4",
+      "bg-surface rounded-2xl border p-5 flex items-start gap-4",
       "shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-200",
       colors.border
     )}>

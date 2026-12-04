@@ -21,7 +21,7 @@ export function OrderCard({ order, onClick }: OrderCardProps) {
     <article
       onClick={onClick}
       className={clsx(
-        "bg-white rounded-2xl border shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 overflow-hidden",
+        "bg-surface rounded-2xl border shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 overflow-hidden",
         onClick && "cursor-pointer",
         borderClass,
       )}
@@ -32,7 +32,7 @@ export function OrderCard({ order, onClick }: OrderCardProps) {
           "flex items-center gap-2 px-4 py-2 text-[11px] font-semibold",
           alertLevel === "critical"    && "bg-red-500 text-white",
           alertLevel === "approaching" && "bg-orange-500 text-white",
-          alertLevel === "warning"     && "bg-amber-400 text-amber-900",
+          alertLevel === "warning"     && "bg-amber-400 text-amber-900 dark:text-amber-950",
         )}>
           {/* Ponto piscante */}
           <span className={clsx(
@@ -44,7 +44,7 @@ export function OrderCard({ order, onClick }: OrderCardProps) {
           {alertLevel === "critical"
             ? `CRITICO — Pendente há ${pendingDays} dias`
             : alertLevel === "approaching"
-              ? `AGING — ${pendingDays} dias (faltam ${30 - pendingDays} para crítico)`
+              ? `Tempo em aberto — ${pendingDays} dias (faltam ${30 - pendingDays} para crítico)`
               : `ATENCAO — Pendente há ${pendingDays} dias`}
         </div>
       )}
@@ -108,12 +108,12 @@ export function OrderCard({ order, onClick }: OrderCardProps) {
           </Metric>
 
           {/* Container — destaque visual */}
-          <Metric label="Container" className="col-span-2">
+          <Metric label="Contêiner" className="col-span-2">
             <div className="mt-1">
               {order.primaryContainer ? (
                 <ContainerBadge id={order.primaryContainer} />
               ) : (
-                <span className="text-sm text-slate-300">Sem container atribuído</span>
+                <span className="text-sm text-slate-300">Sem contêiner atribuído</span>
               )}
             </div>
           </Metric>

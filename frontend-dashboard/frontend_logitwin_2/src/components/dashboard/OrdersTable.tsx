@@ -9,16 +9,16 @@ interface OrdersTableProps {
 
 export function OrdersTable({ orders, onRowClick }: OrdersTableProps) {
   return (
-    <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+    <div className="bg-surface rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
       <div className="overflow-x-auto">
         <table className="w-full border-collapse">
           <thead>
             <tr className="bg-slate-50 border-b border-slate-200">
               {[
                 "Número do Pedido",
-                "Status",
+                "Situação",
                 "Localização",
-                "Container",
+                "Contêiner",
                 "Entregas",
                 "Peso Total",
                 "",

@@ -32,7 +32,7 @@ export function formatRiskDateTime(iso: string): string {
 const LEVEL_LABELS: Record<RiskLevel, string> = { low: "Baixo", medium: "Atenção", high: "Alto" };
 const CAUSE_LABELS: Record<string, string> = {
   wait: "Espera", queue: "Fila", stay: "Permanência", gate_unavailable: "Doca indisponível",
-  sla2_forecast: "Estouro do SLA-2 previsto",
+  sla2_forecast: "Permanência na doca (SLA-2): estouro previsto",
   QUEUE_OUTLIER: "Fila fora do padrão", MULTIPLE_GATES_UNAVAILABLE: "Docas indisponíveis",
   TELEMETRY_LOST: "Telemetria perdida",
 };
@@ -46,11 +46,11 @@ export function riskLevelLabel(level: RiskLevel | null): string {
 }
 
 export function alertCauseLabel(cause: string): string {
-  return CAUSE_LABELS[cause] ?? cause.replaceAll("_", " ");
+  return CAUSE_LABELS[cause] ?? "Outra causa";
 }
 
 export function telemetryLabel(status: string, ageMinutes = 0): string {
-  const label = TELEMETRY_LABELS[status] ?? status.replaceAll("_", " ");
+  const label = TELEMETRY_LABELS[status] ?? "Telemetria indisponível";
   return status === "stale" || status === "lost" ? `${label} há ${Math.round(ageMinutes)} min` : label;
 }
 
@@ -68,7 +68,7 @@ export function describeRiskCause(cause: RiskCause): string {
   if (cause.code === "TELEMETRY_LOST") {
     return `Telemetria sem atualização há ${Math.round(cause.ageMinutes ?? 0)} min.`;
   }
-  return CAUSE_LABELS[cause.code] ?? cause.code.replaceAll("_", " ");
+  return CAUSE_LABELS[cause.code] ?? "Outra causa";
 }
 
 export function buildRiskDecisionBody(draft: RiskDecisionDraft): { body: RiskDecisionBody | null; error: string | null } {
@@ -114,15 +114,15 @@ export function responseLabel(status: RiskResponseStatus | undefined): string {
 }
 
 export function outcomeLabel(outcome: string): string {
-  return OUTCOME_LABELS[outcome] ?? outcome;
+  return OUTCOME_LABELS[outcome] ?? "Resultado indisponível";
 }
 
 export function describePrediction(prediction: RiskPrediction | undefined): string {
   if (!prediction || prediction.breachPredicted === null) return "Indisponível";
   if (!prediction.breachPredicted) return "Sem estouro previsto";
   if (prediction.minutesToBreach === null) return "Estouro previsto, sem horário";
-  if (prediction.minutesToBreach === 0) return "SLA-2 estourado";
-  return `Estoura em ${prediction.minutesToBreach} min (tick ${prediction.predictedBreachTick})`;
+  if (prediction.minutesToBreach === 0) return "Permanência na doca (SLA-2): prazo excedido";
+  return `Estoura em ${prediction.minutesToBreach} min (leitura ${prediction.predictedBreachTick})`;
 }
 
 export function buildAlertFeedbackBody(action: RiskFeedbackAction, draft: RiskFeedbackDraft): { body: RiskFeedbackBody | null; error: string | null } {

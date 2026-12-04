@@ -5,8 +5,18 @@ export type RecommendationOutcome = "completed" | "not_applied" | "unsuccessful"
 // Entradas usadas pela regra (peso, material, local, risco...). Os valores variam por tipo de grupo.
 export type RecommendationInputs = Record<string, unknown>;
 
-export interface RecommendationOption {
+// P10: quanto da carga vai para cada contêiner.
+export interface RecommendationAllocation {
   resource: string;
+  quantityTon: number;
+}
+
+// Opções de contêiner trazem id, split e allocations (P10); as de doca, só resource e reason.
+export interface RecommendationOption {
+  id?: string;
+  resource: string;
+  split?: boolean;
+  allocations?: RecommendationAllocation[];
   reason: string;
 }
 
@@ -24,6 +34,8 @@ export interface RecommendationDecision {
   sessionId: string;
   subject: string;
   selected: string;
+  // P10: contêineres reservados pela decisão; um plano dividido reserva todos. Registros antigos não têm.
+  resources?: string[];
   action: RecommendationAction;
   outcome: RecommendationOutcome | null;
   at: string;

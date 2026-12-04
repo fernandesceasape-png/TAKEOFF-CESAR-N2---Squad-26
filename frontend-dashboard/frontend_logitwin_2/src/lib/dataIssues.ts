@@ -49,9 +49,9 @@ export const ORIGIN_LABELS: Record<IssueOriginKind, string> = {
 };
 
 const TABLE_LABELS: Record<string, string> = {
-  vbak_header: "Pedidos (VBAK)",
-  lips_items: "Entregas (LIPS)",
-  vekp_units: "Contêineres (VEKP)",
+  vbak_header: "Pedidos",
+  lips_items: "Entregas",
+  vekp_units: "Contêineres",
   telemetry_events: "Telemetria",
   simulation_events: "Eventos da simulação",
 };
@@ -79,14 +79,40 @@ const TYPE_LABELS: Record<string, string> = {
   INVALID_EVENT: "Evento inválido",
 };
 
-// Código desconhecido aparece como veio: o analista ainda consegue pesquisá-lo.
-export const typeLabel = (type: string) => TYPE_LABELS[type] ?? type;
-export const tableLabel = (table: string) => TABLE_LABELS[table] ?? table;
+const FIELD_LABELS: Record<string, string> = {
+  vbeln: "Pedido", kunnr: "Cliente", vstel: "Doca", waerk: "Moeda", erdat: "Data de criação",
+  vbeln_delivery: "Entrega", vgbel_order: "Pedido de origem", matnr: "Material", meins: "Unidade de medida",
+  werks: "Unidade", lgort: "Local de armazenamento", exidv: "Contêiner", vhilm: "Tipo de contêiner",
+  gewei: "Unidade de peso", lfimg: "Quantidade da entrega", brgew: "Peso bruto da carga",
+  contractVersion: "Versão do contrato", eventType: "Tipo de evento", sequence: "Sequência", eventId: "Identificador do evento",
+  occurredAt: "Horário da ocorrência", emittedAt: "Horário de emissão", scenario: "Cenário", gateId: "Doca",
+  queueSize: "Fila", riskScore: "Pontuação de risco", riskLevel: "Nível de risco", visitId: "Visita",
+  unitId: "Unidade", orderId: "Pedido", deliveryId: "Entrega", material: "Material", containerId: "Contêiner",
+  weight: "Peso", weightUnit: "Unidade de peso", waitMinutes: "Tempo de espera", details: "Detalhes",
+};
+
+export function fieldLabel(fields: string): string {
+  return fields.split(",").map(key => FIELD_LABELS[key] ?? TABLE_LABELS[key] ?? "Campo do registro").join(", ");
+}
+
+export function validationMessage(message: string): string {
+  if (message.startsWith("eventType é obrigatório")) return "Informe um tipo de evento aceito.";
+  if (message.startsWith("gateId é obrigatório")) return "Informe uma doca cadastrada.";
+  if (message.startsWith("occurredAt deve ser")) return "Informe o horário da ocorrência em UTC, com milissegundos.";
+  const [field, reason] = message.split(": ", 2);
+  const label = FIELD_LABELS[field];
+  const text = label && reason ? `${label}: ${reason}` : message;
+  return text.replace(/Timestamp/g, "Horário").replace(/Gate inválido/g, "Doca inválida")
+    .replace(/no reset/g, "ao reiniciar").replace(/YYYY-MM-DD/g, "ano-mês-dia");
+}
+
+export const typeLabel = (type: string) => TYPE_LABELS[type] ?? "Outro tipo de inconsistência";
+export const tableLabel = (table: string) => TABLE_LABELS[table] ?? "Outra tabela";
 
 export function entityLabel(issue: Pick<DataIssue, "entity">): string {
   const { recordId, index, field } = issue.entity;
   const record = recordId ?? (index !== null ? `linha ${index + 1}` : "sem identificador");
-  return field ? `${record} · ${field}` : record;
+  return field ? `${record} · ${fieldLabel(field)}` : record;
 }
 
 export function formatRecifeDateTime(iso: string): string {
