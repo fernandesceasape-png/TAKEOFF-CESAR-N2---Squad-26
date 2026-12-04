@@ -31,6 +31,9 @@ Os dados são sintéticos e simulam o SAP S/4HANA (VBAK, LIPS e VEKP); não há 
 Pré-requisitos: **Node.js 24.22.1 ou superior da série 24** (ver [.nvmrc](./.nvmrc)), npm e Git.
 
 `npm ci` reproduz o `package-lock.json`; use `npm install` só se for alterar dependências.
+O `npm ci` apaga o `node_modules` antes de reinstalar. Se a instalação for interrompida, o comando
+`next` pode não existir mesmo com o pacote baixado; rode `npm install` para recriar os atalhos
+(ou repita `npm ci` e aguarde terminar).
 
 ```bash
 # Backend
