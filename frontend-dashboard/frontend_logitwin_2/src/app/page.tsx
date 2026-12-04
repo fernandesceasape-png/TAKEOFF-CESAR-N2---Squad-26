@@ -76,7 +76,7 @@ export default function DashboardPage() {
       <main className="flex-1 p-4 sm:p-6 max-w-screen-2xl mx-auto w-full">
 
         <PanelTabs topic={topic} onChange={selectTopic} />
-        <PanelFilter hidden={hidden} onToggle={toggle} onShowAll={showAll} />
+        {topic === "Todos" && <PanelFilter hidden={hidden} onToggle={toggle} onShowAll={showAll} />}
         <div role="tabpanel" id="paineis" aria-labelledby={`topico-${topic}`} tabIndex={0}>
           {!panels.some(panel => shown(panel.id)) && (
             <p role="status" className="mb-6 rounded-xl border border-dashed border-slate-300 px-4 py-8 text-center text-sm text-slate-600">

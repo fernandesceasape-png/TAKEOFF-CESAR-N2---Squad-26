@@ -16,8 +16,8 @@ export const panels = [
 export type PanelId = typeof panels[number]["id"];
 
 export function isPanelVisible(id: PanelId, topic: Topic, hidden: readonly PanelId[]): boolean {
-  if (hidden.includes(id)) return false;
-  if (topic === "Todos") return true;
+  // O filtro é uma personalização da visão "Todos": nas abas de tópico, o tópico manda.
+  if (topic === "Todos") return !hidden.includes(id);
   const panelTopics: readonly Topic[] = panels.find(panel => panel.id === id)?.topics ?? [];
   return panelTopics.includes(topic);
 }

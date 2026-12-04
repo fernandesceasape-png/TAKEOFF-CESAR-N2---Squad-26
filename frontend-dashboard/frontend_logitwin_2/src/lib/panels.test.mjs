@@ -17,11 +17,18 @@ test("cada tópico mostra só os painéis dele", () => {
   assert.deepEqual(visibleIds("Dados"), ["peso", "armazens", "inconsistencias"]);
 });
 
-test("painel desmarcado some de todos os tópicos em que aparece", () => {
-  for (const topic of ["Todos", "Administração", "Dados"]) {
-    assert.equal(lib.isPanelVisible("inconsistencias", topic, ["inconsistencias"]), false);
+test("painel desmarcado some só da visão Todos", () => {
+  assert.equal(lib.isPanelVisible("inconsistencias", "Todos", ["inconsistencias"]), false);
+  for (const topic of ["Administração", "Dados"]) {
+    assert.equal(lib.isPanelVisible("inconsistencias", topic, ["inconsistencias"]), true);
   }
   assert.equal(lib.isPanelVisible("sap", "Administração", ["inconsistencias"]), true);
+});
+
+test("filtro de Todos não esconde painéis nas abas de tópico", () => {
+  const hidden = ["docas", "protecoes", "pedidos"];
+  assert.deepEqual(visibleIds("Descarga", hidden), ["docas", "recomendacoes", "alocacao"]);
+  assert.deepEqual(visibleIds("Controle", hidden), ["protecoes", "indicadores", "pedidos"]);
 });
 
 test("desmarcar e marcar de novo restaura o painel", () => {
