@@ -2,7 +2,7 @@
 
 import { PanelHeader } from "@/components/ui/PanelHeader";
 import { useCallback, useEffect, useState } from "react";
-import { decisionResources, describePlan, groupRecommendationWarnings, isRecommendationView, optionId, recommendationText } from "@/lib/recommendations";
+import { decisionResources, describePlan, formatTon, groupRecommendationWarnings, isRecommendationView, optionId, recommendationText } from "@/lib/recommendations";
 import type {
   RecommendationAction,
   RecommendationDecision as Decision,
@@ -24,7 +24,7 @@ const button = "rounded border px-3 py-1 text-sm hover:bg-slate-100 disabled:opa
 
 function formatInput(key:string, value:unknown) {
   if (typeof value === "boolean") return value ? "sim" : "não";
-  if (key === "weight" && typeof value === "number") return value + " t";
+  if (key === "weight" && typeof value === "number") return formatTon(value);
   if (key === "risk") return riskLabels[String(value)] ?? "Não informado";
   return recommendationText(String(value));
 }
