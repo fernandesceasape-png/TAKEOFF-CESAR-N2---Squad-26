@@ -61,7 +61,7 @@ export function DataIssuesPanel() {
             <button key={level} type="button" aria-pressed={active}
               onClick={() => setFilter("severity", active ? "" : level)}
               className={clsx("rounded-xl border p-3 text-left transition", SEVERITY_STYLES[level].card,
-                active ? "ring-2 ring-offset-1 ring-slate-400" : "hover:brightness-95")}>
+                active ? "ring-2 ring-offset-1 ring-offset-surface ring-slate-400" : "hover:brightness-95")}>
               <span className="block text-xs font-semibold">{SEVERITY_LABELS[level]}</span>
               <span className="block text-2xl font-bold tabular-nums">{data && !error ? data.summary[level] : "–"}</span>
             </button>

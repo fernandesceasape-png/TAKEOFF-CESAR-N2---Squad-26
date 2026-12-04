@@ -82,6 +82,7 @@ const config: Config = {
       textColor: text,
       borderColor: { ...border, DEFAULT: "rgb(var(--border-slate-200) / 1)" },
       ringColor: { blue: { 100: background.blue[100] } },
+      ringOffsetColor: { surface: "rgb(var(--surface) / <alpha-value>)" },
       animation: {
         "pulse-slow": "pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite",
       },
